@@ -107,7 +107,7 @@ function Detail({ num }: { num: number }) {
     setOpening(true);
     let full = p;
     try { full = (await fetchFull()).players.find((x) => x.num === num) ?? p; }
-    catch { message.error('전화번호를 못 불러와 편집을 열 수 없습니다. 다시 시도해주세요'); setOpening(false); return; }
+    catch { message.error('전화번호·메모를 못 불러와 편집을 열 수 없습니다. 다시 시도해주세요'); setOpening(false); return; }
     setOpening(false);
     form.setFieldsValue(playerFormDefaults(num, full));
     // 조끼는 폼에서 뺐다(2026-09-28, 쓰는 곳 없는 시트 시절 칸) — 값은 지우지 않고 그대로 옮긴다.
@@ -279,7 +279,7 @@ function Detail({ num }: { num: number }) {
             <h3 className="form-sec full">운영</h3>
             <Form.Item name="rot" label="봉사 순번 (빈칸=제외)"><InputNumber min={1} style={{ width: '100%' }} /></Form.Item>
             <Form.Item name="phone" label="전화 (이름 고른 팀원에게만 보임)"><Input type="tel" /></Form.Item>
-            <Form.Item name="note" label="메모" className="full"><Input /></Form.Item>
+            <Form.Item name="note" label="메모 (관리자만 보임)" className="full"><Input /></Form.Item>
             {member !== undefined && (
               <div className="full form-member">
                 <span className="label">연결된 계정</span>

@@ -203,7 +203,7 @@ test('pickJersey: 서버 거절 문구를 그대로 던지고 데이터는 다�
 });
 
 // ── 이름 고르기 본인 확인(2026-11-13) ─────────────────────────────
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { claim, changeClaim } from '../../src/lib/api.ts';
 
 test('claim·changeClaim 은 번호 뒤 4자리를 함께 보내고, {ok:false} 답이면 서버 문구로 던진다', async () => {
@@ -232,4 +232,10 @@ test('SQL — claim·change_claim 둘 다 phone_proof 를 거치고, 틀림은 r
   assert.match(sql, /drop function if exists public\.claim\(int\);/, '옛 claim(int) 이 남으면 번호 없이 차지할 수 있다');
   assert.match(sql, /drop function if exists public\.change_claim\(int\);/);
   assert.match(sql, /revoke all on public\.claim_fails from public, anon, authenticated;/);
+});
+
+test('SQL — 가장 최근 all_data 가 공개 응답에서 전화번호와 메모를 뺀다', () => {
+  const dir = 'supabase/migrations/';
+  const last = readdirSync(dir).sort().filter((f) => readFileSync(dir + f, 'utf8').includes('function private.all_data(')).at(-1);
+  assert.match(readFileSync(dir + last, 'utf8'), /else to_jsonb\(p\) - 'phone' - 'note' end/, `${last} 이 메모를 로그인 없이 내보낸다`);
 });
