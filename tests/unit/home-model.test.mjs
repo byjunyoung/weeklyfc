@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dutyMonths, nextMonthOf } from '../../src/react/home/model.ts';
+import { attendance, dutyMonths, nextMonthOf } from '../../src/react/home/model.ts';
 
 const P = (num, name, pos, over = {}) => ({ num, jersey: num, name, pos, detail: '', foot: '', vest: null, note: '', pace: 70, dribble: 70, pass: 70, shoot: 70, defend: 70, stamina: 70, rot: null, avatar: '', phone: '', ...over });
 const players = [P(7, '김민수', 'MF', { rot: 1 }), P(9, '박지훈', 'FW', { pace: 85, dribble: 80, shoot: 88, pass: 70, defend: 40, stamina: 75 }), P(3, '이서준', 'DF')];
@@ -20,4 +20,12 @@ test('dutyMonths: 이번 달과 다음 달, 저장된 값이 먼저', () => {
 test('dutyMonths: 12월에는 다음 해 1월을 보여준다', () => {
   const [, next] = dutyMonths(data, new Date(2026, 11, 30));
   assert.deepEqual([next.year, next.month], [2027, 1]);
+});
+test('attendance: 최근 경기의 해만, 한 경기에 한 번, 같은 횟수는 같은 등수', () => {
+  const t = (...nums) => [{ vest: 'none', members: nums.map((num) => ({ num, name: '' })) }];
+  const ps = [{ num: 1, name: '나' }, { num: 2, name: '가' }, { num: 3, name: '다' }];
+  const a = attendance([{ date: '2027-01-09', lineup: [...t(1, 2, null), ...t(1)] }, { date: '2027-01-02', lineup: t(3) }, { date: '2027-01-03', lineup: [] }, { date: '2026-12-27', lineup: t(3) }], ps);
+  assert.deepEqual([a.year, a.total], [2027, 2]);
+  assert.deepEqual(a.rows.map((r) => [r.name, r.count, r.rank]), [['가', 1, 1], ['나', 1, 1], ['다', 1, 1]]);
+  assert.equal(attendance([], ps), null);
 });

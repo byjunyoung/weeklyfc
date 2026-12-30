@@ -106,7 +106,10 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const vid = videoId(m.video);
   const [mark, setMark] = useState<Mark>('');
   const list = useMemo(() => res.scenes.filter((s) => !mark || s.mark === mark), [res, mark]);
-  const [id, setId] = useState<number | null>(() => (res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id);
+  const [id, setId] = useState<number | null>(() => {
+    const want = Number(new URLSearchParams(location.search).get('s'));   // 홈의 「받은 피드백」에서 고른 것
+    return (res.scenes.find((s) => s.id === want) ?? res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id;
+  });
   const cur: Scene = res.scenes.find((s) => s.id === id) ?? res.scenes[0];
   const at = list.findIndex((s) => s.id === cur.id);
   const [chain, setChain] = useState(false);

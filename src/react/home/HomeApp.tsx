@@ -1,11 +1,11 @@
-// 홈(2026-12-30 모바일 개편). 폰에서 가장 자주 하는 일을 위에서부터: 최근 경기, 내 선수, 봉사. 티어 대결은 여러 기능 중 하나라 맨 아래 작은 칸에 둔다(2026-12-30 사용자).
+// 홈(2026-12-30 다시 설계). 최근 경기 영상, 나에게 온 피드백, 내 선수를 먼저 보인다. 봉사와 티어 대결은 맨 아래에 작게 둔다.
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
-import { fetchMyFeedback, fetchStatHistory } from '../../lib/api';
+import { fetchMatchScenes, fetchMyFeedback, fetchStatHistory } from '../../lib/api';
 import { tierByNum } from '../../lib/card';
 import { change, series } from '../../lib/history';
 import { seoulToday } from '../../lib/html';
-import * as M from '../../lib/matches';
+import { formatTime, type Scene } from '../../lib/scenes';
 import { ovr } from '../../lib/stats';
 import { tierRows } from '../../lib/tier';
 import type { StatLogRow } from '../../lib/types';
@@ -14,7 +14,8 @@ import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
-import { dutyMonths } from './model';
+import { MatchItem } from '../matches/MatchItem';
+import { attendance, dutyMonths } from './model';
 
 function Home() {
   const { data } = useData();
@@ -32,62 +33,96 @@ function Home() {
     fetchStatHistory(me.num).then(setHist).catch(() => setHist([]));
   }, [me.num]);
 
+  // 받은 피드백 미리보기: 나를 태그한 가장 최근 경기에서 두 개.
+  const [notes, setNotes] = useState<{ match: number; list: Scene[] } | null>(null);
+  const newest = data?.matches.find((m) => got[m.id])?.id ?? null;
+  useEffect(() => {
+    let live = true;
+    setNotes(null);
+    if (newest != null) fetchMatchScenes(newest).then((r) => { if (live) setNotes({ match: newest, list: r.scenes.filter((s) => s.by !== me.name && s.who.some((w) => w.num === me.num)).slice(0, 2) }); }).catch(() => {});
+    return () => { live = false; };
+  }, [newest, me.num, me.name]);
+
   if (!data) return <Loading />;
-  const gotIds = Object.keys(got);
   const mine = data.players.find((p) => p.num === me.num);
   const rank = mine ? tierRows(data.players, 'ovr').flatMap((r) => r.players).findIndex((p) => p.num === mine.num) + 1 : 0;
   const wk = mine && hist ? change(series(hist, mine, 'ovr'), Date.now(), 7) : 0;
-  const last = data.matches[0];
+  const [last, ...past] = data.matches;
+  const year = Number(seoulToday().slice(0, 4));
+  const join = attendance(data.matches, data.players);
+  const total = Object.values(got).reduce((n, k) => n + k, 0);
   const duty = dutyMonths(data, new Date());
 
   return (
     <div className="stack">
-      <Section title="최근 경기" aside={<a href={href('/matches/')}>전체 경기</a>}>
-        {last ? (
-          <div className="last-match">
-            <b>{M.matchLabel(last.date, Number(seoulToday().slice(0, 4)))}</b>
-            <span>{M.isExternal(last)
-              ? `${last.opponent} 상대${M.resultOf(last) ? ` · ${last.scoreUs} : ${last.scoreThem} ${M.RESULT_KO[M.resultOf(last)!]}` : ''}`
-              : `자체전 · ${last.lineup.reduce((n, t) => n + t.members.length, 0)}명`}</span>
-            {M.isVideoUrl(last.video) && <Button label="영상" href={href(`/matches/scenes/?id=${last.id}`)} />}
-          </div>
-        ) : <p className="muted">아직 저장된 경기가 없습니다.</p>}
-      </Section>
-
-      <Section title="내 선수">
-        {mine ? (<>
-          <a className="row" href={href(`/squad/${mine.num}/`)}>
-            <Face p={mine} size={44} />
-            <b>{mine.name}</b>
-            <span className="row-end">{ovr(mine) > 0
-              ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
-              : '능력치 배치 전'}</span>
-          </a>
-          {gotIds.length > 0 && (
-            <a className="row" href={href(gotIds.length === 1 ? `/matches/scenes/?id=${gotIds[0]}` : '/matches/?mine=1')}>
-              <b>받은 피드백</b><span className="row-end">{gotIds.reduce((n, k) => n + got[Number(k)], 0)}개</span>
-            </a>
-          )}</>
-        ) : (
-          <div className="inline-cta">
-            <p className="muted">로그인하고 이름을 고르면 내 순위가 여기에 보입니다.</p>
-            <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
-          </div>
-        )}
-      </Section>
-
-      <Section title="음료 봉사" aside={<a href={href('/guide/#duty')}>봉사표</a>}>
-        <dl className="kv">
-          {duty.map((d) => <div key={d.month}><dt>{d.month}월</dt><dd>{d.p1}, {d.p2}</dd></div>)}
-        </dl>
-      </Section>
-
-      <Section title="티어 대결">
-        <div className="inline-cta">
-          <p className="muted">두 선수 중 더 잘하는 쪽을 고릅니다.</p>
-          <Button label="대결 시작" href={href('/tier/?play=1')} />
+      <div className="home-top">
+        <section className="stack-sm">
+          <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
+          {last ? <MatchItem m={last} year={year} note="" /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
+        </section>
+        <div className="stack">
+          {mine && total > 0 && (
+            <Section title={`받은 피드백 ${total}`} aside={<a href={href('/matches/?mine=1')}>전체 피드백</a>}>
+              {notes && <div className="rows">
+                {notes.list.map((n) => (
+                  <a key={n.id} className="row note-row" href={href(`/matches/scenes/?id=${notes.match}&s=${n.id}`)}>
+                    <span className="sc-time">{n.start == null ? '시간 없음' : formatTime(n.start)}</span><span className="note-text">{n.body}</span>
+                  </a>
+                ))}
+              </div>}
+            </Section>
+          )}
+          <Section title="내 선수">
+            {mine ? (<>
+              <a className="row" href={href(`/squad/${mine.num}/`)}>
+                <Face p={mine} size={44} />
+                <b>{mine.name}</b>
+                <span className="row-end">{ovr(mine) > 0
+                  ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
+                  : '능력치 배치 전'}</span>
+              </a>
+              {join && <dl className="kv"><div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div></dl>}
+            </>) : (
+              <div className="inline-cta">
+                <p className="muted">로그인하면 받은 피드백과 내 순위, 참가 기록이 보입니다.</p>
+                <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
+              </div>
+            )}
+          </Section>
         </div>
-      </Section>
+      </div>
+
+      {past.length > 0 && (
+        <section className="stack-sm">
+          <div className="panel-head"><h2>지난 경기</h2></div>
+          <div className="match-rail">{past.slice(0, 6).map((m) => <MatchItem key={m.id} m={m} year={year} note="" />)}</div>
+        </section>
+      )}
+
+      <div className="home-pair">
+        {join && (
+          <Section title={`${join.year}년 참가`} aside={<span className="muted">{join.total}경기</span>}>
+            <ol className="rows">
+              {join.rows.slice(0, 5).map((x) => (
+                <li key={x.num}><a className="row join-row" href={href(`/squad/${x.num}/`)}><span className="muted">{x.rank}</span><b>{x.name}</b><span className="row-end">{x.count}회</span></a></li>
+              ))}
+            </ol>
+          </Section>
+        )}
+        <div className="stack">
+          <Section title="음료 봉사" aside={<a href={href('/guide/#duty')}>봉사표</a>}>
+            <dl className="kv">
+              {duty.map((d) => <div key={d.month}><dt>{d.month}월</dt><dd>{d.p1}, {d.p2}</dd></div>)}
+            </dl>
+          </Section>
+          <Section title="티어 대결">
+            <div className="inline-cta">
+              <p className="muted">두 선수 중 더 잘하는 쪽을 고릅니다.</p>
+              <Button label="대결 시작" href={href('/tier/?play=1')} />
+            </div>
+          </Section>
+        </div>
+      </div>
     </div>
   );
 }
