@@ -1,5 +1,4 @@
 // 선수 상세. 이름·포지션·연락처, 능력치와 칭호, 능력치 기록. 벌금·봉사는 여기 두지 않는다(2026-09-23 사용자 결정).
-import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useEffect, useState } from 'react';
@@ -87,9 +86,9 @@ function Detail({ num }: { num: number }) {
             </dl>
             <div className="inline-cta">
               {title
-                ? <p><Badge variant="yellow" label={title.title.name} /> {title.title.desc}</p>
+                ? <p><b className="title-tag">{title.title.name}</b> <span className="muted">{title.title.desc}</span></p>
                 : <p className="muted">아직 칭호가 없습니다</p>}
-              <Button label="칭호 목록" variant="ghost" onClick={() => setCatalogOpen(true)} />
+              <Button label="칭호 목록" onClick={() => setCatalogOpen(true)} />
             </div>
             {rival && <p>라이벌 <a href={href(`/squad/${rival.num}/`)}>{rival.name}</a></p>}
             <div className="bar">

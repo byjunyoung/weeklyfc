@@ -34,7 +34,7 @@ function Squad() {
   return (
     <div className="stack">
       <div className="with-btn">
-        <TextInput label="이름 찾기" isLabelHidden placeholder={`${data.players.length}명 중 이름 찾기`} size="lg" type="search" hasClear value={q} onChange={setQ} />
+        <TextInput label="이름 찾기" isLabelHidden placeholder="이름 찾기" size="lg" type="search" hasClear value={q} onChange={setQ} />
         {admin && <Button label="선수 추가" variant="primary" size="lg" onClick={() => setAdding(true)} />}
       </div>
       <div className="bar">

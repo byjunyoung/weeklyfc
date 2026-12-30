@@ -7,7 +7,7 @@ export type StartView =
 
 /** jersey = 내 선수의 등번호(이름이 비었을 때 "N번"으로 부르는 자리 — 고유 번호가 아니라 보이는 번호로). */
 export function startView(me: Me, jersey?: number | null): StartView {
-  if (!me.login) return { kind: 'cta', button: '로그인 및 이름 선택', hint: '메일로 6자리 코드를 받아 로그인합니다' };
+  if (!me.login) return { kind: 'cta', button: '로그인 및 이름 선택', hint: '카카오나 이메일로 로그인합니다' };
   if (me.num == null) return { kind: 'cta', button: '이름 선택', hint: '명단에 이름이 없으면 단톡방에 알려 주세요' };
   return { kind: 'linked', text: `${me.name ?? `${jersey ?? me.num}번`} 님으로 연결됐습니다`, to: `/squad/${me.num}/` };
 }

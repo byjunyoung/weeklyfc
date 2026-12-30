@@ -186,7 +186,7 @@ function Teams() {
           <Button label="경기로 저장" variant="primary" size="lg" width="100%" isLoading={saving} onClick={onSaveMatch} />
           {external && <p className="muted">스코어는 경기 뒤 지난 경기에서 넣습니다.</p>}
         </Section>
-      ) : <p className="muted">팀을 짜 보는 건 누구나 할 수 있고, 경기로 저장하는 건 관리자만 할 수 있습니다.</p>}
+      ) : <p className="muted">경기 저장은 관리자만 할 수 있습니다.</p>}
       {confirmEl}
       <PasteRoster open={pasting} onClose={() => setPasting(false)} players={players}
         onApply={(r) => { setPicked(null); commit((prev) => applyRoster(prev, r, players, Math.random)); notify.ok(`${r.picked.length + r.guests.length}명을 ${external ? '채웠습니다' : '팀으로 나눴습니다'}`); }} />
