@@ -63,6 +63,28 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const [edit, setEdit] = useState<Scene | null>(null);
   const [saving, setSaving] = useState(false);
   const top = useRef<HTMLDivElement>(null);
+  const now = useRef<HTMLElement>(null);
+  // 크게 보기 — 화면을 다 덮고, 폰을 세로로 들고 있으면 눕혀서 채운다. 재생기는 옮기지 않아 끊기지 않는다.
+  const [big, setBig] = useState(false);
+  const openBig = () => { setBig(true); document.documentElement.requestFullscreen?.().catch(() => {}); };   // 아이폰은 전체 화면이 없어 덮기만 한다
+  const closeBig = () => { setBig(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  useEffect(() => {
+    if (!big) return;
+    const onFs = () => { if (!document.fullscreenElement) setBig(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [big]);
+  // 폰을 가로로 돌리면 저절로 크게, 세로로 되돌리면 원래대로.
+  useEffect(() => {
+    const q = matchMedia('(orientation: landscape) and (max-height: 500px) and (min-width: 560px)');
+    const on = () => setBig(q.matches);
+    if (q.matches) on();
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
   const clip = clipOf(cur);
 
   const go = (s: Scene | undefined) => {
@@ -91,7 +113,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
 
   return (
     <>
-      <div className="sc" ref={top}>
+      <div className={`sc${big ? ' is-big' : ''}`} ref={top}>
         {vid && (
           <div className="sc-video">
             <div className="sc-frame" ref={player.box} />
@@ -106,7 +128,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             )}
           </div>
         )}
-        <section className="panel sc-now" aria-label="지금 장면">
+        <section className="panel sc-now" aria-label="지금 장면" ref={now}>
           <div className="sc-head">
             <h2>{title}</h2>
             <p className="muted">{cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`}{cur.by && `, ${cur.by}`}</p>
@@ -116,14 +138,16 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
             <Button label="다시 보기" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
             <Button label="다음" size="lg" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />
+            {big && <Button label="닫기" size="lg" onClick={closeBig} />}
           </div>
-          {vid && (
+          {vid && !big && (
             <div className="chips">
+              <button type="button" className="chip" onClick={openBig}>크게 보기</button>
               <button type="button" className="chip" aria-pressed={slow} onClick={() => setSlow(!slow)}>느리게 0.5배</button>
               <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>이어서 보기</button>
             </div>
           )}
-          {cur.mine && (
+          {cur.mine && !big && (
             <div className="field sc-own"><span>분류</span>
               <Pick label="상황" options={TAGS} value={cur.tag} disabled={saving} onPick={(t) => label({ tag: t })} />
               <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(t) => label({ mark: t })} />
@@ -142,7 +166,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
         {list.length > 0 && <ol className="rows panel">
           {list.map((s) => (
             <li key={s.id}>
-              <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); top.current?.scrollIntoView({ block: 'start' }); }}>
+              <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); (matchMedia('(max-width: 899px)').matches ? now : top).current?.scrollIntoView({ block: 'start' }); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
                 {(s.tag || s.mark) && <span className="row-end muted">{[s.tag, s.mark].filter(Boolean).join(' ')}</span>}
