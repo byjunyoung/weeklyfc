@@ -6,7 +6,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { faceKind } from '../components/face';
 import type { Player } from '../lib/types';
 
@@ -92,4 +92,13 @@ export function Section({ title, aside, children, id }: { title: string; aside?:
   );
 }
 
-export const Loading = () => <div className="loading" role="status"><Spinner size="lg" label="불러오는 중" /></div>;
+/** 불러오는 중. 실패하면 사라지고 Shell 의 안내(#load-err)만 남는다. 다시 시도해서 되면 화면이 채워진다. */
+export function Loading() {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const onErr = () => setFailed(true);
+    window.addEventListener('wfc:error', onErr);
+    return () => window.removeEventListener('wfc:error', onErr);
+  }, []);
+  return failed ? null : <div className="loading" role="status"><Spinner size="lg" label="불러오는 중" /></div>;
+}
