@@ -5,6 +5,7 @@
 // 이 파일이 들고 있는 두 가지:
 //   세션  — access·refresh 토큰(이 기기 localStorage). access 는 1시간, 만료 60초 전부터 갱신.
 //   me    — 서버 me() 의 마지막 응답(이름 차지·관리자·오늘 판수). 화면이 매번 서버를 기다리지 않게 둔다.
+// 카카오 로그인(2026-12-31)도 여기서 다룬다. 서버에서 카카오를 켜기 전에는 버튼이 나오지 않는다(kakaoReady).
 // 바뀌면 wfc:me · wfc:admin 을 보낸다 — 옛 화면들이 이 두 이벤트로 "나"와 관리자 여부를 다시 읽는다.
 import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
 
@@ -74,6 +75,56 @@ export async function verifyCode(email: string, code: string): Promise<Session> 
   const e = email.trim().toLowerCase();
   const r = await authPost('/verify', { type: 'email', email: e, token: code.trim() });
   return saveSession(r, e);
+}
+
+// ── 카카오 로그인(2026-12-31) ─────────────────────────────────
+// 카카오 화면에 다녀오면 주소에 ?code= 가 붙는다. 떠나기 전에 이 기기에 적어 둔 값(verifier)이 있어야만 로그인으로 바꾼다 —
+// 남이 만든 로그인 주소를 눌러 엉뚱한 계정으로 들어가는 일을 막는다.
+const PKCE_KEY = 'wfc_pkce_v1';
+const b64url = (b: Uint8Array): string => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** 서버에서 카카오 로그인이 켜져 있나. 못 물어보면 꺼진 것으로 본다(이메일 로그인은 그대로 된다). */
+export async function kakaoReady(): Promise<boolean> {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+    return r.ok && ((await r.json()) as { external?: { kakao?: boolean } }).external?.kakao === true;
+  } catch { return false; }
+}
+
+/** 카카오 로그인 주소를 만든다. 끝나면 back(보던 화면)으로 돌아온다. */
+export async function kakaoUrl(back: string): Promise<string> {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  store.set(PKCE_KEY, verifier);
+  const q = new URLSearchParams({ provider: 'kakao', redirect_to: back.split('#')[0], code_challenge: challenge, code_challenge_method: 's256' });
+  return `${SUPABASE_URL}/auth/v1/authorize?${q}`;
+}
+
+/** 돌아온 주소에서 code·오류를 읽고, 그것만 뺀 주소를 돌려준다. */
+export function kakaoReturn(url: string): { code: string | null; error: string | null; clean: string } {
+  const u = new URL(url), h = new URLSearchParams(u.hash.slice(1));
+  const get = (k: string) => u.searchParams.get(k) ?? h.get(k);
+  const code = u.searchParams.get('code'), kind = get('error_code') ?? '', failed = get('error');
+  const error = !failed ? null
+    : kind === 'provider_email_needs_verification' ? '카카오에서 이메일 제공에 동의해야 로그인할 수 있습니다'
+    : failed === 'access_denied' ? '카카오 로그인을 취소했습니다'
+    : '카카오 로그인에 실패했습니다. 이메일로 로그인해 주세요';
+  for (const k of ['code', 'error', 'error_code', 'error_description']) u.searchParams.delete(k);
+  if (failed || h.has('sb')) u.hash = '';
+  return { code, error, clean: u.toString() };
+}
+
+/** 카카오에서 돌아온 화면이면 로그인을 마친다. 돌아온 것이 아니면 false. */
+export async function finishKakao(): Promise<boolean> {
+  const verifier = store.get<string>(PKCE_KEY);
+  if (!verifier) return false;
+  const { code, error, clean } = kakaoReturn(location.href);
+  if (!code && !error) return false; // 카카오 화면에서 뒤로 온 경우 — 다음 시도 때 새 값으로 덮인다
+  store.set(PKCE_KEY, null);
+  history.replaceState(history.state, '', clean);
+  if (error) throw new Error(error);
+  saveSession(await authPost('/token?grant_type=pkce', { auth_code: code, code_verifier: verifier }), '');
+  return true;
 }
 
 let refreshing: Promise<string | null> | null = null;

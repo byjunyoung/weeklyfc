@@ -1,7 +1,7 @@
 // 본인인증(2026-09-24) — 세션 토큰이 서버 호출에 실리는지, 만료 직전엔 갱신하는지, 오류 문구.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accessToken, authMessage, maskEmail, logout } from '../../src/lib/auth.ts';
+import { accessToken, authMessage, finishKakao, kakaoReady, kakaoReturn, kakaoUrl, maskEmail, logout } from '../../src/lib/auth.ts';
 import { rpc } from '../../src/lib/api.ts';
 
 function withStorage(run) {
@@ -75,4 +75,38 @@ test('authMessage — 코드 만료·틀림, 보내기 제한, 이메일 형식'
 test('maskEmail — 앞 두 글자만', () => {
   assert.equal(maskEmail('abcdef@gmail.com'), 'ab***@gmail.com');
   assert.equal(maskEmail('x'), 'x');
+});
+
+test('카카오 — 떠날 때 적어 둔 값이 있어야 돌아온 code 를 로그인으로 바꾼다, 보던 화면 주소는 남는다', () => withStorage(async (ls) => {
+  const g = globalThis, orig = g.fetch, loc = g.location, hist = g.history; const calls = []; let url = 'https://x.io/weekly-fc/matches/scenes/?id=64&code=C1';
+  g.location = { get href() { return url; } }; g.history = { state: null, replaceState: (_s, _t, u) => { url = u; } };
+  g.fetch = async (u, init) => { calls.push([u, JSON.parse(init.body)]); return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: 'KT', refresh_token: 'R', expires_in: 3600, user: { email: 'k@x.com' } }) }; };
+  try {
+    assert.equal(await finishKakao(), false); // 남이 준 주소로 온 code
+    assert.equal(calls.length, 0);
+    const to = new URL(await kakaoUrl('https://x.io/weekly-fc/matches/scenes/?id=64#top'));
+    assert.equal(to.searchParams.get('provider'), 'kakao');
+    assert.equal(to.searchParams.get('redirect_to'), 'https://x.io/weekly-fc/matches/scenes/?id=64');
+    const v = JSON.parse(ls.getItem('wfc_pkce_v1'));
+    const sum = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))).toString('base64url');
+    assert.equal(to.searchParams.get('code_challenge'), sum);
+    assert.equal(await finishKakao(), true);
+    assert.match(calls[0][0], /token\?grant_type=pkce$/);
+    assert.deepEqual(calls[0][1], { auth_code: 'C1', code_verifier: v });
+    assert.equal(url, 'https://x.io/weekly-fc/matches/scenes/?id=64');
+    assert.equal(JSON.parse(ls.getItem('wfc_session_v1')).email, 'k@x.com');
+    assert.equal(await finishKakao(), false);
+  } finally { g.fetch = orig; g.location = loc; g.history = hist; }
+}));
+test('카카오 — 취소·이메일 미동의 문구, 서버가 꺼져 있거나 못 물어보면 버튼 없음', async () => {
+  assert.match(kakaoReturn('https://x.io/?error=access_denied#error=access_denied&sb=').error, /취소/);
+  assert.match(kakaoReturn('https://x.io/?error=access_denied&error_code=provider_email_needs_verification').error, /이메일 제공/);
+  assert.match(kakaoReturn('https://x.io/?error=server_error').error, /실패/);
+  assert.equal(kakaoReturn('https://x.io/a/?id=1&error=x&error_description=y#error=x&sb=').clean, 'https://x.io/a/?id=1');
+  const orig = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ external: { kakao: true } }) }); assert.equal(await kakaoReady(), true);
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ external: { kakao: false } }) }); assert.equal(await kakaoReady(), false);
+    globalThis.fetch = async () => { throw new TypeError('x'); }; assert.equal(await kakaoReady(), false);
+  } finally { globalThis.fetch = orig; }
 });

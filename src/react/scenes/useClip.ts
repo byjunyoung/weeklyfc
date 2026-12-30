@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { passedEnd } from '../../lib/scenes';
 
-type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; destroy(): void };
+type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; setPlaybackRate(r: number): void; destroy(): void };
 type YTApi = { Player: new (el: HTMLElement, o: unknown) => YTPlayer };
 type W = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
 export type ClipState = 'loading' | 'ready' | 'failed';
@@ -30,6 +30,7 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
   const end = useRef(onEnd);
   end.current = onEnd;
   const start = useRef(first);
+  const [rate, setRate] = useState(1);   // 다음 피드백으로 넘어가도 그대로, 화면을 새로 열면 1배부터
   const [state, setState] = useState<ClipState>('loading');
 
   useEffect(() => {
@@ -43,7 +44,8 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
       if (!live) return;
       const p = new yt.Player(slot, { videoId: video, width: '100%', height: '100%',
         playerVars: { playsinline: 1, rel: 0, start: start.current },
-        events: { onReady: () => { if (live) { player.current = p; setState('ready'); } }, onError: () => { if (live) setState('failed'); } } });
+        events: { onReady: () => { if (live) { player.current = p; setState('ready'); } }, onError: () => { if (live) setState('failed'); },
+          onPlaybackRateChange: (e: { data: number }) => { if (live) setRate(e.data); } } });   // 유튜브 메뉴에서 바꿔도 버튼이 따라간다
     }).catch(() => { if (live) setState('failed'); });
     const tick = setInterval(() => {
       const now = player.current?.getCurrentTime?.() ?? 0;
@@ -58,5 +60,6 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
   const arm = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; }, []);
   const play = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; player.current?.seekTo(begin, true); player.current?.playVideo(); }, []);
   const pause = useCallback(() => { player.current?.pauseVideo(); }, []);
-  return { box, state, arm, play, pause };
+  const speed = useCallback((r: number) => { setRate(r); player.current?.setPlaybackRate(r); }, []);
+  return { box, state, rate, arm, play, pause, speed };
 }

@@ -55,10 +55,26 @@ function VideoOnly({ url }: { url: string }) {
   return (
     <div className={`sc${big ? ' is-big' : ''}`}>
       <VideoBox vid={vid} player={player} from={0} />
-      {big ? <section className="panel sc-now"><div className="sc-ctl"><Button label="닫기" size="lg" onClick={closeBig} /></div></section>
-        : <div className="chips sc-bar"><button type="button" className="chip" onClick={openBig}>전체 화면</button></div>}
+      {big ? <section className="panel sc-now"><div className="sc-ctl"><SpeedCycle player={player} /><Button label="닫기" size="lg" onClick={closeBig} /></div></section>
+        : <div className="sc-bar"><Speed player={player} /><div className="chips"><button type="button" className="chip" onClick={openBig}>전체 화면</button></div></div>}
     </div>
   );
+}
+// 유튜브가 되는 속도 가운데 다섯 — 느리게 둘은 동작을 뜯어보려고, 빠르게 둘은 넘겨 보려고.
+const RATES = [0.25, 0.5, 1, 1.5, 2];
+type Player = ReturnType<typeof useClip>;
+/** 재생 속도 — 한 번 눌러 고른다. */
+function Speed({ player }: { player: Player }) {
+  return (
+    <div className="sc-speed" role="group" aria-label="재생 속도">
+      {RATES.map((r) => <button key={r} type="button" className="chip" aria-label={`${r}배속`} aria-pressed={player.rate === r} disabled={player.state !== 'ready'} onClick={() => player.speed(r)}>{r}×</button>)}
+    </div>
+  );
+}
+/** 전체 화면에는 자리가 없어 버튼 하나로 돌려 가며 바꾼다. */
+function SpeedCycle({ player }: { player: Player }) {
+  const next = RATES.find((r) => r > player.rate) ?? RATES[0];
+  return <Button label={`${player.rate}×`} aria-label={`재생 속도 ${player.rate}배`} size="lg" isDisabled={player.state !== 'ready'} onClick={() => player.speed(next)} />;
 }
 function VideoBox({ vid, player, from }: { vid: string; player: ReturnType<typeof useClip>; from: number }) {
   const ua = detectInApp(navigator.userAgent);
@@ -145,9 +161,12 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
       <div className={`sc${big ? ' is-big' : ''}`} ref={top}>
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
         {vid && !big && (
-          <div className="chips sc-bar" ref={now}>
-            <button type="button" className="chip" onClick={openBig}>전체 화면</button>
-            <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>
+          <div className="sc-bar" ref={now}>
+            <Speed player={player} />
+            <div className="chips">
+              <button type="button" className="chip" onClick={openBig}>전체 화면</button>
+              <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>
+            </div>
           </div>
         )}
         <section className="panel sc-now" aria-label="선택한 피드백" ref={vid ? undefined : now}>
@@ -161,6 +180,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
             <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
             <Button label="다음" size="lg" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />
+            {big && <SpeedCycle player={player} />}
             {big && <Button label="닫기" size="lg" onClick={closeBig} />}
           </div>
           {cur.mine && !big && (
