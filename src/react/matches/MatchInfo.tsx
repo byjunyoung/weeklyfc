@@ -1,0 +1,77 @@
+// 경기 화면의 참가 선수와 관리(2026-12-30). 목록은 영상만 보이게 하고 여기로 옮겼다.
+import { Button } from '@astryxdesign/core/Button';
+import { NumberInput } from '@astryxdesign/core/NumberInput';
+import { useState } from 'react';
+import { deleteMatch, setMatchScore } from '../../lib/api';
+import { seoulToday } from '../../lib/html';
+import * as M from '../../lib/matches';
+import type { Match, Player } from '../../lib/types';
+import { href } from '../../lib/url';
+import TeamsShareModal from '../teams/TeamsShareModal';
+import { Sheet, useConfirm, useNotify } from '../ui';
+import { useAdmin } from '../useAdmin';
+
+/** 경기 화면 아래쪽의 팀 명단과 관리 버튼. 스코어는 경기 뒤 관리자가 여기서 넣는다. */
+export default function MatchInfo({ m, players }: { m: Match; players: Player[] }) {
+  const admin = useAdmin();
+  const today = seoulToday();
+  const [share, setShare] = useState(false);
+  const notify = useNotify();
+  const [confirm, confirmEl] = useConfirm();
+  const year = Number(today.slice(0, 4));
+
+  // 상대팀 매치 스코어(2026-09-28) — 경기 뒤 관리자가 카드에서 넣는다.
+  const ext = M.isExternal(m);
+  const res = M.resultOf(m);
+  const [scoring, setScoring] = useState(false);
+  const [us, setUs] = useState<number | null>(m.scoreUs);
+  const [them, setThem] = useState<number | null>(m.scoreThem);
+  const [savingScore, setSavingScore] = useState(false);
+  async function onSaveScore(): Promise<void> {
+    if ((us == null) !== (them == null)) { notify.error('두 팀 점수를 모두 넣어 주세요'); return; }
+    setSavingScore(true);
+    try { await setMatchScore(m.id, us, them); setScoring(false); notify.ok('스코어 저장됨'); }
+    catch (e) { notify.error((e as Error).message); }
+    finally { setSavingScore(false); }
+  }
+  async function onDelete(): Promise<void> {
+    try { await deleteMatch(m.id); location.href = href('/matches/'); } catch (e) { notify.error((e as Error).message); }
+  }
+
+  if (!admin && m.lineup.length === 0) return null;
+  return (
+    <section className="panel" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
+      <div className="panel-head">
+        <h2>참가 선수</h2>
+      </div>
+      <div className="teams">
+        {m.lineup.map((t, i) => {
+          const vest = M.vestOf(t.vest);
+          return (
+            <div key={`${t.vest}-${i}`} className="team">
+              <p className="team-head">{!ext && <span className="vest" style={{ background: vest.color }} aria-hidden="true" />}<b>{ext ? '우리 팀' : vest.label}</b> <span className="muted">{t.members.length}명</span></p>
+              <p className="team-names">{t.members.map((x) => (x.num == null ? `${x.name}(용병)` : x.name)).join(', ')}</p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="bar">
+        {!ext && m.lineup.length > 0 && <Button label="이미지 공유" onClick={() => setShare(true)} />}
+        {admin && ext && <Button label={res ? '스코어 수정' : '스코어 입력'} onClick={() => setScoring(true)} />}
+        {admin && <Button label={ext ? '명단 수정' : '팀 수정'} href={href(`/matches/new/?edit=${m.id}`)} />}
+        {admin && <Button label="삭제" variant="ghost" onClick={() => confirm({ title: '이 경기를 지울까요?', description: `${M.matchLabel(m.date, year)} 팀 구성이 사라지고 되돌릴 수 없습니다.`, action: '삭제', danger: true, run: onDelete })} />}
+      </div>
+      {confirmEl}
+      <TeamsShareModal open={share} onClose={() => setShare(false)} lineup={m.lineup} players={players} date={m.date} />
+      {admin && ext && (
+        <Sheet title="스코어" isOpen={scoring} onClose={() => setScoring(false)} locked={savingScore}
+          footer={<Button label="저장" variant="primary" size="lg" isLoading={savingScore} onClick={onSaveScore} />}>
+          <div className="two">
+            <NumberInput label="위클리" size="lg" min={0} max={99} isIntegerOnly value={us} onChange={(v) => setUs(v ?? null)} />
+            <NumberInput label={m.opponent} size="lg" min={0} max={99} isIntegerOnly value={them} onChange={(v) => setThem(v ?? null)} />
+          </div>
+        </Sheet>
+      )}
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
 // 장면 보기(2026-12-30) — 위에 영상, 아래에 그 장면의 설명. 주소는 /matches/scenes/?id=경기번호.
 // 볼 수 있는지는 서버가 정한다. 여기로 온 것은 전부 보여도 되는 것이다.
+import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,13 +8,15 @@ import { fetchMatchScenes, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
-import { MARKS, TAGS, clipOf, formatTime, splitBody, videoId, watchUrl, type Mark, type Scene, type Tag } from '../../lib/scenes';
+import { MARKS, clipOf, formatTime, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import ThemeRoot from '../ThemeRoot';
 import { Loading, useNotify } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
+import MatchInfo from '../matches/MatchInfo';
+import { RESULT_BADGE } from '../matches/MatchItem';
 import AddSheet from './AddSheet';
 import SceneSheet from './SceneSheet';
 import { useClip } from './useClip';
@@ -87,10 +90,13 @@ function Locked({ login, total }: { login: boolean; total: number }) {
 }
 
 /** 하나만 켜지고 다시 누르면 꺼지는 칩 줄. */
-function Pick<T extends string>({ label, options, value, onPick, disabled = false }: { label: string; options: readonly T[]; value: string; onPick: (v: T | '') => void; disabled?: boolean }) {
+// 화면에는 👍 👎, 저장은 처음 만든 값 그대로(서버가 이 두 값만 받는다).
+const FACE: Record<Exclude<Mark, ''>, string> = { '잘한 점': '👍', '아쉬운 점': '👎' };
+const SAY: Record<Exclude<Mark, ''>, string> = { '잘한 점': '긍정', '아쉬운 점': '부정' };
+function Pick({ label, options, value, onPick, disabled = false }: { label: string; options: readonly Exclude<Mark, ''>[]; value: string; onPick: (v: Mark) => void; disabled?: boolean }) {
   return (
     <div className="chips" role="group" aria-label={label}>
-      {options.map((o) => <button key={o} type="button" className="chip" aria-pressed={value === o} disabled={disabled} onClick={() => onPick(value === o ? '' : o)}>{o}</button>)}
+      {options.map((o) => <button key={o} type="button" className="chip" aria-pressed={value === o} disabled={disabled} aria-label={SAY[o]} onClick={() => onPick(value === o ? '' : o)}>{FACE[o]}</button>)}
     </div>
   );
 }
@@ -98,9 +104,8 @@ function Pick<T extends string>({ label, options, value, onPick, disabled = fals
 function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => Promise<void> }) {
   const notify = useNotify();
   const vid = videoId(m.video);
-  const [tag, setTag] = useState<Tag>('');
   const [mark, setMark] = useState<Mark>('');
-  const list = useMemo(() => res.scenes.filter((s) => (!tag || s.tag === tag) && (!mark || s.mark === mark)), [res, tag, mark]);
+  const list = useMemo(() => res.scenes.filter((s) => !mark || s.mark === mark), [res, mark]);
   const [id, setId] = useState<number | null>(() => (res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id);
   const cur: Scene = res.scenes.find((s) => s.id === id) ?? res.scenes[0];
   const at = list.findIndex((s) => s.id === cur.id);
@@ -125,12 +130,11 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
   useEffect(() => { player.arm(clip?.from ?? 0, clip?.to ?? Infinity); }, [clip?.from, clip?.to, player.arm]);
 
-  const label = async (patch: Partial<{ tag: Tag; mark: Mark }>) => {
+  const label = async (patch: { mark: Mark }) => {
     setSaving(true);
     try { await updateScene({ ...cur, ...patch }); await reload(); } catch (e) { notify.error((e as Error).message); } finally { setSaving(false); }
   };
   const { title, text } = splitBody(cur.body);
-  const tags = TAGS.filter((t) => res.scenes.some((s) => s.tag === t));
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
   return (
@@ -157,10 +161,9 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             {big && <Button label="닫기" size="lg" onClick={closeBig} />}
           </div>
           {cur.mine && !big && (
-            <div className="field sc-own"><span>분류</span>
-              <Pick label="상황" options={TAGS} value={cur.tag} disabled={saving} onPick={(t) => label({ tag: t })} />
+            <div className="bar sc-own">
               <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(t) => label({ mark: t })} />
-              <div className="bar"><Button label="수정" onClick={() => setEdit(cur)} /></div>
+              <Button label="수정" onClick={() => setEdit(cur)} />
             </div>
           )}
         </section>
@@ -168,17 +171,15 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
 
       <section className="stack-sm" aria-label="피드백 목록">
         <h2>피드백 {list.length}개</h2>
-        {(tags.length > 0 || marks.length > 0) && (
-          <div className="bar"><Pick label="상황 필터" options={tags} value={tag} onPick={setTag} /><Pick label="평가 필터" options={marks} value={mark} onPick={setMark} /></div>
-        )}
-        {list.length === 0 && <p className="muted">이 분류의 피드백이 없습니다.</p>}
+        {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
+        {list.length === 0 && <p className="muted">이 평가의 피드백이 없습니다.</p>}
         {list.length > 0 && <ol className="rows panel">
           {list.map((s) => (
             <li key={s.id}>
               <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); (matchMedia('(max-width: 899px)').matches ? now : top).current?.scrollIntoView({ block: 'start' }); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {(s.only || s.tag || s.mark) && <span className="row-end muted">{[s.only && s.who.map((w) => w.name).join(', '), s.tag, s.mark].filter(Boolean).join(' ')}</span>}
+                {(s.only || s.mark) && <span className="row-end muted">{[s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' ')}</span>}
               </button>
             </li>
           ))}
@@ -209,17 +210,20 @@ function Scenes() {
   const m = data?.matches.find((x) => x.id === mid);
   const back = <a className="back" href={href('/matches/')}>지난 경기</a>;
   if (data && mid !== null && !m) return <div className="stack">{back}<EmptyState title="경기를 찾을 수 없습니다" description="지난 경기에서 다시 골라 주세요." /></div>;
-  if (err && !res) return <div className="stack">{back}<EmptyState title="피드백을 불러오지 못했습니다" description="인터넷 연결을 확인해 주세요." actions={<Button label="다시 시도" onClick={load} />} /></div>;
+  const info = m && data && <MatchInfo m={m} players={data.players} />;
+  if (err && !res) return <div className="stack">{back}<EmptyState title="피드백을 불러오지 못했습니다" description="인터넷 연결을 확인해 주세요." actions={<Button label="다시 시도" onClick={load} />} />{info}</div>;
   if (!m || !res) return <Loading />;
   const name = `${M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}${m.opponent ? ` ${m.opponent}전` : ''}`;
+  const result = M.resultOf(m);
   return (
     <div className="stack">
       {back}
-      <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
+      <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{result && <Badge variant={RESULT_BADGE[result]} label={`${M.RESULT_KO[result]} ${m.scoreUs} : ${m.scoreThem}`} />}{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
       {(res.locked || res.scenes.length === 0) && <VideoOnly url={m.video} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
         : <Viewer m={m} res={res} reload={load} />}
+      {info}
       {res.canWrite && <AddSheet open={adding} match={m} onClose={() => setAdding(false)} onSaved={load} />}
     </div>
   );
