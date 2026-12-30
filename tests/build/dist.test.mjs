@@ -34,7 +34,7 @@ export const PAGES = [
 export const INDEXABLE = [];
 // 넘김 페이지(Redirect.astro)는 셸을 안 쓴다.
 const REDIRECTS = ['matches/potm/index.html', 'teams/index.html', 'rules/index.html', 'record/index.html', 'record/fines/index.html', 'record/duty/index.html', 'about/index.html',
-  'game/index.html', 'game3d/index.html', 'games/index.html', 'games/3d/index.html'];   // 게임은 2026-12-30 에 뺐다. 퍼진 링크만 홈으로 넘긴다
+  'kit/index.html', 'game/index.html', 'game3d/index.html', 'games/index.html', 'games/3d/index.html'];   // 게임은 2026-12-30 에 뺐다. 퍼진 링크만 홈으로 넘긴다
 export const SHELL_PAGES = PAGES.filter((p) => !REDIRECTS.includes(p));
 const read = (p) => readFileSync(`dist/${p}`, 'utf8');
 
@@ -56,23 +56,23 @@ test('내부 링크는 전부 /weekly-fc/ 로 시작한다', () => {
 });
 const nav = (html, cls) => html.match(new RegExp(`<nav class="${cls}"[\\s\\S]*?</nav>`))?.[0] ?? '';
 const labels = (html) => [...html.matchAll(/<a [^>]*>(?:<svg[\s\S]*?<\/svg>)?(?:<span>)?([^<]+)/g)].map((m) => m[1]);
-test('메뉴는 홈·경기·티어·명단·안내 다섯이고, 폰 하단 탭과 넓은 화면 상단 메뉴가 같다', () => {
+test('메뉴는 홈·경기·선수·안내 넷이고, 폰 하단 탭과 넓은 화면 상단 메뉴가 같다', () => {
   for (const p of SHELL_PAGES) {
     const html = read(p);
-    for (const c of ['topnav', 'tabbar']) assert.deepEqual(labels(nav(html, c)), ['홈', '경기', '티어', '명단', '안내'], `${p} ${c}`);
+    for (const c of ['topnav', 'tabbar']) assert.deepEqual(labels(nav(html, c)), ['홈', '경기', '선수', '안내'], `${p} ${c}`);
   }
 });
 test('탭 줄은 제목 바로 아래 하나, 가장 왼쪽이 그 메뉴의 기본 화면', () => {
-  const match = ['지난 경기', '팀 짜기', '라인업'], guide = ['가이드', '전술', '자료'];
+  const match = ['지난 경기', '팀 짜기', '라인업'], guide = ['가이드', '전술'], squad = ['명단', '티어'];
   const want = { 'matches/index.html': match, 'matches/new/index.html': match, 'lineup/index.html': match,
-    'guide/index.html': guide, 'tactics/index.html': guide, 'kit/index.html': guide };
+    'guide/index.html': guide, 'tactics/index.html': guide, 'squad/index.html': squad, 'tier/index.html': squad };
   for (const [p, l] of Object.entries(want)) {
     const html = read(p);
     assert.equal((html.match(/class="subnav"/g) ?? []).length, 1, p);
     assert.deepEqual(labels(nav(html, 'subnav')), l, p);
     assert.ok(html.indexOf('class="subnav"') > html.indexOf('class="page-title"'), `${p}: 탭 줄이 제목 위에 있다`);
   }
-  for (const p of ['index.html', 'tier/index.html', 'squad/index.html', 'squad/9/index.html']) assert.ok(!read(p).includes('class="subnav"'), p);
+  for (const p of ['index.html', 'squad/9/index.html']) assert.ok(!read(p).includes('class="subnav"'), p);
 });
 test('푸터 — 셸 페이지마다 인스타·오픈카톡·유튜브 링크(2026-09-30)', () => {
   for (const p of SHELL_PAGES) {
@@ -122,12 +122,9 @@ test('상단바 로그인 버튼은 React 섬으로 그려지고, 관리자 버�
     for (const old of ['id="pin-modal"', 'id="me-modal"', 'id="toast"', 'id="pin-input"']) assert.ok(!html.includes(old), `${p}: ${old} 가 남음`);
   }
 });
-test('팀 자료 — 로고 여섯 개를 정적으로 내준다', () => {
-  const html = read('kit/index.html');
-  for (const v of ['word', 'stack', 'ball']) for (const t of ['', '-transparent']) {
-    assert.ok(existsSync(`dist/brand/weeklyfc-logo-${v}${t}.png`), `로고 ${v}${t}`);
-    assert.ok(html.includes(`href="/weekly-fc/brand/weeklyfc-logo-${v}${t}.png" download`), `링크 ${v}${t}`);
-  }
+test('자료는 내렸다(2026-12-30) — 주소는 안내로 넘기고 로고 파일은 남긴다', () => {
+  assert.ok(read('kit/index.html').includes('url=/weekly-fc/guide/"'));
+  assert.ok(existsSync('dist/brand/weeklyfc-logo-word.png'));
 });
 test('운영 탭 봉사 — 봉사표는 DutyLive 섬, 이 페이지엔 옛 페이지 스크립트·Web Awesome 대화상자가 없다', () => {
   const html = read('guide/index.html');

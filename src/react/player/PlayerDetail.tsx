@@ -93,7 +93,7 @@ function Detail({ num }: { num: number }) {
             </div>
             {rival && <p>라이벌 <a href={href(`/squad/${rival.num}/`)}>{rival.name}</a></p>}
             <div className="bar">
-              <Button label="이 선수로 티어 대결" variant="primary" size="lg" href={href(`/tier/?num=${num}`)} />
+              <Button label="이 선수로 티어 대결" size="lg" href={href(`/tier/?num=${num}`)} />
               {admin && <Button label="다시 배치" size="lg" href={place} />}
             </div>
           </>

@@ -258,10 +258,6 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .tl-body { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; padding: 14px 16px 16px; }
 .tl-n { color: var(--color-text-secondary); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .tl-body p { grid-column: 2; color: var(--color-text-secondary); font-size: 14px; }
-.logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 20px; }
-.logos li { display: flex; flex-direction: column; gap: 4px; }
-.logos img { display: block; width: 100%; height: auto; border-radius: var(--radius-element); }
-.logos a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .duel-pick, .numpick-n, .chip { transition: background-color .15s, border-color .15s; }

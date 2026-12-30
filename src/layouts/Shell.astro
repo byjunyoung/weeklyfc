@@ -86,7 +86,7 @@ const { top } = activeNav(barePath);
   <main class="main">
     <p class="load-err" id="load-err" role="alert" hidden>데이터를 불러오지 못했습니다. <button id="load-err-retry">다시 시도</button> <button id="load-err-open" hidden>기본 브라우저로 열기</button></p>
     {heading && <h1 class="page-title">{heading}</h1>}
-    <SubTabs path={barePath} />
+    {heading && <SubTabs path={barePath} />}
     <slot />
   </main>
   <!-- 푸터(2026-09-30 "최하단에 인스타·오픈채팅·유튜브 채널 다 적어두자") — 모든 페이지 공통. 주소는 lib/rules.ts LINKS 한 곳. -->

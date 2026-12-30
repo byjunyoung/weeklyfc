@@ -1,20 +1,5 @@
 ---
-// 로고 내려받기. public/brand/ 의 파일을 그대로 내준다(정적, JS 없음).
-import Shell from '../../layouts/Shell.astro';
-import { href } from '../../lib/url';
-const LOGOS = [{ id: 'word', label: '한 줄' }, { id: 'stack', label: '두 줄' }, { id: 'ball', label: '두 줄과 공' }];
+// 자료(로고 내려받기)는 로고가 아직 도트라 2026-12-30 에 내렸다. 파일은 public/brand/ 에 남아 있다.
+import Redirect from '../../components/Redirect.astro';
 ---
-<Shell title="자료" heading="안내" description="WEEKLY FC 로고 내려받기">
-  <section class="panel">
-    <div class="panel-head"><h2>로고</h2><span class="muted">1080×1080 PNG</span></div>
-    <ul class="logos">
-      {LOGOS.map((l) => (
-        <li>
-          <img src={href(`/brand/weeklyfc-logo-${l.id}.png`)} alt={`WEEKLY FC 로고 ${l.label}`} width="1080" height="1080" loading="lazy" />
-          <b>{l.label}</b>
-          <span><a href={href(`/brand/weeklyfc-logo-${l.id}.png`)} download>검은 바탕</a> <a href={href(`/brand/weeklyfc-logo-${l.id}-transparent.png`)} download>투명 바탕</a></span>
-        </li>
-      ))}
-    </ul>
-  </section>
-</Shell>
+<Redirect to="/guide/" title="안내" />

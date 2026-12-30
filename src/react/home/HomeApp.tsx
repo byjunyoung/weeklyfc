@@ -12,14 +12,12 @@ import type { StatLogRow } from '../../lib/types';
 import { href } from '../../lib/url';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section } from '../ui';
-import { useAdmin } from '../useAdmin';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import { dutyMonths } from './model';
 
 function Home() {
   const { data } = useData();
-  const admin = useAdmin();
   const me = useMeInfo();
   const [hist, setHist] = useState<StatLogRow[] | null>(null);
   useEffect(() => {
@@ -36,14 +34,6 @@ function Home() {
 
   return (
     <div className="stack">
-      {admin && (
-        <div className="bar">
-          <Button label="경기 등록" size="lg" href={href('/matches/new/')} />
-          <Button label="선수 관리" size="lg" href={href('/squad/')} />
-          <Button label="통계" size="lg" href={href('/stats/')} />
-        </div>
-      )}
-
       <Section title="최근 경기" aside={<a href={href('/matches/')}>전체 보기</a>}>
         {last ? (
           <div className="last-match">
