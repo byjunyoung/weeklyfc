@@ -13,7 +13,8 @@ export const BODY_MAX = 1000;
 const CLOCK = String.raw`(?:\d{1,2}:)?\d{1,3}:\d{2}(?!\d)`;
 const KO = String.raw`(?:\d{1,2}\s*시간\s*)?\d{1,3}\s*분(?:\s*\d{1,2}\s*초)?`;
 const T = `(?:${CLOCK}|${KO})`;
-const HEAD = new RegExp(String.raw`^[\s\-*•·]*(?:\d{1,3}[.)]\s+)?[\[(<]?\s*(${T})\s*(?:[-~–—]\s*(${T}))?\s*[\])>]?\s*(?:부터|쯤|경)?\s*[:\-–—,.|]*\s*(.*)$`);
+const HEAD = new RegExp(String.raw`^[\s\-*•·☆★※✓▶]*(?:\d{1,3}[.)]\s+)?[\[(<]?\s*(${T})\s*(?:[-~–—]\s*(${T}))?\s*[\])>]?\s*(?:부터|쯤|경)?\s*[:\-–—,.|]*\s*(.*)$`);
+const PARTICLE = /^(?:을|를|은|는|이|가|에|의|과|와|까지)/;
 const LINK = /https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S*?[?&#](?:t|start)=(\d+h)?(\d+m)?(\d+)?s?\S*/i;
 
 /** '1:03:12' · '03:12' · '3분 12초' → 초. 못 읽으면 null. */
@@ -43,8 +44,16 @@ function head(line: string): Draft | null {
   if (!m) return null;
   const start = parseTime(m[1]);
   if (start == null) return null;
-  const end = m[2] ? parseTime(m[2]) : null;
-  return { start, end: end != null && end > start ? end : null, body: m[3].trim() };
+  let end = m[2] ? parseTime(m[2]) : null;
+  if (end != null && end <= start) end += Math.floor(start / 3600) * 3600;   // '1시간05분27초~06분00초' 처럼 끝에서 시간을 뺀 경우
+  // '57분06초를 보면' 처럼 시간이 문장의 일부면 떼지 않고 문장 그대로 둔다.
+  const glued = new RegExp(`${T}(?:을|를|은|는|이|가|에|의|과|와|까지)(?=[\\s가-힣])`).test(line) && PARTICLE.test(m[3]);
+  return { start, end: end != null && end > start ? end : null, body: glued ? line.trim() : m[3].trim() };
+}
+/** 줄 앞이 아니라 가운데나 끝에 적은 시간('열어잡기(10분30초)'). 하나뿐일 때만 그 시간으로 보고, 글은 그대로 둔다. */
+function inside(line: string): number | null {
+  const all = line.match(new RegExp(`(?<![\\d:])${T}`, 'g')) ?? [];
+  return all.length === 1 ? parseTime(all[0]) : null;
 }
 
 /** 메모 전체 → 장면들. 시간이 있는 줄에서 장면이 시작하고, 이어지는 줄은 그 장면의 설명이 된다.
@@ -59,7 +68,7 @@ export function parseMemo(text: string): Draft[] {
     const last = out[out.length - 1];
     if (h) out.push(h);
     else if (last && (!gap || !last.body)) last.body = last.body ? `${last.body}\n${line}` : line;
-    else out.push({ start: null, end: null, body: line });
+    else out.push({ start: inside(line), end: null, body: line });
     gap = false;
   }
   // 시간만 있고 글이 없는 줄도 장면이다.
