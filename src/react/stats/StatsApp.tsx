@@ -1,4 +1,4 @@
-// src/react/stats/StatsApp.tsx — 관리자 통계(2026-09-28 "누가 얼마나 접속했고 사용자 현황 파악"). 관리자 모드에서만.
+// src/react/stats/StatsApp.tsx — 관리자 통계(2026-09-28 "누가 얼마나 접속했고 사용자 현황 파악"). 관리자만.
 // 위: 요약 숫자 넷. 가운데: 날짜별 막대 둘(방문 기기 · 대결 판수) — 단위가 달라 한 차트에 겹치지 않는다.
 // 아래: 선수별 표(계정 연결·최근 활동·방문·대결)와 아직 계정을 안 붙인 선수.
 // 방문 기록은 2026-09-28 부터 쌓인다 — 로그인 안 한 방문은 기기 수로만 잡히고 누구인지 모른다.
@@ -71,7 +71,7 @@ function Stats() {
   const load = () => { setErr(null); fetchAdminStats(days).then((x) => { setS(x); setNow(Date.now()); }).catch((e) => setErr((e as Error).message)); };
   useEffect(() => { if (admin) load(); }, [admin, period]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!admin) return <EmptyState title="관리자 모드에서만 볼 수 있습니다" description="오른쪽 위 이름을 눌러 관리자 모드를 켜 주세요." />;
+  if (!admin) return <EmptyState title="관리자만 볼 수 있습니다" />;
   if (err) return <EmptyState title="통계를 불러오지 못했습니다" description={err} actions={<Button label="다시 시도" size="lg" onClick={load} />} />;
   if (!s) return <Loading />;
 

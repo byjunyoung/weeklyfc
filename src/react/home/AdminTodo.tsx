@@ -1,4 +1,4 @@
-// 홈 맨 위의 관리자 칸(2026-12-31). 다음에 할 일 하나와 빠진 것 목록. 관리자 모드에서만 보인다.
+// 홈 맨 위의 관리자 칸(2026-12-31). 다음에 할 일 하나와 빠진 것 목록. 관리자에게만 보인다.
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
 import { nextMatch, todos } from '../../lib/adminTodo';

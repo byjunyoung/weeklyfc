@@ -61,7 +61,7 @@ function Place({ num }: { num: number }) {
   const need = data.placing?.need ?? 3;
   const count = data.placing?.count[num] ?? 0;
   const mine = !!me.placed?.includes(num);
-  if (!fresh && !admin) return <>{head}<div className="panel"><p>이미 배치가 끝난 선수입니다. 재배치는 관리자 모드에서만 할 수 있습니다.</p><Button label="이전" size="lg" href={back} /></div></>;
+  if (!fresh && !admin) return <>{head}<div className="panel"><p>이미 배치가 끝난 선수입니다. 재배치는 관리자만 할 수 있습니다.</p><Button label="이전" size="lg" href={back} /></div></>;
   if (fresh && !me.num) return (
     <>{head}<div className="panel">
       <h2>{me.login ? '먼저 내 이름을 골라 주세요' : '로그인이 필요합니다'}</h2>

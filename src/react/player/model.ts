@@ -24,7 +24,7 @@ export const playerFromForm = (v: PlayerFormValues, prevAvatar: string): Player 
 });
 
 /** 이 줄이 왜 생겼나 — 대결 상대·배치·POTM 보상. 판정자 이름은 관리자에게만(2026-09-29 "팀원에겐 익명") —
- *  서버가 관리자가 아니면 이름을 비워 보내고, 관리자도 관리자 모드를 켰을 때만 보여 준다.
+ *  서버가 관리자가 아니면 이름을 비워 보내고, 관리자에게만 보여 준다.
  *  본인이 낀 대결의 판정만은 누구에게나 「본인 판정」(2026-11-08). */
 export function why(r: StatLogRow, showJudge: boolean): string {
   if (r.via === 'potm') return 'POTM 보상';

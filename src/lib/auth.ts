@@ -11,7 +11,6 @@ import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
 
 const SESSION_KEY = 'wfc_session_v1';
 const ME_KEY = 'wfc_me_v2';
-const ADMIN_ON_KEY = 'wfc_admin_on';
 
 export type Session = { access_token: string; refresh_token: string; expires_at: number; email: string };
 export type Me = { login: boolean; email?: string; num?: number | null; name?: string | null; admin?: boolean; today?: number; todayBy?: Record<string, number>; canChange?: boolean; placed?: number[] };
@@ -29,10 +28,6 @@ const emit = (): void => {
 export const session = (): Session | null => store.get<Session>(SESSION_KEY);
 export const cachedMe = (): Me => store.get<Me>(ME_KEY) ?? { login: false };
 export function setCachedMe(me: Me): void { store.set(ME_KEY, me); emit(); }
-
-/** 관리자 모드 — 관리자 계정이어도 켜야 편집 버튼이 나온다(평소엔 팀원과 같은 화면). 탭을 닫으면 꺼진다. */
-export function adminOn(): boolean { try { return sessionStorage.getItem(ADMIN_ON_KEY) === '1'; } catch { return false; } }
-export function setAdminOn(on: boolean): void { try { if (on) sessionStorage.setItem(ADMIN_ON_KEY, '1'); else sessionStorage.removeItem(ADMIN_ON_KEY); } catch {} emit(); }
 
 type Raw = Record<string, unknown>;
 async function authPost(path: string, body: unknown, token?: string): Promise<Raw> {
@@ -151,7 +146,6 @@ export async function accessToken(): Promise<string | null> {
 export async function logout(): Promise<void> {
   const s = session();
   store.set(SESSION_KEY, null); store.set(ME_KEY, null);
-  try { sessionStorage.removeItem(ADMIN_ON_KEY); } catch {}
   emit();
   if (s) { try { await authPost('/logout', {}, s.access_token); } catch { /* 서버 쪽 무효화는 실패해도 이 기기에선 이미 나갔다 */ } }
 }

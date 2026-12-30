@@ -4,7 +4,7 @@
 // 2026-09-24 본인인증: 관리자 PIN 을 없애고 로그인 세션(auth.ts)으로 — 로그인 중이면 모든 호출에 토큰을 싣는다.
 // 2026-11-06 등번호: 보이는 번호(jersey)를 고유 번호(num)와 나눴다 — pickJersey 로 각자 고르고 티어가 높으면 맞바꾼다.
 // 2026-09-25 매치: 팀짜기를 날짜로 저장(saveMatch)한다. 투표 기능은 2026-11-06 에 뺐다 — 서버가 아직 보내는 표 칸은 읽지 않는다.
-import { accessToken, adminOn, cachedMe, session, setCachedMe, type Me } from './auth.ts';
+import { accessToken, cachedMe, session, setCachedMe, type Me } from './auth.ts';
 import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
 import type { Draft, Scene } from './scenes.ts';
 import { STAT_KEYS, type Data, type Match, type MatchTeam, type Placing, type Player, type RotationRow, type StatKey, type StatLogRow, type VestKey } from './types.ts';
@@ -163,8 +163,8 @@ export function onData(render: (d: Data) => void): void {
   window.addEventListener('wfc:data', (e) => render((e as CustomEvent<Data>).detail));
   refresh().catch(() => { if (!c) render(EMPTY); });
 }
-/** 관리자 모드가 켜져 있나 — 관리자 계정(서버 me().admin)이고 상단바에서 켰을 때. 서버도 매 호출 다시 확인한다. */
-export function isAdmin(): boolean { return !!cachedMe().admin && adminOn(); }
+/** 관리자 계정인가(서버 me().admin). 켜고 끄는 단계 없이 늘 관리자 화면이다(2026-12-31). 서버도 매 호출 다시 확인한다. */
+export function isAdmin(): boolean { return !!cachedMe().admin; }
 
 /** 로그인한 사람을 서버에서 다시 읽어 저장한다(이름 차지·관리자·오늘 판수). 로그인 전이면 {login:false}. */
 export async function refreshMe(): Promise<Me> {
@@ -189,7 +189,7 @@ export async function adminMove(from: number, to: number): Promise<void> { await
 
 /** 관리자 쓰기 → 성공하면 refresh()까지. 실패는 throw. 관리자인지는 서버가 토큰으로 다시 확인한다. */
 export async function write(action: string, payload: unknown): Promise<Raw> {
-  if (!isAdmin()) throw new Error('관리자 모드에서만 할 수 있습니다');
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
   const fn = RPC_OF[action]; if (!fn) throw new Error(`알 수 없는 액션: ${action}`);
   const r = await rpc(fn, { p_payload: payload });
   // 쓰기가 끝나기 전부터 돌고 있던 read는 이 쓰기보다 옛 데이터를 볼 수 있다 — 그게 끝나길 기다렸다가 새로 한 번 더 refresh.
@@ -199,7 +199,7 @@ export async function write(action: string, payload: unknown): Promise<Raw> {
 }
 /** 배치 대결 결과(2026-09-28) — 여섯 항목을 한 번에. 관리자만, 기록엔 via = 'place' 로 남는다. */
 export async function placePlayer(num: number, stats: Record<StatKey, number>): Promise<void> {
-  if (!isAdmin()) throw new Error('관리자 모드에서만 할 수 있습니다');
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
   await rpc('place_player', { p_num: num, p_stats: stats });
   if (inflight) await inflight.catch(() => {});
   await refresh();
@@ -268,7 +268,7 @@ export async function vote(field: StatKey, win: number, lose: number): Promise<V
 // ── 매치 (2026-09-25) ──────────────────────────────────
 /** 팀짜기 결과를 그날 매치로 저장(관리자). 같은 날짜면 서버가 덮어쓴다. 끝나면 다시 읽는다. */
 export async function saveMatch(date: string, lineup: MatchTeam[], video: string | null = null, opponent: string | null = null): Promise<number> {
-  if (!isAdmin()) throw new Error('관리자 모드에서만 할 수 있습니다');
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
   // video·opponent 가 null 이면 서버가 이미 있던 값을 지킨다. opponent '' = 자체전, 이름 = 상대팀전(2026-09-28).
   const r = await rpc('save_match', { p_date: date, p_lineup: lineup, p_video: video, p_opponent: opponent });
   if (inflight) await inflight.catch(() => {});
@@ -277,13 +277,13 @@ export async function saveMatch(date: string, lineup: MatchTeam[], video: string
 }
 /** 매치의 유튜브 링크만 붙이거나 고친다(관리자). '' 이면 지운다. */
 export async function setMatchVideo(id: number, video: string): Promise<void> {
-  if (!isAdmin()) throw new Error('관리자 모드에서만 할 수 있습니다');
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
   await rpc('set_match_video', { p_id: id, p_video: video });
   if (inflight) await inflight.catch(() => {});
   await refresh();
 }
 export async function deleteMatch(id: number): Promise<void> {
-  if (!isAdmin()) throw new Error('관리자 모드에서만 할 수 있습니다');
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
   await rpc('delete_match', { p_id: id });
   if (inflight) await inflight.catch(() => {});
   await refresh();
@@ -335,7 +335,7 @@ export async function fetchAdminStats(days: number | null = 7): Promise<AdminSta
 
 /** 상대팀 매치 스코어(관리자, 2026-09-28). 둘 다 null 이면 지운다. */
 export async function setMatchScore(id: number, us: number | null, them: number | null): Promise<void> {
-  if (!isAdmin()) throw new Error('관리자 모드에서만 할 수 있습니다');
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
   await rpc('set_match_score', { p_id: id, p_us: us, p_them: them });
   if (inflight) await inflight.catch(() => {});
   await refresh();

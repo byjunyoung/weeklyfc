@@ -39,8 +39,13 @@ test('사람이 아닌 줄은 건너뛴다', () => {
 });
 test('붙여 넣으면 온 사람이 바뀌고, 나눠 둔 팀은 남은 사람만 지킨다', () => {
   const st = { ...initialTeams(), picked: [1, 2], assign: { p1: 2, p2: 1 } };
-  const next = applyRoster(st, parseRoster('가람\n다온', R));
+  const next = applyRoster(st, parseRoster('가람\n다온', R), R);
   assert.deepEqual(next.picked, [1, 3]); assert.deepEqual(next.assign, { p1: 2 }); assert.equal(membersOf(next, R).length, 2);
+});
+test('팀이 없는 명단은 바로 나눈다: 14명까지 두 팀, 15명부터 세 팀', () => {
+  const go = (n) => applyRoster(initialTeams(), parseRoster(`가람\n나무 용병+${n - 1 > 12 ? 12 : n - 1}${n > 13 ? `\n다온 용병+${n - 13}` : ''}`, R), R);
+  const a = go(14), b = go(15);
+  assert.equal(a.teams, 2); assert.equal(Object.keys(a.assign).length, 14); assert.equal(b.teams, 3); assert.equal(Object.keys(b.assign).length, 15);
 });
 test('자기소개 세 가지 꼴', () => {
   assert.deepEqual(parseIntro('안녕하세요!!\n홍길동\n01012345678\n공격수,윙백\n오른발\n27살 1999년생 입니다'), { name: '홍길동', phone: '010-1234-5678', pos: 'FW', foot: '오른발' });

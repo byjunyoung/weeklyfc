@@ -23,7 +23,7 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
   const says = MESSAGES.filter((x) => x.show({ m, admin, today }));
   useEffect(() => {
     const u = new URL(location.href), want = u.searchParams.get('talk');
-    if (!want || !says.some((x) => x.key === want)) return;   // 관리자 모드가 켜지기 전이면 켜진 뒤 다시 본다
+    if (!want || !says.some((x) => x.key === want)) return;   // 관리자인지 읽기 전이면 읽은 뒤 다시 본다
     setTalk(want); u.searchParams.delete('talk'); history.replaceState(null, '', u);
   }, [admin]);   // eslint-disable-line react-hooks/exhaustive-deps
   const notify = useNotify();
@@ -70,7 +70,7 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
           return (
             <div key={`${t.vest}-${i}`} className="team">
               <p className="team-head">{!ext && <span className="vest" style={{ background: vest.color }} aria-hidden="true" />}<b>{ext ? '우리 팀' : vest.label}</b> <span className="muted">{t.members.length}명</span></p>
-              <p className="team-names">{t.members.map((x) => (x.num == null ? `${x.name}(용병)` : x.name)).join(', ')}</p>
+              <p className="team-names">{t.members.map((x) => (x.num == null ? M.guestLabel(x.name) : x.name)).join(', ')}</p>
             </div>
           );
         })}

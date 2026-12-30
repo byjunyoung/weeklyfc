@@ -59,6 +59,15 @@ export function matchLabel(ymd: string, todayYear?: number): string {
 }
 
 /** 영상 링크로 쓸 수 있는 문자열인가 — 비면 false, http(s) 로 시작해야 true(서버도 같은 규칙). */
+/** 새 경기의 기본 날짜 — 다가오는 토요일(오늘이 토요일이면 오늘). 팀은 대개 전날 밤에 짠다. */
+export function comingSaturday(today: string): string {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7));
+  return d.toISOString().slice(0, 10);
+}
+/** 용병 이름. 「가람 용병1」처럼 이름에 이미 있으면 덧붙이지 않는다. */
+export const guestLabel = (name: string): string => (name.includes('용병') ? name : `${name}(용병)`);
+
 export const isVideoUrl = (v: string): boolean => /^https?:\/\/\S+$/i.test((v ?? '').trim());
 
 /** 저장된 매치를 팀짜기 상태로 되돌린다(2026-09-25 "수정도 가능하게"). 팀은 조끼 순서대로 0·1·2·3 번 칸.

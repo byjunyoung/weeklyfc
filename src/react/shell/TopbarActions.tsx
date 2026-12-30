@@ -9,12 +9,12 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState, type ReactNode } from 'react';
 import { changeClaim, claim, claimedNums, refreshMe } from '../../lib/api';
-import { adminOn, cachedMe, finishKakao, kakaoReady, kakaoUrl, logout, sendCode, setAdminOn, verifyCode } from '../../lib/auth';
+import { cachedMe, finishKakao, kakaoReady, kakaoUrl, logout, sendCode, verifyCode } from '../../lib/auth';
 import ThemeRoot from '../ThemeRoot';
 import { Sheet, useNotify } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
-import { adminLabel, meLabel, pickOrder } from './labels';
+import { meLabel, pickOrder } from './labels';
 import { href } from '../../lib/url';
 
 type Step = 'email' | 'code' | 'claim' | 'account' | 'change';
@@ -24,7 +24,6 @@ function Actions() {
   const { data } = useData();
   const players = data?.players ?? [];
   const me = useMeInfo();
-  const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -49,12 +48,6 @@ function Actions() {
         if (!back && !cachedMe().num) openFlow();
       }
     }).catch((e) => { setErr((e as Error).message); setStep('email'); kakaoReady().then(setKakao); setOpen(true); });
-  }, []);
-  useEffect(() => {
-    const read = () => setOn(adminOn());
-    read();
-    window.addEventListener('wfc:admin', read);
-    return () => window.removeEventListener('wfc:admin', read);
   }, []);
 
   const openFlow = () => {
@@ -112,11 +105,8 @@ function Actions() {
   const onLogout = () => run(async () => { await logout(); setOpen(false); });
 
   const label = !me.login ? '로그인' : me.num ? meLabel(players, me.num) : '이름 선택';
-  const toggleAdmin = () => { setAdminOn(!on); notify.ok(on ? '관리자 모드를 껐습니다' : '관리자 모드를 켰습니다'); };
   const adminMenu = [
-    { label: adminLabel(on), onClick: toggleAdmin },
-    { label: '통계', onClick: () => { if (!on) setAdminOn(true); location.href = href('/stats/'); } },
-    { type: 'divider' as const },
+    { label: '통계', onClick: () => { location.href = href('/stats/'); } },
     { label: '내 계정', onClick: openFlow },
   ];
   const title = step === 'email' || step === 'code' ? '로그인' : step === 'claim' ? '이름 선택' : step === 'change' ? '선수 변경' : '내 계정';
@@ -137,9 +127,9 @@ function Actions() {
 
   return (
     <>
-      {/* 관리자는 이름을 누르면 작은 메뉴(관리자 전환·통계·내 계정). 관리자 모드가 켜져 있으면 버튼이 채워진다. 팀원은 바로 내 계정 창. */}
+      {/* 관리자는 이름을 누르면 작은 메뉴(통계·내 계정). 팀원은 바로 내 계정 창. */}
       {me.admin
-        ? <DropdownMenu button={{ label: on ? `${label} · 관리자` : label, variant: on ? 'primary' : 'secondary', id: 'me-btn' }} items={adminMenu} alignment="end" />
+        ? <DropdownMenu button={{ label, id: 'me-btn' }} items={adminMenu} alignment="end" />
         : <Button label={label} id="me-btn" onClick={openFlow} />}
 
       <Sheet title={title} isOpen={open} onClose={() => setOpen(false)} footer={foot}>

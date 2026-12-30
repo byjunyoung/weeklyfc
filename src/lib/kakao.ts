@@ -1,6 +1,6 @@
 // src/lib/kakao.ts — 단톡방과 포털 사이의 글(2026-12-31). 카톡에서 하던 방식은 그대로 두고,
 // 붙여 넣은 글은 읽고(명단·팀·자기소개), 붙여 넣을 글은 써 준다(전날 공지·정산·영상). 순수 함수만.
-import { shortName, VESTS, type Guest, type TeamsState, guestKey, playerKey, MIN_TEAMS, nameMapOf } from './teams.ts';
+import { autoBalance, shortName, VESTS, type Guest, type TeamsState, guestKey, playerKey, MIN_TEAMS, nameMapOf } from './teams.ts';
 import type { Match, MatchTeam, Player } from './types.ts';
 
 // ── 명단 읽기 ────────────────────────────────────────────────
@@ -85,12 +85,15 @@ export function parseRoster(text: string, players: Player[], alias: Alias = {}):
   return out;
 }
 
-/** 읽은 명단을 팀 짜기에 얹는다. 온 사람은 새 명단으로 바꾸고, 이미 나눈 팀은 남아 있는 사람만 지킨다. */
-export function applyRoster(st: TeamsState, r: Parsed): TeamsState {
+const THREE_TEAMS = 15;   // 이 인원부터 세 팀. 단톡방에서 14명까지는 거의 두 팀, 17명부터는 세 팀이었다
+/** 읽은 명단을 팀 짜기에 얹는다. 온 사람은 새 명단으로 바꾼다. 팀이 없는 명단이면 팀까지 바로 나누고,
+ *  이미 나눠 둔 팀이 있으면 다시 섞지 않고 남아 있는 사람만 지킨다. */
+export function applyRoster(st: TeamsState, r: Parsed, players: Player[], rnd?: () => number): TeamsState {
   if (r.teams != null) return { teams: r.teams, picked: r.picked, guests: r.guests, assign: r.assign };
   const assign: Record<string, number> = {};
   for (const n of r.picked) if (st.assign[playerKey(n)] != null) assign[playerKey(n)] = st.assign[playerKey(n)];
-  return { ...st, picked: r.picked, guests: r.guests, assign };
+  const next = { ...st, picked: r.picked, guests: r.guests, assign };
+  return Object.keys(assign).length ? next : autoBalance({ ...next, teams: r.picked.length + r.guests.length >= THREE_TEAMS ? 3 : 2 }, players, rnd);
 }
 
 // ── 자기소개 읽기 ─────────────────────────────────────────────

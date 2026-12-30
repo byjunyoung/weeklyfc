@@ -9,7 +9,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
 import { saveMatch } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
-import { fromMatch, matchLabel, snapshot, snapshotSquad } from '../../lib/matches';
+import { comingSaturday, fromMatch, guestLabel, matchLabel, snapshot, snapshotSquad } from '../../lib/matches';
 import * as T from '../../lib/teams';
 import { applyRoster } from '../../lib/kakao';
 import { href } from '../../lib/url';
@@ -30,8 +30,8 @@ function Teams() {
   const [pasting, setPasting] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const admin = useAdmin();
-  // 매치로 저장(2026-09-25). 날짜는 그날 하루가 매치 하나라 기본 오늘. 저장은 관리자만, 초안은 그대로 둔다.
-  const [date, setDate] = useState(() => seoulToday());
+  // 매치로 저장(2026-09-25). 날짜는 그날 하루가 매치 하나이고 기본은 다가오는 토요일. 저장은 관리자만, 초안은 그대로 둔다.
+  const [date, setDate] = useState(() => comingSaturday(seoulToday()));
   const [saving, setSaving] = useState(false);
   // 저장된 매치 고치기(2026-09-25): /matches/new/?edit=ID 로 들어오면 그 매치를 불러와 초안을 대체한다. 한 번만.
   // 빌드 때는 location 이 없다(정적 빌드 — 프론트매터·초기 렌더에서 쿼리를 읽지 말 것). 화면이 뜬 뒤에만 읽는다.
@@ -115,7 +115,7 @@ function Teams() {
     const p = m.num != null ? byNum.get(m.num) : undefined;
     return (
       <button type="button" key={m.key} className="chip" aria-pressed={picked === m.key} onClick={() => onMemberTap(m.key)}>
-        {p && <Face p={p} size={24} />}{m.name}{m.num == null && <span className="muted">용병</span>}
+        {p && <Face p={p} size={24} />}{m.num == null ? guestLabel(m.name) : m.name}
       </button>
     );
   };
@@ -136,7 +136,7 @@ function Teams() {
           ))}
           {st.guests.map((g) => (
             <button type="button" key={g.id} className="chip" aria-pressed="true" aria-label={`용병 ${g.name} 제외`}
-              onClick={() => { setPicked(null); commit((prev) => T.removeGuest(prev, g.id)); }}>{g.name} 용병 <span aria-hidden="true">×</span></button>
+              onClick={() => { setPicked(null); commit((prev) => T.removeGuest(prev, g.id)); }}>{guestLabel(g.name)} <span aria-hidden="true">×</span></button>
           ))}
         </div>
         <div className="with-btn">
@@ -189,7 +189,7 @@ function Teams() {
       ) : <p className="muted">팀을 짜 보는 건 누구나 할 수 있고, 경기로 저장하는 건 관리자만 할 수 있습니다.</p>}
       {confirmEl}
       <PasteRoster open={pasting} onClose={() => setPasting(false)} players={players}
-        onApply={(r) => { setPicked(null); commit((prev) => applyRoster(prev, r)); notify.ok(`${r.picked.length + r.guests.length}명을 채웠습니다`); }} />
+        onApply={(r) => { setPicked(null); commit((prev) => applyRoster(prev, r, players, Math.random)); notify.ok(`${r.picked.length + r.guests.length}명을 ${external ? '채웠습니다' : '팀으로 나눴습니다'}`); }} />
     </div>
   );
 }
