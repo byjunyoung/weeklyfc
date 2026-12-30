@@ -12,8 +12,8 @@ import { seoulToday } from '../../lib/html';
 import { fromMatch, matchLabel, snapshot, snapshotSquad } from '../../lib/matches';
 import * as T from '../../lib/teams';
 import { applyRoster } from '../../lib/kakao';
-import { MATCH_MIN } from '../../lib/rules';
 import { href } from '../../lib/url';
+import { messageLink } from '../kakao/messages';
 import PasteRoster from '../kakao/PasteRoster';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Seg, useConfirm, useNotify } from '../ui';
@@ -99,7 +99,7 @@ function Teams() {
         notify.ok(`${matchLabel(date)} 경기를 저장했습니다`);
         if (editId == null) T.save(T.freshFrom(st), seoulToday());   // 저장한 매치의 사람들은 다음 새 매치에 남기지 않는다
         // 아직 안 치른 경기면 곧바로 단톡방 공지를 연다(전날 밤 팀을 짜고 올리던 순서 그대로)
-        location.href = href(`/matches/scenes/?id=${id}${date >= seoulToday() ? '&notice=1' : ''}`);
+        location.href = href(date >= seoulToday() ? messageLink(id, 'notice') : `/matches/scenes/?id=${id}`);
       } catch (e) { notify.error((e as Error).message); }
       finally { setSaving(false); }
     };
@@ -127,7 +127,7 @@ function Teams() {
       <Seg label="경기 종류" fill value={kind} onChange={(v) => { setPicked(null); setKind(v); }}
         options={[{ label: '자체전', value: 'internal' as const }, { label: '상대팀전', value: 'external' as const }]} />
 
-      <Section title="온 사람" aside={<span className="muted">{total}명{total > 0 && total < MATCH_MIN ? `, 최소 인원까지 ${MATCH_MIN - total}명` : ''}</span>}>
+      <Section title="온 사람" aside={<span className="muted">{total}명</span>}>
         <div className="bar"><Button label="명단 붙여넣기" onClick={() => setPasting(true)} /></div>
         <div className="chips">
           {[...players].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map((p) => (

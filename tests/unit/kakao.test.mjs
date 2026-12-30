@@ -43,11 +43,11 @@ test('붙여 넣으면 온 사람이 바뀌고, 나눠 둔 팀은 남은 사람�
   assert.deepEqual(next.picked, [1, 3]); assert.deepEqual(next.assign, { p1: 2 }); assert.equal(membersOf(next, R).length, 2);
 });
 test('자기소개 세 가지 꼴', () => {
-  assert.deepEqual(parseIntro('안녕하세요!!\n홍길동\n01012345678\n공격수,윙백\n오른발\n27살 1999년생 입니다'), { name: '홍길동', phone: '010-1234-5678', pos: 'FW', detail: '공격수,윙백', foot: '오른발' });
-  assert.deepEqual(parseIntro('- 이름 :  홍길동\n- 연락처 : 010-1234-5678\n- 선호 포지션 (축구 기준) : 윙백\n- 주발 : 왼발\n- 나이 (OO년생) : 95년생'), { name: '홍길동', phone: '010-1234-5678', pos: 'DF', detail: '윙백', foot: '왼발' });
+  assert.deepEqual(parseIntro('안녕하세요!!\n홍길동\n01012345678\n공격수,윙백\n오른발\n27살 1999년생 입니다'), { name: '홍길동', phone: '010-1234-5678', pos: 'FW', foot: '오른발' });
+  assert.deepEqual(parseIntro('- 이름 :  홍길동\n- 연락처 : 010-1234-5678\n- 선호 포지션 (축구 기준) : 윙백\n- 주발 : 왼발\n- 나이 (OO년생) : 95년생'), { name: '홍길동', phone: '010-1234-5678', pos: 'DF', foot: '왼발' });
   assert.equal(parseIntro('이름:홍길동\n연락처:010 1234 5678\n선호 포지션: x').pos, '');
   assert.equal(parseIntro('홍길동\n공미').pos, 'MF');
-  assert.deepEqual(parseIntro('안녕하세요'), { name: '', phone: '', pos: '', detail: '', foot: '' });
+  assert.deepEqual(parseIntro('안녕하세요'), { name: '', phone: '', pos: '', foot: '' });
 });
 
 const m = { id: 9, date: '2027-01-02', video: '', opponent: '', scoreUs: null, scoreThem: null, lineup: [

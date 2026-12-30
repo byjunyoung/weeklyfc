@@ -8,10 +8,7 @@ import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
 import type { Data, Match } from '../../lib/types';
 import { href } from '../../lib/url';
-import { videoText } from '../../lib/kakao';
-import CopySheet from '../kakao/CopySheet';
-import NoticeSheet from '../kakao/NoticeSheet';
-import SettleSheet from '../kakao/SettleSheet';
+import { MESSAGES } from '../kakao/messages';
 import TeamsShareModal from '../teams/TeamsShareModal';
 import { Sheet, useConfirm, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
@@ -21,10 +18,14 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
   const admin = useAdmin();
   const today = seoulToday();
   const [share, setShare] = useState(false);
-  // 단톡방에 올릴 글: 전날 공지, 경기 뒤 정산과 영상
-  const [talk, setTalk] = useState<'notice' | 'settle' | 'video' | null>(null);
-  const ahead = m.date >= today;
-  useEffect(() => { if (admin && new URLSearchParams(location.search).get('notice') === '1') { setTalk('notice'); const u = new URL(location.href); u.searchParams.delete('notice'); history.replaceState(null, '', u); } }, [admin]);
+  // 단톡방에 올릴 글(kakao/messages.tsx). ?talk=이름 으로 오면 그 창부터 연다
+  const [talk, setTalk] = useState<string | null>(null);
+  const says = MESSAGES.filter((x) => x.show({ m, admin, today }));
+  useEffect(() => {
+    const u = new URL(location.href), want = u.searchParams.get('talk');
+    if (!want || !says.some((x) => x.key === want)) return;   // 관리자 모드가 켜지기 전이면 켜진 뒤 다시 본다
+    setTalk(want); u.searchParams.delete('talk'); history.replaceState(null, '', u);
+  }, [admin]);   // eslint-disable-line react-hooks/exhaustive-deps
   const notify = useNotify();
   const [confirm, confirmEl] = useConfirm();
   const year = Number(today.slice(0, 4));
@@ -75,19 +76,15 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
         })}
       </div>
       <div className="bar">
-        {admin && ahead && <Button label="경기 공지" variant="primary" onClick={() => setTalk('notice')} />}
-        {m.date <= today && m.lineup.length > 0 && <Button label="정산" onClick={() => setTalk('settle')} />}
-        {M.isVideoUrl(m.video) && <Button label="영상 공유" onClick={() => setTalk('video')} />}
+        {says.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'secondary'} onClick={() => setTalk(x.key)} />)}
         {!ext && m.lineup.length > 0 && <Button label="이미지 공유" onClick={() => setShare(true)} />}
         {admin && ext && <Button label={res ? '스코어 수정' : '스코어 입력'} onClick={() => setScoring(true)} />}
-        {admin && !ahead && <Button label={m.video ? '영상 주소 수정' : '영상 주소 입력'} onClick={() => { setUrl(m.video); setLinking(true); }} />}
+        {admin && m.date < today && <Button label={m.video ? '영상 주소 수정' : '영상 주소 입력'} onClick={() => { setUrl(m.video); setLinking(true); }} />}
         {admin && <Button label={ext ? '명단 수정' : '팀 수정'} href={href(`/matches/new/?edit=${m.id}`)} />}
         {admin && <Button label="삭제" variant="ghost" onClick={() => confirm({ title: '이 경기를 지울까요?', description: `${M.matchLabel(m.date, year)} 팀 구성이 사라지고 되돌릴 수 없습니다.`, action: '삭제', danger: true, run: onDelete })} />}
       </div>
       {confirmEl}
-      {admin && <NoticeSheet open={talk === 'notice'} onClose={() => setTalk(null)} m={m} data={data} />}
-      {m.lineup.length > 0 && <SettleSheet open={talk === 'settle'} onClose={() => setTalk(null)} m={m} />}
-      <CopySheet title="영상 공유" open={talk === 'video'} onClose={() => setTalk(null)} text={talk === 'video' ? videoText(m, location.origin + href(`/matches/scenes/?id=${m.id}`)) : ''} />
+      {says.map(({ key, Sheet: S }) => <S key={key} open={talk === key} onClose={() => setTalk(null)} m={m} data={data} />)}
       <TeamsShareModal open={share} onClose={() => setShare(false)} lineup={m.lineup} players={data.players} date={m.date} />
       {admin && (
         <Sheet title="영상 주소" isOpen={linking} onClose={() => setLinking(false)} locked={savingScore}

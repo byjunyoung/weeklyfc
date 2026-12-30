@@ -9,6 +9,7 @@ import { matchLabel } from '../../lib/matches';
 import type { Data } from '../../lib/types';
 import { href } from '../../lib/url';
 import CopySheet from '../kakao/CopySheet';
+import { messageLink } from '../kakao/messages';
 import { Section } from '../ui';
 
 const SHOW = 4;   // 한 줄에 보일 개수. 나머지는 몇 개인지만
@@ -31,7 +32,7 @@ export default function AdminTodo({ data }: { data: Data }) {
     <Section title="관리자 할 일" aside={<a href={href('/stats/')}>통계</a>}>
       <div className="inline-cta">
         <p>{next ? `${matchLabel(next.date, Number(today.slice(0, 4)))} 경기 저장됨` : '다음 경기가 아직 없습니다'}</p>
-        {next ? <Button label="경기 공지" variant="primary" href={href(`/matches/scenes/?id=${next.id}&notice=1`)} /> : <Button label="경기 등록" variant="primary" href={href('/matches/new/')} />}
+        {next ? <Button label="경기 공지" variant="primary" href={href(messageLink(next.id, 'notice'))} /> : <Button label="경기 등록" variant="primary" href={href('/matches/new/')} />}
       </div>
       {left > 0 && <div className="inline-cta"><p>포털 로그인 전 {left}명</p><Button label="로그인 안내" onClick={() => setInvite(true)} /></div>}
       {list.length > 0 && <dl className="kv todo">

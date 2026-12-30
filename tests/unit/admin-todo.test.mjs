@@ -8,7 +8,7 @@ test('다음 경기는 오늘을 포함해 가장 가까운 것', () => {
   assert.equal(nextMatch(l, '2027-01-02').id, 2); assert.equal(nextMatch(l, '2027-01-03').id, 1); assert.equal(nextMatch(l, '2027-01-10'), null);
 });
 test('치른 경기의 빈 곳만 할 일이 된다', () => {
-  const data = { players: [P(1, '가'), P(2, '나', 0)], matches: [M(1, '2027-01-09', { video: '' }), M(2, '2027-01-02', { video: '' }), M(3, '2026-12-27', { opponent: '상대', lineup: [] })] };
+  const data = { players: [P(1, '가'), P(2, '나', 0)], matches: [M(1, '2027-01-09', { video: '' }), M(2, '2027-01-02', { video: '' }), M(3, '2026-12-27', { opponent: '상대', lineup: [] }), M(4, '2026-11-01', { video: '', lineup: [] })] };
   const t = Object.fromEntries(todos(data, '2027-01-03', new Set([1])).map((x) => [x.key, x.items]));
   assert.deepEqual(t.video, [{ label: '1/2', to: '/matches/scenes/?id=2' }]);
   assert.deepEqual(t.score, [{ label: '26/12/27', to: '/matches/scenes/?id=3' }]);

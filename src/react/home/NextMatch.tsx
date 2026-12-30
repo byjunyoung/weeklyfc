@@ -14,7 +14,6 @@ export default function NextMatch({ m, me, today }: { m: Match; me: number | nul
         <p className="team-head">{!m.opponent && <span className="vest" style={{ background: vestOf(mine.vest).color }} aria-hidden="true" />}<b>{m.opponent ? '참가 명단에 있습니다' : `내 팀은 ${vestOf(mine.vest).label}`}</b></p>
         {!m.opponent && <p className="team-names">{mine.members.map((x) => (x.num == null ? `${x.name}(용병)` : x.name)).join(', ')}</p>}
       </div>}
-      {me != null && !mine && people > 0 && <p className="muted">참가 명단에 없습니다.</p>}
     </Section>
   );
 }

@@ -6,12 +6,12 @@ import { seoulToday } from '../../lib/html';
 import { noticeText } from '../../lib/kakao';
 import { rotationFor } from '../../lib/rotation';
 import { PLACES } from '../../lib/rules';
-import type { Data, Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import CopySheet from './CopySheet';
+import type { SheetProps } from './messages';
 import { recall, remember } from './memory';
 
-export default function NoticeSheet({ open, onClose, m, data }: { open: boolean; onClose: () => void; m: Match; data: Data }) {
+export default function NoticeSheet({ open, onClose, m, data }: SheetProps) {
   const [time, setTime] = useState('');
   const [place, setPlace] = useState('');
   const [memo, setMemo] = useState('');
@@ -22,7 +22,7 @@ export default function NoticeSheet({ open, onClose, m, data }: { open: boolean;
     return noticeText({ m, today: seoulToday(), time: time.trim(), place: place.trim(), duty: [duty.p1, duty.p2], memo, link: location.origin + href(`/matches/scenes/?id=${m.id}`) });
   }, [open, m, data, time, place, memo]);
   return (
-    <CopySheet title="경기 공지" open={open} onClose={onClose} text={text} onCopied={() => { remember('time', time.trim()); remember('place', place.trim()); }}>
+    <CopySheet title="경기 공지" open={open} onClose={onClose} text={text} onSent={() => { remember('time', time.trim()); remember('place', place.trim()); }}>
       <div className="two">
         <TextInput label="시간" size="lg" placeholder="예: 10시" value={time} onChange={setTime} />
         <TextInput label="구장" size="lg" placeholder="예: 모란공원" value={place} onChange={setPlace} />

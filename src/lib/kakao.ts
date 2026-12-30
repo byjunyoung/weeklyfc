@@ -94,7 +94,7 @@ export function applyRoster(st: TeamsState, r: Parsed): TeamsState {
 }
 
 // ── 자기소개 읽기 ─────────────────────────────────────────────
-export type Intro = { name: string; phone: string; pos: Player['pos']; detail: string; foot: string };
+export type Intro = { name: string; phone: string; pos: Player['pos']; foot: string };
 const POS_WORD: Array<[RegExp, Player['pos']]> = [[/GK|키퍼/i, 'GK'], [/윙\s*백|풀\s*백|수비|센터백|DF|CB|LB|RB|WB/i, 'DF'], [/공미|수미|미드|미들|중미|MF|CM|DM|AM/i, 'MF'], [/공격|윙|톱|스트라이커|FW|ST|LW|RW/i, 'FW']];
 /** 포지션을 여러 개 적으면 먼저 적은 것이 주 포지션이다. */
 function posOf(v: string): Player['pos'] {
@@ -103,7 +103,7 @@ function posOf(v: string): Player['pos'] {
 }
 /** 입장 인사에 적은 이름·연락처·포지션·주발. 「이름 :」 꼴도, 줄만 나눠 적은 꼴도 읽는다. */
 export function parseIntro(text: string): Intro {
-  const out: Intro = { name: '', phone: '', pos: '', detail: '', foot: '' };
+  const out: Intro = { name: '', phone: '', pos: '', foot: '' };
   const lines = text.split(/\r?\n/).map((l) => l.replace(/^[\s\-•*]+/, '').trim()).filter(Boolean);
   const field = (re: RegExp) => { const l = lines.find((x) => re.test(x) && /[:：]/.test(x)); return l ? l.slice(l.search(/[:：]/) + 1).trim() : ''; };
   const ph = text.match(/01[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}/);
@@ -112,7 +112,6 @@ export function parseIntro(text: string): Intro {
     ?? lines.map((l) => l.replace(/\s/g, '')).find((l) => /^[가-힣]{2,4}$/.test(l) && !posOf(l) && !/안녕|반갑|오른발|왼발|양발|환영|입니다/.test(l)) ?? '';
   const posLine = field(/포지션/) || lines.find((l) => !/[:：]/.test(l) && l.length <= 20 && posOf(l) && !/년생/.test(l)) || '';
   out.pos = posOf(posLine);
-  out.detail = out.pos ? posLine.slice(0, 20) : '';
   out.foot = /양발/.test(text) ? '양발' : /왼발/.test(text) ? '왼발' : /오른발/.test(text) ? '오른발' : '';
   return out;
 }
