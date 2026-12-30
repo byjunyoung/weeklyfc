@@ -11,7 +11,10 @@ import { saveMatch } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { fromMatch, matchLabel, snapshot, snapshotSquad } from '../../lib/matches';
 import * as T from '../../lib/teams';
+import { applyRoster } from '../../lib/kakao';
+import { MATCH_MIN } from '../../lib/rules';
 import { href } from '../../lib/url';
+import PasteRoster from '../kakao/PasteRoster';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Seg, useConfirm, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
@@ -24,6 +27,7 @@ function Teams() {
   const [st, setSt] = useState<T.TeamsState>(() => T.initialTeams());
   const [picked, setPicked] = useState<string | null>(null);   // 옮기려고 고른 사람
   const [guestName, setGuestName] = useState('');
+  const [pasting, setPasting] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const admin = useAdmin();
   // 매치로 저장(2026-09-25). 날짜는 그날 하루가 매치 하나라 기본 오늘. 저장은 관리자만, 초안은 그대로 둔다.
@@ -91,10 +95,11 @@ function Teams() {
     const run = async () => {
       setSaving(true);
       try {
-        await saveMatch(date, snap.lineup, null, external ? opponent.trim() : '');
+        const id = await saveMatch(date, snap.lineup, null, external ? opponent.trim() : '');
         notify.ok(`${matchLabel(date)} 경기를 저장했습니다`);
         if (editId == null) T.save(T.freshFrom(st), seoulToday());   // 저장한 매치의 사람들은 다음 새 매치에 남기지 않는다
-        location.href = href('/matches/');   // 매치 탭의 기능이니 저장하면 목록으로 돌아간다
+        // 아직 안 치른 경기면 곧바로 단톡방 공지를 연다(전날 밤 팀을 짜고 올리던 순서 그대로)
+        location.href = href(`/matches/scenes/?id=${id}${date >= seoulToday() ? '&notice=1' : ''}`);
       } catch (e) { notify.error((e as Error).message); }
       finally { setSaving(false); }
     };
@@ -122,7 +127,8 @@ function Teams() {
       <Seg label="경기 종류" fill value={kind} onChange={(v) => { setPicked(null); setKind(v); }}
         options={[{ label: '자체전', value: 'internal' as const }, { label: '상대팀전', value: 'external' as const }]} />
 
-      <Section title="온 사람" aside={<span className="muted">{total}명</span>}>
+      <Section title="온 사람" aside={<span className="muted">{total}명{total > 0 && total < MATCH_MIN ? `, 최소 인원까지 ${MATCH_MIN - total}명` : ''}</span>}>
+        <div className="bar"><Button label="명단 붙여넣기" onClick={() => setPasting(true)} /></div>
         <div className="chips">
           {[...players].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map((p) => (
             <button type="button" key={p.num} className="chip" aria-pressed={st.picked.includes(p.num)}
@@ -182,6 +188,8 @@ function Teams() {
         </Section>
       ) : <p className="muted">팀을 짜 보는 건 누구나 할 수 있고, 경기로 저장하는 건 관리자만 할 수 있습니다.</p>}
       {confirmEl}
+      <PasteRoster open={pasting} onClose={() => setPasting(false)} players={players}
+        onApply={(r) => { setPicked(null); commit((prev) => applyRoster(prev, r)); notify.ok(`${r.picked.length + r.guests.length}명을 채웠습니다`); }} />
     </div>
   );
 }

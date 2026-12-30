@@ -331,3 +331,6 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 /* 카카오 로그인 — 색·모서리는 카카오 디자인 가이드 값이라 테마를 따르지 않는다 */
 .kakao-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / .85); font: inherit; font-weight: 600; cursor: pointer; }
 .kakao-btn:disabled { opacity: .6; }
+.todo dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.todo dt { align-self: center; }
+.todo dd a { display: inline-flex; align-items: center; min-height: 36px; }

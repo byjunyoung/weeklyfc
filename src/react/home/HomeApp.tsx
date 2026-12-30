@@ -15,11 +15,16 @@ import { Face, Loading, Section } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import { MatchItem } from '../matches/MatchItem';
+import { useAdmin } from '../useAdmin';
+import { nextMatch } from '../../lib/adminTodo';
+import AdminTodo from './AdminTodo';
 import { attendance, dutyMonths } from './model';
+import NextMatch from './NextMatch';
 
 function Home() {
   const { data } = useData();
   const me = useMeInfo();
+  const admin = useAdmin();
   const [hist, setHist] = useState<StatLogRow[] | null>(null);
   const [got, setGot] = useState<Record<number, number>>({});
   useEffect(() => {
@@ -47,14 +52,17 @@ function Home() {
   const mine = data.players.find((p) => p.num === me.num);
   const rank = mine ? tierRows(data.players, 'ovr').flatMap((r) => r.players).findIndex((p) => p.num === mine.num) + 1 : 0;
   const wk = mine && hist ? change(series(hist, mine, 'ovr'), Date.now(), 7) : 0;
-  const [last, ...past] = data.matches;
-  const year = Number(seoulToday().slice(0, 4));
-  const join = attendance(data.matches, data.players);
+  const today = seoulToday(), year = Number(today.slice(0, 4));
+  const next = nextMatch(data.matches, today);
+  const [last, ...past] = data.matches.filter((m) => m.date < today || (m.date === today && m.video));
+  const join = attendance(data.matches.filter((m) => m.date <= today), data.players);
   const total = Object.values(got).reduce((n, k) => n + k, 0);
   const duty = dutyMonths(data, new Date());
 
   return (
     <div className="stack">
+      {admin && <AdminTodo data={data} />}
+      {next && <NextMatch m={next} me={me.num ?? null} today={today} />}
       <div className="home-top">
         <section className="stack-sm">
           <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>

@@ -42,6 +42,12 @@ function Actions() {
     finishKakao().then(async (back) => {
       const m = await refreshMe().catch(() => null);
       if (back && m) await signedIn(m);
+      // 단톡방 로그인 안내 링크(?login=1) — 아직 로그인이나 이름 선택이 남은 사람에게만 창을 연다
+      const u = new URL(location.href);
+      if (u.searchParams.has('login')) {
+        u.searchParams.delete('login'); history.replaceState(history.state, '', u);
+        if (!back && !cachedMe().num) openFlow();
+      }
     }).catch((e) => { setErr((e as Error).message); setStep('email'); kakaoReady().then(setKakao); setOpen(true); });
   }, []);
   useEffect(() => {
