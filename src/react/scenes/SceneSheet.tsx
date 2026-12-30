@@ -5,19 +5,22 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
 import { deleteScene, updateScene } from '../../lib/api';
 import { BODY_MAX, formatTime, parseTime, type Scene } from '../../lib/scenes';
+import type { Match } from '../../lib/types';
 import { Sheet, useConfirm, useNotify } from '../ui';
+import WhoPick from './WhoPick';
 
-export default function SceneSheet({ scene, onClose, onSaved }: { scene: Scene | null; onClose: () => void; onSaved: () => Promise<void> }) {
+export default function SceneSheet({ scene, match, onClose, onSaved }: { scene: Scene | null; match: Match; onClose: () => void; onSaved: () => Promise<void> }) {
   const notify = useNotify();
   const [confirm, confirmEl] = useConfirm();
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [body, setBody] = useState('');
+  const [who, setWho] = useState<number[]>([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!scene) return;
-    setStart(scene.start == null ? '' : formatTime(scene.start)); setEnd(scene.end == null ? '' : formatTime(scene.end)); setBody(scene.body); setErr('');
+    setStart(scene.start == null ? '' : formatTime(scene.start)); setEnd(scene.end == null ? '' : formatTime(scene.end)); setBody(scene.body); setWho(scene.who.map((w) => w.num)); setErr('');
   }, [scene]);
   const save = async () => {
     if (!scene) return;
@@ -26,7 +29,7 @@ export default function SceneSheet({ scene, onClose, onSaved }: { scene: Scene |
     if (end.trim() && (e == null || s == null || e <= s)) { setErr('끝 시간은 시작보다 뒤여야 합니다'); return; }
     if (!body.trim()) { setErr('설명을 넣어 주세요'); return; }
     setErr(''); setBusy(true);
-    try { await updateScene({ ...scene, start: s, end: e, body }); onClose(); notify.ok('저장했습니다'); await onSaved(); }
+    try { await updateScene({ ...scene, start: s, end: e, body }, who); onClose(); notify.ok('저장했습니다'); await onSaved(); }
     catch (x) { notify.error((x as Error).message); } finally { setBusy(false); }
   };
   const del = async () => {
@@ -35,8 +38,8 @@ export default function SceneSheet({ scene, onClose, onSaved }: { scene: Scene |
   };
   return (
     <>
-      <Sheet title="장면 고치기" isOpen={!!scene} onClose={onClose} locked={busy} footer={<>
-        <Button label="삭제" variant="ghost" size="lg" isDisabled={busy} onClick={() => confirm({ title: '이 장면을 지울까요?', description: '되돌릴 수 없습니다.', action: '삭제', danger: true, run: del })} />
+      <Sheet title="피드백 수정" isOpen={!!scene} onClose={onClose} locked={busy} footer={<>
+        <Button label="삭제" variant="ghost" size="lg" isDisabled={busy} onClick={() => confirm({ title: '피드백을 삭제할까요?', description: '되돌릴 수 없습니다.', action: '삭제', danger: true, run: del })} />
         <Button label="저장" variant="primary" size="lg" isLoading={busy} onClick={save} />
       </>}>
         <div className="two">
@@ -45,6 +48,7 @@ export default function SceneSheet({ scene, onClose, onSaved }: { scene: Scene |
         </div>
         {err && <p className="err" role="alert">{err}</p>}
         <TextArea label="설명" description="첫 줄이 제목이 됩니다." rows={6} htmlMaxLength={BODY_MAX} value={body} onChange={setBody} />
+        <WhoPick match={match} value={who} onChange={setWho} disabled={busy} />
       </Sheet>
       {confirmEl}
     </>

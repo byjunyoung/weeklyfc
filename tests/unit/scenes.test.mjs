@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonth, clipOf, formatTime, parseMemo, parseTime, passedEnd, splitBody, videoId } from '../../src/lib/scenes.ts';
+import { clipOf, formatTime, parseMemo, parseTime, passedEnd, splitBody, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -23,7 +23,7 @@ test('이어지는 줄은 설명, 빈 줄 뒤 시간 없는 글은 따로 남긴
   assert.deepEqual(parseMemo('12/27 경기\n\n03:12 돌파\n왼쪽이 비었다\n\n15:40\n\n뒷공간 놓침\n\n총평: 좋았다'), [
     { start: null, end: null, body: '12/27 경기' }, { start: 192, end: null, body: '돌파\n왼쪽이 비었다' },
     { start: 940, end: null, body: '뒷공간 놓침' }, { start: null, end: null, body: '총평: 좋았다' }]);
-  assert.equal(one('15:40').body, '장면');
+  assert.equal(one('15:40').body, '피드백');
   assert.deepEqual(parseMemo('  \n\r\n '), []);
 });
 test('시간이 아닌 숫자는 시간으로 읽지 않는다', () => {
@@ -44,11 +44,6 @@ test('구간 끝 — 이어서 지나면 멈추고, 손으로 건너뛰면 그�
   assert.equal(passedEnd(940, 1200, 955), false);
   assert.equal(passedEnd(956, 957, 955), false);
 });
-test('멤버십 한 달 늘리기', () => {
-  assert.equal(addMonth('', '2026-12-30'), '2027-01-30');
-  assert.equal(addMonth('2027-01-31', '2026-12-30'), '2027-02-28');
-  assert.equal(addMonth('2026-11-01', '2026-12-30'), '2027-01-30');
-});
 test('실제 피드백에 나온 표기', () => {
   assert.deepEqual(one('1시간05분27초~06분00초 이동하면서 받기'), { start: 3927, end: 3960, body: '이동하면서 받기' });
   assert.deepEqual(one('☆21분56초 광고하지 말 것'), { start: 1316, end: null, body: '광고하지 말 것' });
@@ -57,4 +52,9 @@ test('실제 피드백에 나온 표기', () => {
   assert.deepEqual(one('열어잡기(10분30초)'), { start: 630, end: null, body: '열어잡기(10분30초)' });
   assert.equal(one('예시 07:10, 07:17').start, null);
   assert.equal(parseMemo('07:10 발 멈추기\n두 번째는 07:17에 나온다').length, 1);
+});
+test('첫 줄이 길면 제목은 짧게, 글은 빠짐없이', () => {
+  const long = '가'.repeat(60);
+  assert.deepEqual(splitBody(`일단 나오는 거 굿. ${long}\n둘째`), { title: '일단 나오는 거 굿.', text: `${long}\n둘째` });
+  assert.deepEqual(splitBody(`${long}\n둘째`), { title: `${'가'.repeat(36)}…`, text: `${long}\n둘째` });
 });

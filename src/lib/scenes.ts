@@ -4,11 +4,12 @@ export const TAGS = ['공격', '수비', '패스'] as const;
 export const MARKS = ['잘한 점', '아쉬운 점'] as const;
 export type Tag = (typeof TAGS)[number] | '';
 export type Mark = (typeof MARKS)[number] | '';
-export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean };
+export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[] };
 export type Draft = { start: number | null; end: number | null; body: string };
 export const LEAD = 3;      // 장면 몇 초 전부터 트나
 export const LENGTH = 15;   // 끝 시간이 없을 때 시작 뒤로 몇 초까지
 export const BODY_MAX = 1000;
+const TITLE_MAX = 40;
 
 const CLOCK = String.raw`(?:\d{1,2}:)?\d{1,3}:\d{2}(?!\d)`;
 const KO = String.raw`(?:\d{1,2}\s*시간\s*)?\d{1,3}\s*분(?:\s*\d{1,2}\s*초)?`;
@@ -72,13 +73,18 @@ export function parseMemo(text: string): Draft[] {
     gap = false;
   }
   // 시간만 있고 글이 없는 줄도 장면이다.
-  return out.map((d) => ({ ...d, body: (d.body || '장면').slice(0, BODY_MAX) }));
+  return out.map((d) => ({ ...d, body: (d.body || '피드백').slice(0, BODY_MAX) }));
 }
 
 /** 첫 줄은 제목, 나머지는 설명. */
 export function splitBody(body: string): { title: string; text: string } {
-  const [title, ...rest] = body.split('\n');
-  return { title, text: rest.join('\n').trim() };
+  const [line, ...rest] = body.split('\n');
+  const text = rest.join('\n').trim();
+  if (line.length <= TITLE_MAX) return { title: line, text };
+  // 첫 줄이 길면 첫 문장만 제목으로. 그것도 길면 앞부분만 제목으로 쓰고, 글은 통째로 아래에 둔다.
+  const m = line.match(/^(.{4,}?[.?!]+)\s+(.+)$/);
+  if (m && m[1].length <= TITLE_MAX) return { title: m[1], text: [m[2], ...rest].join('\n').trim() };
+  return { title: `${line.slice(0, TITLE_MAX - 4).trim()}…`, text: body };
 }
 /** 틀 구간(초). 시간이 없으면 null. */
 export function clipOf(s: { start: number | null; end: number | null }): { from: number; to: number } | null {
@@ -91,9 +97,3 @@ export function videoId(url: string): string | null {
 export const watchUrl = (id: string, at = 0): string => `https://www.youtube.com/watch?v=${id}&t=${at}s`;
 /** 재생이 구간 끝을 막 지났나. 손으로 멀리 건너뛴 것은 끝난 것으로 보지 않는다(보던 사람을 멈추지 않게). */
 export const passedEnd = (before: number, now: number, to: number): boolean => before < to && now >= to && now - before < 2;
-/** 멤버십 한 달 늘리기. 남은 기한이 있으면 거기서, 없거나 지났으면 오늘부터. 없는 날(2월 31일)은 그 달 마지막 날로. */
-export function addMonth(until: string, today: string): string {
-  const [y, m, d] = (until > today ? until : today).split('-').map(Number);
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
-}

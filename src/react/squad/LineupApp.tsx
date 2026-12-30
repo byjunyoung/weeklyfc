@@ -73,7 +73,7 @@ function Lineup() {
           <p className="muted" aria-live="polite">{hint}</p>
           <div className="bar">
             <Button label="자동 배치" size="lg" onClick={() => { setSelected(null); commit(L.autoFill(st, data.players)); }} />
-            <Button label="이미지로 공유" variant="primary" size="lg" onClick={() => setShareOpen(true)} />
+            <Button label="이미지 공유" variant="primary" size="lg" onClick={() => setShareOpen(true)} />
           </div>
         </div>
         <Section title="선수" aside={<span className="muted">선발 {filled}/{st.count}</span>}>

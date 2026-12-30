@@ -37,7 +37,7 @@ function Detail({ num }: { num: number }) {
 
   if (!data) return <Loading />;
   const player = data.players.find((p) => p.num === num);
-  if (!player) return <EmptyState title="이 번호의 선수가 없습니다" actions={<Button label="명단으로" size="lg" href={href('/squad/')} />} />;
+  if (!player) return <EmptyState title="이 번호의 선수가 없습니다" actions={<Button label="명단" size="lg" href={href('/squad/')} />} />;
 
   const openEdit = async () => {
     setOpening(true);
@@ -70,8 +70,8 @@ function Detail({ num }: { num: number }) {
       </div>
       {(isMine || admin || phone) && (
         <div className="bar">
-          {phone && <Button label="전화 걸기" size="lg" href={`tel:${phone.replace(/[^\d+]/g, '')}`} />}
-          {isMine && <Button label="등번호 바꾸기" size="lg" onClick={() => setJerseyOpen(true)} />}
+          {phone && <Button label="전화" size="lg" href={`tel:${phone.replace(/[^\d+]/g, '')}`} />}
+          {isMine && <Button label="등번호 변경" size="lg" onClick={() => setJerseyOpen(true)} />}
           {admin && <Button label="편집" size="lg" isLoading={opening} onClick={openEdit} />}
         </div>
       )}
@@ -94,13 +94,13 @@ function Detail({ num }: { num: number }) {
             {rival && <p>라이벌 <a href={href(`/squad/${rival.num}/`)}>{rival.name}</a></p>}
             <div className="bar">
               <Button label="이 선수로 티어 대결" size="lg" href={href(`/tier/?num=${num}`)} />
-              {admin && <Button label="다시 배치" size="lg" href={place} />}
+              {admin && <Button label="재배치" size="lg" href={place} />}
             </div>
           </>
         ) : (
           <>
             <p className="muted">아직 능력치 배치 전입니다. 팀원 {need}명 중 {count}명이 판정했고, 다 모이면 항목마다 가운데 값으로 정해집니다.</p>
-            {!isMine && <Button label={me.placed?.includes(num) ? '다시 판정하기' : '배치 대결 시작'} variant="primary" size="lg" href={place} />}
+            {!isMine && <Button label={me.placed?.includes(num) ? '재판정' : '배치 대결 시작'} variant="primary" size="lg" href={place} />}
           </>
         )}
       </Section>

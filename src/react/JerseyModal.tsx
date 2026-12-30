@@ -71,7 +71,7 @@ function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
           <p>{picked.state === 'steal'
             ? `${picked.holder} 님과 번호를 맞바꿉니다. ${picked.holder} 님은 ${me.jersey}번이 됩니다`
             : `${picked.n}번으로 바꿉니다`}</p>
-          <Button label={picked.state === 'steal' ? '맞바꾸기' : '이 번호로 바꾸기'} variant="primary" size="lg" isLoading={busy} onClick={submit} />
+          <Button label={picked.state === 'steal' ? '교환' : '등번호 변경'} variant="primary" size="lg" isLoading={busy} onClick={submit} />
         </div>
       )}
     </div>
@@ -81,7 +81,7 @@ function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
 export default function JerseyModal({ open, onClose, players, num, admin }: Props) {
   const me = players.find((p) => p.num === num);
   return (
-    <Sheet title={admin && me ? `${me.name} 등번호 바꾸기` : '등번호 바꾸기'} isOpen={open} onClose={onClose}>
+    <Sheet title={admin && me ? `${me.name} 등번호 변경` : '등번호 변경'} isOpen={open} onClose={onClose}>
       {open && <Body onClose={onClose} players={players} num={num} admin={admin} />}
     </Sheet>
   );

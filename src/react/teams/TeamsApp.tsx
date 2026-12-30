@@ -129,7 +129,7 @@ function Teams() {
               onClick={() => { setPicked(null); commit((prev) => T.togglePicked(prev, p.num)); }}>{p.name}</button>
           ))}
           {st.guests.map((g) => (
-            <button type="button" key={g.id} className="chip" aria-pressed="true" aria-label={`용병 ${g.name} 빼기`}
+            <button type="button" key={g.id} className="chip" aria-pressed="true" aria-label={`용병 ${g.name} 제외`}
               onClick={() => { setPicked(null); commit((prev) => T.removeGuest(prev, g.id)); }}>{g.name} 용병 <span aria-hidden="true">×</span></button>
           ))}
         </div>
@@ -151,7 +151,7 @@ function Teams() {
           <div className="teams">
             {views.map((t, i) => (
               <div key={t.vest.key} className={`team${picked ? ' is-target' : ''}`}>
-                <button type="button" className="team-head" aria-label={picked ? `${t.vest.label}팀으로 옮기기` : `${t.vest.label}팀 ${t.members.length}명`}
+                <button type="button" className="team-head" aria-label={picked ? `${t.vest.label}팀으로 이동` : `${t.vest.label}팀 ${t.members.length}명`}
                   aria-disabled={picked == null} onClick={() => onTeamTap(i)}>
                   <span className="vest" style={{ background: t.vest.color }} aria-hidden="true" /><b>{t.vest.label}</b>
                   <span className="muted">{t.members.length}명{t.avg != null ? `, 평균 ${t.avg}` : ''}</span>{picked && <span className="row-end">여기로</span>}
@@ -161,7 +161,7 @@ function Teams() {
             ))}
             {rest.length > 0 && (
               <div className={`team${picked ? ' is-target' : ''}`}>
-                <button type="button" className="team-head" aria-label={picked ? '팀에서 빼기' : `아직 안 정한 사람 ${rest.length}명`} aria-disabled={picked == null} onClick={() => onTeamTap(null)}>
+                <button type="button" className="team-head" aria-label={picked ? '팀에서 제외' : `아직 안 정한 사람 ${rest.length}명`} aria-disabled={picked == null} onClick={() => onTeamTap(null)}>
                   <b>아직 안 정함</b><span className="muted">{rest.length}명</span>{picked && <span className="row-end">여기로</span>}
                 </button>
                 <div className="chips">{rest.map(chip)}</div>

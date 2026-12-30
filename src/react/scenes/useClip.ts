@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { passedEnd } from '../../lib/scenes';
 
-type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; setPlaybackRate(r: number): void; destroy(): void };
+type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; destroy(): void };
 type YTApi = { Player: new (el: HTMLElement, o: unknown) => YTPlayer };
 type W = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
 export type ClipState = 'loading' | 'ready' | 'failed';
@@ -26,6 +26,7 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
   const box = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const to = useRef<number>(Infinity);
+  const from = useRef(first);
   const end = useRef(onEnd);
   end.current = onEnd;
   const start = useRef(first);
@@ -46,15 +47,16 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
     }).catch(() => { if (live) setState('failed'); });
     const tick = setInterval(() => {
       const now = player.current?.getCurrentTime?.() ?? 0;
+      // 재생 막대로 구간 밖으로 옮기면 경기를 이어 보려는 것이니 더는 멈추지 않는다.
+      if (Math.abs(now - before) > 2 && (now < from.current - 3 || now > to.current + 1)) to.current = Infinity;
       if (passedEnd(before, now, to.current)) end.current();
       before = now;
     }, 200);
     return () => { live = false; clearTimeout(late); clearInterval(tick); try { player.current?.destroy(); } catch { /* 이미 사라진 재생기 */ } player.current = null; };
   }, [video]);
 
-  const arm = useCallback((until: number) => { to.current = until; }, []);
-  const play = useCallback((from: number, until: number) => { to.current = until; player.current?.seekTo(from, true); player.current?.playVideo(); }, []);
+  const arm = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; }, []);
+  const play = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; player.current?.seekTo(begin, true); player.current?.playVideo(); }, []);
   const pause = useCallback(() => { player.current?.pauseVideo(); }, []);
-  const rate = useCallback((r: number) => { player.current?.setPlaybackRate(r); }, []);
-  return { box, state, arm, play, pause, rate };
+  return { box, state, arm, play, pause };
 }

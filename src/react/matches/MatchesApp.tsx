@@ -4,7 +4,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { useEffect, useState } from 'react';
-import { deleteMatch, fetchMyMembership, fetchSceneCounts, setMatchScore } from '../../lib/api';
+import { deleteMatch, fetchMyMembership, fetchMyFeedback, fetchSceneCounts, setMatchScore } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
 import type { Match, Player } from '../../lib/types';
@@ -60,10 +60,9 @@ function MatchCard({ m, today, admin, scenes, canWrite, onTeamsImage }: { m: Mat
         })}
       </div>
       <div className="bar">
-        {M.isVideoUrl(m.video) && <Button label="영상 보기" href={m.video} target="_blank" rel="noopener" />}
-        {(scenes > 0 || canWrite) && <Button label={scenes > 0 ? `장면 ${scenes}개` : '장면 올리기'} href={href(`/matches/scenes/?id=${m.id}`)} />}
-        {!ext && <Button label="이미지로 공유" onClick={() => onTeamsImage(m)} />}
-        {admin && ext && <Button label={res ? '스코어 고치기' : '스코어 입력'} onClick={() => setScoring(true)} />}
+        {(M.isVideoUrl(m.video) || scenes > 0 || canWrite) && <Button label={scenes > 0 ? `영상·피드백 ${scenes}` : M.isVideoUrl(m.video) ? '영상' : '피드백 등록'} href={href(`/matches/scenes/?id=${m.id}`)} />}
+        {!ext && <Button label="이미지 공유" onClick={() => onTeamsImage(m)} />}
+        {admin && ext && <Button label={res ? '스코어 수정' : '스코어 입력'} onClick={() => setScoring(true)} />}
         {admin && <Button label={ext ? '명단 수정' : '팀 수정'} href={href(`/matches/new/?edit=${m.id}`)} />}
         {admin && <Button label="삭제" variant="ghost" onClick={() => confirm({ title: '이 경기를 지울까요?', description: `${M.matchLabel(m.date, year)} 팀 구성이 사라지고 되돌릴 수 없습니다.`, action: '삭제', danger: true, run: onDelete })} />}
       </div>
@@ -89,7 +88,17 @@ function Matches() {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [canWrite, setCanWrite] = useState(false);
   const me = useMeInfo();
-  useEffect(() => { fetchSceneCounts().then(setCounts).catch(() => {}); }, []);
+  // ?mine=1 — 홈의 「받은 피드백」에서 온 길. 나를 태그한 피드백이 있는 경기만 보인다.
+  const [mine, setMine] = useState(false);
+  const [got, setGot] = useState<Record<number, number> | null>(null);
+  useEffect(() => { setMine(new URLSearchParams(location.search).get('mine') === '1'); }, []);
+  useEffect(() => {
+    let live = true;
+    setGot(null);
+    if (mine) fetchMyFeedback().then((r) => { if (live) setGot(r); }).catch(() => { if (live) setGot({}); });
+    return () => { live = false; };
+  }, [mine, me.login, me.num]);
+  useEffect(() => { let live = true; fetchSceneCounts().then((r) => { if (live) setCounts(r); }).catch(() => {}); return () => { live = false; }; }, [me.login, me.num]);
   useEffect(() => {
     let live = true;
     setCanWrite(false);
@@ -101,6 +110,19 @@ function Matches() {
   const players: Player[] = data.players;
   const today = seoulToday();
   const rec = M.record(matches);
+  if (mine) {
+    if (!got) return <Loading />;
+    const list = matches.filter((m) => got[m.id]);
+    return (
+      <div className="stack">
+        <div className="panel-head"><h2>받은 피드백</h2><a href={href('/matches/')}>전체 경기</a></div>
+        {list.length === 0 && <EmptyState title="받은 피드백이 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '나를 지정한 피드백이 등록되면 보입니다.'} />}
+        {list.length > 0 && <div className="rows panel">
+          {list.map((m) => <a key={m.id} className="row" href={href(`/matches/scenes/?id=${m.id}`)}><b>{M.matchLabel(m.date, Number(today.slice(0, 4)))}{m.opponent ? ` ${m.opponent}전` : ''}</b><span className="row-end">{got[m.id]}개</span></a>)}
+        </div>}
+      </div>
+    );
+  }
   return (
     <div className="stack">
       {admin && <div className="bar"><Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} /></div>}

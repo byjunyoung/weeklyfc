@@ -172,7 +172,7 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 @media (max-width: 899px) {
   .sc:not(.is-big) { display: contents; }
   .sc:not(.is-big) .sc-video { position: sticky; top: var(--topbar-h); z-index: 5; width: min(100vw, (100dvh - var(--topbar-h)) * 16 / 9); min-width: 0; margin-inline: calc(50% - min(50vw, (100dvh - var(--topbar-h)) * 8 / 9)); border-radius: 0; }
-  .sc:not(.is-big) .sc-now { scroll-margin-block-start: calc(var(--topbar-h) + 56.25vw + 8px); }
+  .sc:not(.is-big) :is(.sc-now, .sc-bar) { scroll-margin-block-start: calc(var(--topbar-h) + 56.25vw + 8px); }
 }
 /* 크게 보기: 기본은 영상 아래 한 줄, 화면이 길쭉하면 영상은 높이를 꽉 채우고 남는 옆자리에 설명을 둔다. */
 .sc.is-big { position: fixed; inset: 0; z-index: 1000; gap: 0; background: #000; color: #fff; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }

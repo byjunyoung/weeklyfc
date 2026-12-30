@@ -42,8 +42,8 @@ export default function AddPlayerModal({ open, onClose, players }: { open: boole
 
   return (
     <Sheet title="선수 추가" isOpen={open} onClose={onClose} locked={!!saving} footer={<>
-      <Button label="저장만" size="lg" isDisabled={!!saving} isLoading={saving === 'only'} onClick={() => save('only')} />
-      <Button label="저장하고 능력치 배치" variant="primary" size="lg" isDisabled={!!saving} isLoading={saving === 'place'} onClick={() => save('place')} />
+      <Button label="저장" size="lg" isDisabled={!!saving} isLoading={saving === 'only'} onClick={() => save('only')} />
+      <Button label="저장 후 능력치 배치" variant="primary" size="lg" isDisabled={!!saving} isLoading={saving === 'place'} onClick={() => save('place')} />
     </>}>
       <TextInput label="이름" size="lg" value={name} onChange={(v) => setName(v.slice(0, 20))} />
       <div className="field"><span>포지션</span><Seg label="포지션" value={pos} onChange={setPos} options={POS_OPTIONS} /></div>

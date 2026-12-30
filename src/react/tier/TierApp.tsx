@@ -49,7 +49,7 @@ function Pending({ players, placing, me, placed }: { players: Player[]; placing:
       <ul className="rows">
         {pending.map((p) => {
           const n = placing.count[p.num] ?? 0;
-          const note = p.num === me ? '본인' : placed.includes(p.num) ? '판정함' : '배치하기';
+          const note = p.num === me ? '본인' : placed.includes(p.num) ? '판정함' : '배치';
           return (
             <li key={p.num}>
               <a className="row" href={href(p.num === me ? `/squad/${p.num}/` : `/squad/place/?num=${p.num}`)}>
@@ -118,7 +118,7 @@ function Duel({ players, used, today, focus, onExit }: { players: Player[]; used
       <section className="panel duel">
         <h2 className="duel-q">{today >= DAILY ? '오늘 대결은 여기까지' : '오늘 판정할 선수가 부족합니다'}</h2>
         <p className="muted">{today >= DAILY ? `하루 ${DAILY}판까지 할 수 있습니다. 내일 또 해 주세요.` : `같은 선수는 하루 ${PER_PLAYER}번까지입니다.`}</p>
-        <Button label="티어표로" size="lg" onClick={onExit} />
+        <Button label="티어표" size="lg" onClick={onExit} />
       </section>
     );
   }
@@ -139,8 +139,8 @@ function Duel({ players, used, today, focus, onExit }: { players: Player[]; used
       <h2 className="duel-q">{QUESTION[pair.field]}</h2>
       <div className="duel-arena">{side(pair.a, pair.b)}{side(pair.b, pair.a)}</div>
       <div className="duel-foot">
-        <Button label="그만하기" variant="ghost" size="lg" onClick={onExit} />
-        <Button label="모르겠음" size="lg" isDisabled={busy} onClick={next} />
+        <Button label="종료" variant="ghost" size="lg" onClick={onExit} />
+        <Button label="모름" size="lg" isDisabled={busy} onClick={next} />
       </div>
     </section>
   );
@@ -171,16 +171,16 @@ function Tier() {
       {!playing && (
         <div className="bar">
           <Button label="대결 시작" variant="primary" size="lg" onClick={() => { setFocus(null); setPlaying(true); }} />
-          <Button label="이미지로 공유" size="lg" onClick={() => setShareOpen(true)} />
+          <Button label="이미지 공유" size="lg" onClick={() => setShareOpen(true)} />
         </div>
       )}
       {playing && !me.num && (
         <section className="panel duel">
-          <h2 className="duel-q">{me.login ? '먼저 내 이름을 골라 주세요' : '로그인하고 대결하기'}</h2>
+          <h2 className="duel-q">{me.login ? '먼저 내 이름을 골라 주세요' : '로그인이 필요합니다'}</h2>
           <p className="muted">대결은 로그인한 팀원만 할 수 있습니다. 남을 판정한 기록은 관리자만 보고, 내가 낀 대결의 판정은 「본인 판정」으로 모두에게 보입니다.</p>
           <div className="duel-foot">
-            <Button label="티어표로" variant="ghost" size="lg" onClick={() => setPlaying(false)} />
-            <Button label={me.login ? '이름 고르기' : '로그인'} variant="primary" size="lg" onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
+            <Button label="티어표" variant="ghost" size="lg" onClick={() => setPlaying(false)} />
+            <Button label={me.login ? '이름 선택' : '로그인'} variant="primary" size="lg" onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
           </div>
         </section>
       )}

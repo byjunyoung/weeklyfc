@@ -89,7 +89,7 @@ export default function ImageShareModal({ open, onClose, title, fileName, draw, 
     const f = fresh(); if (!f) return;
     setBusy(true);
     try { await copyImage(f); notify.ok('이미지를 복사했습니다. 카톡 입력창에 붙여넣으세요'); }
-    catch { notify.error('복사가 막혔습니다. 내려받기를 쓰세요'); }
+    catch { notify.error('복사가 막혔습니다. 다운로드를 이용해 주세요'); }
     finally { setBusy(false); }
   }
 
@@ -102,8 +102,8 @@ export default function ImageShareModal({ open, onClose, title, fileName, draw, 
     <Sheet title={title} isOpen={open} onClose={onClose} footer={method === 'longpress' ? undefined : (
       <>
         {method === 'download' && canCopyImage() && <Button label="복사" size="lg" onClick={onCopy} isLoading={busy} />}
-        {method === 'download' && <a className="btn-primary" href={imgUrl} download={fileName} onClick={() => onBeforeAction?.()}>내려받기</a>}
-        {method === 'share' && <Button label="공유하기" variant="primary" size="lg" onClick={onShare} isLoading={busy} />}
+        {method === 'download' && <a className="btn-primary" href={imgUrl} download={fileName} onClick={() => onBeforeAction?.()}>다운로드</a>}
+        {method === 'share' && <Button label="공유" variant="primary" size="lg" onClick={onShare} isLoading={busy} />}
       </>
     )}>
       {children}

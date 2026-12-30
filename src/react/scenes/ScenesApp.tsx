@@ -7,7 +7,6 @@ import { fetchMatchScenes, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
-import { BANK } from '../../lib/rules';
 import { MARKS, TAGS, clipOf, formatTime, splitBody, videoId, watchUrl, type Mark, type Scene, type Tag } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
@@ -19,23 +18,70 @@ import AddSheet from './AddSheet';
 import SceneSheet from './SceneSheet';
 import { useClip } from './useClip';
 
+function useBig() {
+  // 전체 화면 — 화면을 다 덮고, 폰을 세로로 들고 있으면 눕혀서 채운다. 재생기는 옮기지 않아 끊기지 않는다.
+  const [big, setBig] = useState(false);
+  const openBig = () => { setBig(true); document.documentElement.requestFullscreen?.().catch(() => {}); };   // 아이폰은 전체 화면이 없어 덮기만 한다
+  const closeBig = () => { setBig(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  useEffect(() => {
+    if (!big) return;
+    const onFs = () => { if (!document.fullscreenElement) setBig(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [big]);
+  // 폰을 가로로 돌리면 저절로 크게, 세로로 되돌리면 원래대로.
+  useEffect(() => {
+    const q = matchMedia('(orientation: landscape) and (max-height: 500px) and (min-width: 560px)');
+    const on = () => setBig(q.matches);
+    if (q.matches) on();
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
+  return { big, openBig, closeBig };
+}
+
+/** 영상만. 장면이 없거나 아직 로그인하지 않았을 때도 경기는 여기서 바로 본다. */
+function VideoOnly({ url }: { url: string }) {
+  const vid = videoId(url);
+  const player = useClip(vid, 0, () => {});
+  const { big, openBig, closeBig } = useBig();
+  if (!vid) return null;
+  return (
+    <div className={`sc${big ? ' is-big' : ''}`}>
+      <VideoBox vid={vid} player={player} from={0} />
+      {big ? <section className="panel sc-now"><div className="sc-ctl"><Button label="닫기" size="lg" onClick={closeBig} /></div></section>
+        : <div className="chips sc-bar"><button type="button" className="chip" onClick={openBig}>전체 화면</button></div>}
+    </div>
+  );
+}
+function VideoBox({ vid, player, from }: { vid: string; player: ReturnType<typeof useClip>; from: number }) {
+  const ua = detectInApp(navigator.userAgent);
+  const out = ua && escapeUrl(ua, location.href);
+  return (
+    <div className="sc-video">
+      <div className="sc-frame" ref={player.box} />
+      {player.state !== 'ready' && (
+        <div className="sc-cover">
+          {player.state === 'loading' ? <p>영상을 불러오는 중입니다</p> : (
+            <><p>여기서는 영상이 열리지 않습니다</p>
+              <div className="bar"><Button label="유튜브로 이동" href={watchUrl(vid, from)} target="_blank" rel="noopener" />
+                {out && <Button label="외부 브라우저" href={out} />}</div></>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Locked({ login, total }: { login: boolean; total: number }) {
-  const notify = useNotify();
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(BANK.number); notify.ok('계좌 번호를 복사했습니다'); } catch { notify.error('복사하지 못했습니다. 길게 눌러 복사해 주세요'); }
-  };
   return (
     <section className="panel">
-      <h2>멤버십 회원만 볼 수 있습니다</h2>
-      <p>{total > 0 ? `이 경기에는 장면 설명이 ${total}개 있습니다.` : '이 경기에는 아직 장면이 없습니다.'}</p>
-      {login ? (
-        <>
-          <p>아래 계좌로 입금하고 {BANK.contact}에게 알려 주세요. 확인되면 바로 열립니다. 금액은 {BANK.contact}에게 물어봐 주세요.</p>
-          <div className="inline-cta"><p>{BANK.name}<br /><b>{BANK.number}</b> {BANK.holder}</p><Button label="복사" onClick={copy} /></div>
-        </>
-      ) : (
-        <><p>이미 회원이면 로그인해 주세요.</p><div className="bar"><Button label="로그인" variant="primary" size="lg" onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} /></div></>
-      )}
+      <h2>{total > 0 ? `피드백이 ${total}개 있습니다` : '피드백은 로그인하면 보입니다'}</h2>
+      <p>{login ? '내 이름을 고르면 볼 수 있습니다.' : '로그인하면 나에게 온 피드백까지 볼 수 있습니다.'}</p>
+      <div className="bar"><Button label={login ? '이름 선택' : '로그인'} variant="primary" size="lg" onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} /></div>
     </section>
   );
 }
@@ -58,33 +104,12 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const [id, setId] = useState<number | null>(() => (res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id);
   const cur: Scene = res.scenes.find((s) => s.id === id) ?? res.scenes[0];
   const at = list.findIndex((s) => s.id === cur.id);
-  const [slow, setSlow] = useState(false);
   const [chain, setChain] = useState(false);
   const [edit, setEdit] = useState<Scene | null>(null);
   const [saving, setSaving] = useState(false);
   const top = useRef<HTMLDivElement>(null);
-  const now = useRef<HTMLElement>(null);
-  // 크게 보기 — 화면을 다 덮고, 폰을 세로로 들고 있으면 눕혀서 채운다. 재생기는 옮기지 않아 끊기지 않는다.
-  const [big, setBig] = useState(false);
-  const openBig = () => { setBig(true); document.documentElement.requestFullscreen?.().catch(() => {}); };   // 아이폰은 전체 화면이 없어 덮기만 한다
-  const closeBig = () => { setBig(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
-  useEffect(() => {
-    if (!big) return;
-    const onFs = () => { if (!document.fullscreenElement) setBig(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
-    document.addEventListener('fullscreenchange', onFs);
-    document.addEventListener('keydown', onKey);
-    document.documentElement.style.overflow = 'hidden';
-    return () => { document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
-  }, [big]);
-  // 폰을 가로로 돌리면 저절로 크게, 세로로 되돌리면 원래대로.
-  useEffect(() => {
-    const q = matchMedia('(orientation: landscape) and (max-height: 500px) and (min-width: 560px)');
-    const on = () => setBig(q.matches);
-    if (q.matches) on();
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
-  }, []);
+  const now = useRef<HTMLDivElement & HTMLElement>(null);
+  const { big, openBig, closeBig } = useBig();
   const clip = clipOf(cur);
 
   const go = (s: Scene | undefined) => {
@@ -98,84 +123,68 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     if (next) go(next); else player.pause();
   });
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
-  useEffect(() => { player.arm(clip?.to ?? Infinity); }, [clip?.to, player.arm]);
-  useEffect(() => { if (player.state === 'ready') player.rate(slow ? 0.5 : 1); }, [slow, player.state, player.rate]);
+  useEffect(() => { player.arm(clip?.from ?? 0, clip?.to ?? Infinity); }, [clip?.from, clip?.to, player.arm]);
 
   const label = async (patch: Partial<{ tag: Tag; mark: Mark }>) => {
     setSaving(true);
     try { await updateScene({ ...cur, ...patch }); await reload(); } catch (e) { notify.error((e as Error).message); } finally { setSaving(false); }
   };
   const { title, text } = splitBody(cur.body);
-  const ua = detectInApp(navigator.userAgent);
-  const out = ua && escapeUrl(ua, location.href);
   const tags = TAGS.filter((t) => res.scenes.some((s) => s.tag === t));
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
   return (
     <>
       <div className={`sc${big ? ' is-big' : ''}`} ref={top}>
-        {vid && (
-          <div className="sc-video">
-            <div className="sc-frame" ref={player.box} />
-            {player.state !== 'ready' && (
-              <div className="sc-cover">
-                {player.state === 'loading' ? <p>영상을 불러오는 중입니다</p> : (
-                  <><p>여기서는 영상이 열리지 않습니다</p>
-                    <div className="bar"><Button label="유튜브에서 보기" href={watchUrl(vid, clip?.from ?? 0)} target="_blank" rel="noopener" />
-                      {out && <Button label="다른 브라우저로 열기" href={out} />}</div></>
-                )}
-              </div>
-            )}
+        {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
+        {vid && !big && (
+          <div className="chips sc-bar" ref={now}>
+            <button type="button" className="chip" onClick={openBig}>전체 화면</button>
+            <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>
           </div>
         )}
-        <section className="panel sc-now" aria-label="지금 장면" ref={now}>
+        <section className="panel sc-now" aria-label="선택한 피드백" ref={vid ? undefined : now}>
           <div className="sc-head">
             <h2>{title}</h2>
             <p className="muted">{cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`}{cur.by && `, ${cur.by}`}</p>
+            {cur.only && <p className="muted">{cur.who.length ? `${cur.who.map((w) => w.name).join(', ')}에게만 보입니다` : '관리자에게만 보입니다'}</p>}
           </div>
           {text && <p className="sc-text">{text}</p>}
           <div className="sc-ctl">
             <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
-            <Button label="다시 보기" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
+            <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
             <Button label="다음" size="lg" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />
             {big && <Button label="닫기" size="lg" onClick={closeBig} />}
           </div>
-          {vid && !big && (
-            <div className="chips">
-              <button type="button" className="chip" onClick={openBig}>크게 보기</button>
-              <button type="button" className="chip" aria-pressed={slow} onClick={() => setSlow(!slow)}>느리게 0.5배</button>
-              <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>이어서 보기</button>
-            </div>
-          )}
           {cur.mine && !big && (
             <div className="field sc-own"><span>분류</span>
               <Pick label="상황" options={TAGS} value={cur.tag} disabled={saving} onPick={(t) => label({ tag: t })} />
               <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(t) => label({ mark: t })} />
-              <div className="bar"><Button label="이 장면 고치기" onClick={() => setEdit(cur)} /></div>
+              <div className="bar"><Button label="수정" onClick={() => setEdit(cur)} /></div>
             </div>
           )}
         </section>
       </div>
 
-      <section className="stack-sm" aria-label="장면 목록">
-        <h2>장면 {list.length}개</h2>
+      <section className="stack-sm" aria-label="피드백 목록">
+        <h2>피드백 {list.length}개</h2>
         {(tags.length > 0 || marks.length > 0) && (
-          <div className="bar"><Pick label="상황으로 고르기" options={tags} value={tag} onPick={setTag} /><Pick label="평가로 고르기" options={marks} value={mark} onPick={setMark} /></div>
+          <div className="bar"><Pick label="상황 필터" options={tags} value={tag} onPick={setTag} /><Pick label="평가 필터" options={marks} value={mark} onPick={setMark} /></div>
         )}
-        {list.length === 0 && <p className="muted">이 분류의 장면이 없습니다.</p>}
+        {list.length === 0 && <p className="muted">이 분류의 피드백이 없습니다.</p>}
         {list.length > 0 && <ol className="rows panel">
           {list.map((s) => (
             <li key={s.id}>
               <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); (matchMedia('(max-width: 899px)').matches ? now : top).current?.scrollIntoView({ block: 'start' }); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {(s.tag || s.mark) && <span className="row-end muted">{[s.tag, s.mark].filter(Boolean).join(' ')}</span>}
+                {(s.only || s.tag || s.mark) && <span className="row-end muted">{[s.only && s.who.map((w) => w.name).join(', '), s.tag, s.mark].filter(Boolean).join(' ')}</span>}
               </button>
             </li>
           ))}
         </ol>}
       </section>
-      <SceneSheet scene={edit} onClose={() => setEdit(null)} onSaved={reload} />
+      <SceneSheet scene={edit} match={m} onClose={() => setEdit(null)} onSaved={reload} />
     </>
   );
 }
@@ -200,17 +209,18 @@ function Scenes() {
   const m = data?.matches.find((x) => x.id === mid);
   const back = <a className="back" href={href('/matches/')}>지난 경기</a>;
   if (data && mid !== null && !m) return <div className="stack">{back}<EmptyState title="경기를 찾을 수 없습니다" description="지난 경기에서 다시 골라 주세요." /></div>;
-  if (err && !res) return <div className="stack">{back}<EmptyState title="장면을 불러오지 못했습니다" description="인터넷 연결을 확인해 주세요." actions={<Button label="다시 시도" onClick={load} />} /></div>;
+  if (err && !res) return <div className="stack">{back}<EmptyState title="피드백을 불러오지 못했습니다" description="인터넷 연결을 확인해 주세요." actions={<Button label="다시 시도" onClick={load} />} /></div>;
   if (!m || !res) return <Loading />;
   const name = `${M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}${m.opponent ? ` ${m.opponent}전` : ''}`;
   return (
     <div className="stack">
       {back}
-      <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{res.canWrite && <Button label="장면 올리기" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
+      <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
+      {(res.locked || res.scenes.length === 0) && <VideoOnly url={m.video} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
-        : res.scenes.length === 0 ? <EmptyState title="아직 장면이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 장면으로 나뉩니다.' : '올라오면 여기에 보입니다.'} />
+        : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
         : <Viewer m={m} res={res} reload={load} />}
-      {res.canWrite && <AddSheet open={adding} matchId={m.id} onClose={() => setAdding(false)} onSaved={load} />}
+      {res.canWrite && <AddSheet open={adding} match={m} onClose={() => setAdding(false)} onSaved={load} />}
     </div>
   );
 }

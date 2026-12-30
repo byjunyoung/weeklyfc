@@ -58,7 +58,7 @@ function Duty() {
         })}
       </ul>
       <div className="bar">
-        <Button label={all ? '가까운 달만 보기' : '1년 전체 보기'} aria-expanded={all} onClick={() => setAll((v) => !v)} />
+        <Button label={all ? '가까운 달' : '1년 전체'} aria-expanded={all} onClick={() => setAll((v) => !v)} />
         {all && <Seg label="연도" value={year} onChange={setYear} options={yearOptions(year).map((y) => ({ value: y, label: String(y) }))} />}
       </div>
     </div>

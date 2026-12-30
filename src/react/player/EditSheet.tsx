@@ -8,8 +8,6 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
 import { adminMembers, adminMembership, adminMove, adminRelease, serializePlayer, setMembership, write, type MemberRow } from '../../lib/api';
 import { maskEmail } from '../../lib/auth';
-import { seoulToday } from '../../lib/html';
-import { addMonth } from '../../lib/scenes';
 import { FOOT_OPTIONS } from '../../lib/card';
 import { STAT_KO } from '../../lib/stats';
 import { STAT_KEYS, type Player } from '../../lib/types';
@@ -27,7 +25,7 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
   const [saving, setSaving] = useState(false);
   const [jerseyOpen, setJerseyOpen] = useState(false);
   const [members, setMembers] = useState<MemberRow[] | null>(null);
-  const [pass, setPass] = useState<{ until: string; canWrite: boolean } | null>(null);   // 멤버십. null = 아직 못 읽음
+  const [pass, setPass] = useState<{ until: string; canWrite: boolean } | null>(null);   // 장면 올리기 허락(옛 멤버십 기한은 그대로 되돌려 싣는다). null = 아직 못 읽음
   const [passWas, setPassWas] = useState('');
   const [moveTo, setMoveTo] = useState<string | null>(null);
   useEffect(() => {
@@ -81,22 +79,14 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
               <Selector label="주발" size="lg" placeholder="미정" hasClear value={v.foot || null} onChange={(x) => set('foot', x ?? '')}
                 options={[...new Set([...FOOT_OPTIONS, ...(v.foot ? [v.foot] : [])])]} />
             </div>
-            <div className="inline-cta"><p>등번호 <b>{jersey}번</b></p><Button label="등번호 바꾸기" onClick={() => setJerseyOpen(true)} /></div>
+            <div className="inline-cta"><p>등번호 <b>{jersey}번</b></p><Button label="등번호 변경" onClick={() => setJerseyOpen(true)} /></div>
             <div className="two">
               <NumberInput label="봉사 순번" description="비우면 제외" size="lg" min={1} isIntegerOnly hasClear value={v.rot} onChange={(x: number | null) => set('rot', x)} />
               <TextInput label="전화" description="팀원에게만 보임" size="lg" type="tel" value={v.phone} onChange={(x) => set('phone', x)} />
             </div>
             <TextInput label="메모" description="관리자만 보임" size="lg" value={v.note} onChange={(x) => set('note', x)} />
             {pass && (
-              <>
-                <div className="with-btn">
-                  <label className="field"><span>멤버십 기한</span>
-                    <input type="date" value={pass.until} onChange={(e) => setPass({ ...pass, until: e.target.value })} /></label>
-                  <Button label="1개월 더하기" size="lg" onClick={() => setPass({ ...pass, until: addMonth(pass.until, seoulToday()) })} />
-                </div>
-                <p className="muted">이 날까지 경기 장면을 볼 수 있습니다. 비우면 회원이 아닙니다.</p>
-                <Switch label="장면 올리기 허락" labelPosition="start" labelSpacing="spread" width="100%" value={pass.canWrite} onChange={(x) => setPass({ ...pass, canWrite: x })} />
-              </>
+              <Switch label="피드백 등록 권한" labelPosition="start" labelSpacing="spread" width="100%" value={pass.canWrite} onChange={(x) => setPass({ ...pass, canWrite: x })} />
             )}
             {members && (
               <div className="field">
@@ -104,18 +94,18 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
                 {member ? (
                   <>
                     <div className="inline-cta"><p>{maskEmail(member.email)}</p>
-                      <Button label="연결 풀기" onClick={() => confirm({ title: '계정 연결을 풀까요?', description: '남긴 기록은 이 선수 이름에 그대로 남습니다.', action: '풀기', run: release })} /></div>
+                      <Button label="연결 해제" onClick={() => confirm({ title: '계정 연결을 해제할까요?', description: '남긴 기록은 이 선수 이름에 그대로 남습니다.', action: '해제', run: release })} /></div>
                     <div className="with-btn">
-                      <Selector label="옮길 선수" isLabelHidden size="lg" placeholder="다른 선수로 옮기기" value={moveTo} onChange={(x: string | null) => setMoveTo(x)} hasClear
+                      <Selector label="옮길 선수" isLabelHidden size="lg" placeholder="이동할 선수" value={moveTo} onChange={(x: string | null) => setMoveTo(x)} hasClear
                         options={free.map((p) => ({ value: String(p.num), label: p.name }))} />
-                      <Button label="옮기기" size="lg" isDisabled={!moveTo}
-                        onClick={() => confirm({ title: `계정을 ${nameOf(moveTo)} 선수로 옮길까요?`, description: '이 계정이 남긴 판정도 따라갑니다.', action: '옮기기', run: move })} />
+                      <Button label="이동" size="lg" isDisabled={!moveTo}
+                        onClick={() => confirm({ title: `계정을 ${nameOf(moveTo)} 선수로 옮길까요?`, description: '이 계정이 남긴 판정도 따라갑니다.', action: '이동', run: move })} />
                     </div>
                   </>
                 ) : <p className="muted">없음. 본인이 로그인해 이름을 고르면 연결됩니다.</p>}
               </div>
             )}
-            <Collapsible trigger="능력치 직접 고치기" defaultIsOpen={false}>
+            <Collapsible trigger="능력치 직접 수정" defaultIsOpen={false}>
               <p className="muted">평소에는 배치 대결과 티어 대결로 정합니다. 잘못 들어간 숫자를 바로잡을 때만 쓰세요.</p>
               <div className="two">
                 {STAT_KEYS.map((k) => <NumberInput key={k} label={STAT_KO[k]} size="lg" min={0} max={99} isIntegerOnly value={v[k]} onChange={(x: number | null) => { if (x != null) set(k, x); }} />)}

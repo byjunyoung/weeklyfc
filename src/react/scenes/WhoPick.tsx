@@ -1,0 +1,26 @@
+// 누구에게 보일지 고르기. 그 경기에 뛴 사람을 먼저 보이고, 나머지는 펼쳐서 고른다.
+import { useState } from 'react';
+import type { Match } from '../../lib/types';
+import { useData } from '../useData';
+
+export default function WhoPick({ match, value, onChange, disabled = false }: { match: Match; value: number[]; onChange: (v: number[]) => void; disabled?: boolean }) {
+  const { data } = useData();
+  const [all, setAll] = useState(false);
+  const played = new Set(match.lineup.flatMap((t) => t.members.map((m) => m.num)));
+  const players = [...(data?.players ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const first = players.filter((p) => played.has(p.num) || value.includes(p.num));
+  const open = all || !players.some((p) => played.has(p.num));
+  return (
+    <div className="field">
+      <span>공개 대상</span>
+      <div className="chips" role="group" aria-label="공개 대상">
+        {(open ? players : first).map((p) => (
+          <button key={p.num} type="button" className="chip" aria-pressed={value.includes(p.num)} disabled={disabled}
+            onClick={() => onChange(value.includes(p.num) ? value.filter((n) => n !== p.num) : [...value, p.num])}>{p.name}</button>
+        ))}
+        {!open && <button type="button" className="chip" onClick={() => setAll(true)}>전체 선수</button>}
+      </div>
+      <p className="muted">{value.length ? '선택한 사람, 등록한 사람, 관리자에게만 공개됩니다.' : '선택하지 않으면 로그인한 팀원 전체에게 공개됩니다.'}</p>
+    </div>
+  );
+}

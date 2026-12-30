@@ -118,7 +118,7 @@ export default function StatHistory({ player }: { player: Player }) {
           </ul>
         </div>
       ))}
-      {days_.length > days && <Button label="이전 기록 더 보기" onClick={() => setDays((n) => n + 5)} />}
+      {days_.length > days && <Button label="이전 기록" onClick={() => setDays((n) => n + 5)} />}
     </Section>
   );
 }

@@ -55,21 +55,21 @@ function Place({ num }: { num: number }) {
   if (!data) return <Loading />;
   const back = href(player ? `/squad/${num}/` : '/squad/');
   const head = <h1 className="page-title">{player ? `${player.name} 능력치 배치` : '능력치 배치'}</h1>;
-  if (!player) return <>{head}<div className="panel"><p>이 선수를 찾지 못했습니다.</p><Button label="명단으로" size="lg" href={href('/squad/')} /></div></>;
+  if (!player) return <>{head}<div className="panel"><p>이 선수를 찾지 못했습니다.</p><Button label="명단" size="lg" href={href('/squad/')} /></div></>;
   // 배치 전(능력치 0)이면 팀원 판정, 이미 배치됐으면 관리자 재배치.
   const fresh = ovr(player) === 0;
   const need = data.placing?.need ?? 3;
   const count = data.placing?.count[num] ?? 0;
   const mine = !!me.placed?.includes(num);
-  if (!fresh && !admin) return <>{head}<div className="panel"><p>이미 배치가 끝난 선수입니다. 재배치는 관리자 모드에서만 할 수 있습니다.</p><Button label="돌아가기" size="lg" href={back} /></div></>;
+  if (!fresh && !admin) return <>{head}<div className="panel"><p>이미 배치가 끝난 선수입니다. 재배치는 관리자 모드에서만 할 수 있습니다.</p><Button label="이전" size="lg" href={back} /></div></>;
   if (fresh && !me.num) return (
     <>{head}<div className="panel">
       <h2>{me.login ? '먼저 내 이름을 골라 주세요' : '로그인이 필요합니다'}</h2>
       <p className="muted">배치는 로그인한 팀원이 한 사람씩 판정하고, {need}명이 모이면 항목마다 가운데 값으로 정해집니다. 누가 판정했는지는 남지 않습니다.</p>
-      <Button label={me.login ? '이름 고르기' : '로그인'} variant="primary" size="lg" onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
+      <Button label={me.login ? '이름 선택' : '로그인'} variant="primary" size="lg" onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
     </div></>
   );
-  if (fresh && me.num === num) return <>{head}<div className="panel"><p>본인 배치는 할 수 없습니다. 팀원 {need}명이 판정하면 정해집니다(지금 {count}/{need}).</p><Button label="돌아가기" size="lg" href={back} /></div></>;
+  if (fresh && me.num === num) return <>{head}<div className="panel"><p>본인 배치는 할 수 없습니다. 팀원 {need}명이 판정하면 정해집니다(지금 {count}/{need}).</p><Button label="이전" size="lg" href={back} /></div></>;
   if (!run) return <Loading />;
 
   const onAnswer = (a: Answer) => {
@@ -110,8 +110,8 @@ function Place({ num }: { num: number }) {
             {STAT_KEYS.map((k) => <div key={k}><dt>{STAT_KO[k]}</dt><dd><b>{result[k]}</b>{had && player[k] !== result[k] && <span className="muted"> 이전 {player[k]}</span>}</dd></div>)}
           </dl>
           <div className="duel-foot">
-            <Button label="다시 하기" size="lg" isDisabled={saving} onClick={() => setRun(begin(data.players, player))} />
-            <Button label={fresh ? '판정 내기' : '저장'} variant="primary" size="lg" isLoading={saving} onClick={save} />
+            <Button label="재시작" size="lg" isDisabled={saving} onClick={() => setRun(begin(data.players, player))} />
+            <Button label={fresh ? '판정 제출' : '저장'} variant="primary" size="lg" isLoading={saving} onClick={save} />
           </div>
         </section>
       </>
@@ -134,12 +134,12 @@ function Place({ num }: { num: number }) {
         <h2 className="duel-q">{QUESTION[s.field]}</h2>
         <div className="duel-arena">{side(player, '새 선수', 'win')}{side(opp, `${STAT_KO[s.field]} ${opp[s.field]}`, 'lose')}</div>
         <div className="duel-foot">
-          <Button label="모르겠음" size="lg" onClick={() => onAnswer('unsure')} />
+          <Button label="모름" size="lg" onClick={() => onAnswer('unsure')} />
           <Button label="비슷함" size="lg" onClick={() => onAnswer('same')} />
         </div>
       </section>
       <p className="muted">기존 선수 숫자는 바뀌지 않습니다. {fresh ? `여섯 항목이 끝나면 판정을 내고, 팀원 ${need}명이 모이면 확정됩니다(지금 ${count}/${need}명).` : '여섯 항목이 끝나면 한 번에 저장합니다.'}</p>
-      <div className="bar"><Button label="그만하기" variant="ghost" size="lg" href={back} /></div>
+      <div className="bar"><Button label="종료" variant="ghost" size="lg" href={back} /></div>
     </>
   );
 }
