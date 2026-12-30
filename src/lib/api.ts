@@ -6,6 +6,7 @@
 // 2026-09-25 매치: 팀짜기를 날짜로 저장(saveMatch)한다. 투표 기능은 2026-11-06 에 뺐다 — 서버가 아직 보내는 표 칸은 읽지 않는다.
 import { accessToken, adminOn, cachedMe, session, setCachedMe, type Me } from './auth.ts';
 import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
+import type { Draft, Scene } from './scenes.ts';
 import { STAT_KEYS, type Data, type Match, type MatchTeam, type Placing, type Player, type RotationRow, type StatKey, type StatLogRow, type VestKey } from './types.ts';
 
 // v3: matches 가 생겼다(2026-09-25) — 옛 캐시엔 그 칸이 없어 화면이 깨지므로 키를 올려 한 번 버린다.
@@ -338,4 +339,31 @@ export async function setMatchScore(id: number, us: number | null, them: number 
   await rpc('set_match_score', { p_id: id, p_us: us, p_them: them });
   if (inflight) await inflight.catch(() => {});
   await refresh();
+}
+
+// ── 멤버십 · 장면 노트 (2026-12-30) ───────────────────────────
+// 장면은 회원에게만 온다. 회비가 끝난 뒤에도 남지 않게 브라우저에 저장하지 않는다.
+export type Membership = { paid: boolean; canWrite: boolean; until: string | null };
+export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; total: number; scenes: Scene[] };
+const asMembership = (r: Raw): Membership => ({ paid: r.paid === true, canWrite: r.canWrite === true, until: typeof r.until === 'string' && r.until ? r.until : null });
+/** 경기별 장면 개수. 누구나 본다. */
+export async function fetchSceneCounts(): Promise<Record<number, number>> {
+  return Object.fromEntries(Object.entries(await rpc('scene_counts')).map(([k, v]) => [Number(k), num(v)]));
+}
+export async function fetchMyMembership(): Promise<Membership> { return asMembership(await rpc('my_membership')); }
+export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
+  const r = await rpc('match_scenes', { p_match: matchId });
+  const list = Array.isArray(r.scenes) ? (r.scenes as Raw[]) : [];
+  return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, total: num(r.total),
+    scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true })) };
+}
+export async function addScenes(matchId: number, rows: Draft[]): Promise<void> { await rpc('add_scenes', { p_match: matchId, p_rows: rows }); }
+export async function updateScene(s: Pick<Scene, 'id' | 'start' | 'end' | 'body' | 'tag' | 'mark'>): Promise<void> {
+  await rpc('update_scene', { p_id: s.id, p_start: s.start, p_end: s.end, p_body: s.body, p_tag: s.tag, p_mark: s.mark });
+}
+export async function deleteScene(id: number): Promise<void> { await rpc('delete_scene', { p_id: id }); }
+/** 관리자: 한 선수의 멤버십 기한과 올리기 허락. */
+export async function adminMembership(playerNum: number): Promise<Membership> { return asMembership(await rpc('admin_membership', { p_num: playerNum })); }
+export async function setMembership(playerNum: number, until: string | null, canWrite: boolean): Promise<void> {
+  await rpc('set_membership', { p_num: playerNum, p_until: until, p_can_write: canWrite });
 }

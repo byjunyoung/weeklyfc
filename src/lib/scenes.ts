@@ -1,0 +1,90 @@
+// 장면 노트(2026-12-30) — 메모를 시간과 글로 나누고, 영상의 어느 구간을 틀지 정한다. 화면을 모르는 순수 모듈이다.
+// 글은 원문 그대로 둔다. 떼는 것은 줄 앞의 시간과 목록 기호뿐이다.
+export const TAGS = ['공격', '수비', '패스'] as const;
+export const MARKS = ['잘한 점', '아쉬운 점'] as const;
+export type Tag = (typeof TAGS)[number] | '';
+export type Mark = (typeof MARKS)[number] | '';
+export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean };
+export type Draft = { start: number | null; end: number | null; body: string };
+export const LEAD = 3;      // 장면 몇 초 전부터 트나
+export const LENGTH = 15;   // 끝 시간이 없을 때 시작 뒤로 몇 초까지
+export const BODY_MAX = 1000;
+
+const CLOCK = String.raw`(?:\d{1,2}:)?\d{1,3}:\d{2}(?!\d)`;
+const KO = String.raw`(?:\d{1,2}\s*시간\s*)?\d{1,3}\s*분(?:\s*\d{1,2}\s*초)?`;
+const T = `(?:${CLOCK}|${KO})`;
+const HEAD = new RegExp(String.raw`^[\s\-*•·]*(?:\d{1,3}[.)]\s+)?[\[(<]?\s*(${T})\s*(?:[-~–—]\s*(${T}))?\s*[\])>]?\s*(?:부터|쯤|경)?\s*[:\-–—,.|]*\s*(.*)$`);
+const LINK = /https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S*?[?&#](?:t|start)=(\d+h)?(\d+m)?(\d+)?s?\S*/i;
+
+/** '1:03:12' · '03:12' · '3분 12초' → 초. 못 읽으면 null. */
+export function parseTime(v: string): number | null {
+  const s = v.trim();
+  if (new RegExp(`^${CLOCK}$`).test(s)) {
+    const p = s.split(':').map(Number);
+    if (p[p.length - 1] > 59 || (p.length === 3 && p[1] > 59)) return null;
+    return p.reduce((a, x) => a * 60 + x, 0);
+  }
+  const m = s.match(/^(?:(\d{1,2})\s*시간\s*)?(\d{1,3})\s*분(?:\s*(\d{1,2})\s*초)?$/);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3] ?? 0) : null;
+}
+export function formatTime(s: number): string {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(x)}` : `${two(m)}:${two(x)}`;
+}
+
+function head(line: string): Draft | null {
+  const l = line.match(LINK);
+  if (l) {
+    const start = parseInt(l[1] ?? '0', 10) * 3600 + parseInt(l[2] ?? '0', 10) * 60 + parseInt(l[3] ?? '0', 10);
+    return { start, end: null, body: line.replace(l[0], '').replace(/^[\s\-*•·:]+/, '').trim() };
+  }
+  const m = line.match(HEAD);
+  if (!m) return null;
+  const start = parseTime(m[1]);
+  if (start == null) return null;
+  const end = m[2] ? parseTime(m[2]) : null;
+  return { start, end: end != null && end > start ? end : null, body: m[3].trim() };
+}
+
+/** 메모 전체 → 장면들. 시간이 있는 줄에서 장면이 시작하고, 이어지는 줄은 그 장면의 설명이 된다.
+ *  빈 줄 뒤에 시간 없이 시작하는 글은 어느 장면인지 알 수 없어 시간 없는 장면으로 남긴다(버리지 않는다). */
+export function parseMemo(text: string): Draft[] {
+  const out: Draft[] = [];
+  let gap = true;
+  for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.trim();
+    if (!line) { gap = true; continue; }
+    const h = head(line);
+    const last = out[out.length - 1];
+    if (h) out.push(h);
+    else if (last && (!gap || !last.body)) last.body = last.body ? `${last.body}\n${line}` : line;
+    else out.push({ start: null, end: null, body: line });
+    gap = false;
+  }
+  // 시간만 있고 글이 없는 줄도 장면이다.
+  return out.map((d) => ({ ...d, body: (d.body || '장면').slice(0, BODY_MAX) }));
+}
+
+/** 첫 줄은 제목, 나머지는 설명. */
+export function splitBody(body: string): { title: string; text: string } {
+  const [title, ...rest] = body.split('\n');
+  return { title, text: rest.join('\n').trim() };
+}
+/** 틀 구간(초). 시간이 없으면 null. */
+export function clipOf(s: { start: number | null; end: number | null }): { from: number; to: number } | null {
+  if (s.start == null) return null;
+  return { from: Math.max(0, s.start - LEAD), to: s.end ?? s.start + LENGTH };
+}
+export function videoId(url: string): string | null {
+  return url.match(/(?:youtu\.be\/|[?&]v=|\/(?:live|shorts|embed)\/)([\w-]{11})/)?.[1] ?? null;
+}
+export const watchUrl = (id: string, at = 0): string => `https://www.youtube.com/watch?v=${id}&t=${at}s`;
+/** 재생이 구간 끝을 막 지났나. 손으로 멀리 건너뛴 것은 끝난 것으로 보지 않는다(보던 사람을 멈추지 않게). */
+export const passedEnd = (before: number, now: number, to: number): boolean => before < to && now >= to && now - before < 2;
+/** 멤버십 한 달 늘리기. 남은 기한이 있으면 거기서, 없거나 지났으면 오늘부터. 없는 날(2월 31일)은 그 달 마지막 날로. */
+export function addMonth(until: string, today: string): string {
+  const [y, m, d] = (until > today ? until : today).split('-').map(Number);
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
+}

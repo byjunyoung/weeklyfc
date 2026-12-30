@@ -7,7 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState, type ReactNode } from 'react';
-import { changeClaim, claim, claimedNums, refreshMe } from '../../lib/api';
+import { changeClaim, claim, claimedNums, fetchMyMembership, refreshMe } from '../../lib/api';
 import { adminOn, cachedMe, logout, sendCode, setAdminOn, verifyCode } from '../../lib/auth';
 import ThemeRoot from '../ThemeRoot';
 import { Sheet, useNotify } from '../ui';
@@ -32,6 +32,7 @@ function Actions() {
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState<number[]>([]);
   const [pick, setPick] = useState<number | null>(null); // 고른 이름 — 확인 누르기 전
+  const [until, setUntil] = useState<string | null>(null); // 멤버십 기한(회원일 때만)
   const [last4, setLast4] = useState(''); // 고른 선수 전화번호 뒤 4자리 — 본인 확인
 
   // 페이지마다 한 번 서버에서 다시 읽는다 — 다른 기기에서 차지했거나 관리자가 풀었으면 여기서 맞춰진다.
@@ -48,6 +49,8 @@ function Actions() {
     const m = cachedMe();
     const s: Step = !m.login ? 'email' : m.num ? 'account' : 'claim';
     setStep(s);
+    setUntil(null);
+    if (s === 'account') fetchMyMembership().then((r) => setUntil(r.paid ? r.until : null)).catch(() => {});
     if (s === 'claim') claimedNums().then(setTaken).catch(() => {});
     setOpen(true);
   };
@@ -163,6 +166,7 @@ function Actions() {
           <>
             <p className="who"><b>{players.find((p) => p.num === me.num)?.jersey ?? me.num}</b> {me.name}</p>
             <p className="muted">{me.email}</p>
+            {until && <p>멤버십 {until.replaceAll('-', '.')}까지</p>}
             {me.num != null && <Button label="내 선수 페이지" href={href(`/squad/${me.num}/`)} />}
             {me.canChange
               ? <Button label="내 이름이 아니에요, 다른 선수로 바꾸기" variant="ghost" id="me-change" onClick={toChange} />

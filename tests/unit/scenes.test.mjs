@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addMonth, clipOf, formatTime, parseMemo, parseTime, passedEnd, splitBody, videoId } from '../../src/lib/scenes.ts';
+
+const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
+
+test('시간 읽기 — 여러 가지로 적어도 같은 초가 된다', () => {
+  for (const s of ['15:40 설명', '- 15:40 설명', '3. 15:40 설명', '3) 15:40 설명', '[15:40] 설명', '(15:40) 설명', '15:40 - 설명', '15:40: 설명', '15분 40초 설명', '15분40초 설명', '0:15:40 설명', '15:40쯤 설명', '• 15:40  설명', 'https://youtu.be/abcdefghijk?t=940 설명', 'https://www.youtube.com/watch?v=abcdefghijk&t=15m40s 설명'])
+    assert.deepEqual(one(s), { start: 940, end: null, body: '설명' }, s);
+  assert.equal(one('1:03:12 설명').start, 3792);
+  assert.equal(one('1시간 3분 12초 설명').start, 3792);
+  assert.equal(one('75:10 설명').start, 4510);
+});
+test('구간 — 끝 시간이 있으면 읽고, 거꾸로면 버린다', () => {
+  for (const s of ['15:40-16:05 설명', '15:40 ~ 16:05 설명', '[15:40–16:05] 설명']) assert.deepEqual(one(s), { start: 940, end: 965, body: '설명' }, s);
+  assert.equal(one('16:05-15:40 설명').end, null);
+});
+test('원문은 그대로 둔다', () => {
+  assert.equal(one('15:40 아 여기 공만 보다가 ㅋㅋ 3:2로 지고 있었음').body, '아 여기 공만 보다가 ㅋㅋ 3:2로 지고 있었음');
+  assert.equal(one('15:40 2명 사이로 패스').body, '2명 사이로 패스');
+});
+test('이어지는 줄은 설명, 빈 줄 뒤 시간 없는 글은 따로 남긴다', () => {
+  assert.deepEqual(parseMemo('12/27 경기\n\n03:12 돌파\n왼쪽이 비었다\n\n15:40\n\n뒷공간 놓침\n\n총평: 좋았다'), [
+    { start: null, end: null, body: '12/27 경기' }, { start: 192, end: null, body: '돌파\n왼쪽이 비었다' },
+    { start: 940, end: null, body: '뒷공간 놓침' }, { start: null, end: null, body: '총평: 좋았다' }]);
+  assert.equal(one('15:40').body, '장면');
+  assert.deepEqual(parseMemo('  \n\r\n '), []);
+});
+test('시간이 아닌 숫자는 시간으로 읽지 않는다', () => {
+  for (const s of ['3:2로 이김', '15:75 이상한 시간', '12월 27일', '2명이 붙음']) assert.equal(one(s).start, null, s);
+  assert.equal(parseTime('1:75:10'), null);
+});
+test('트는 구간·시간 표시·영상 번호', () => {
+  assert.deepEqual(clipOf({ start: 940, end: null }), { from: 937, to: 955 });
+  assert.deepEqual(clipOf({ start: 1, end: 9 }), { from: 0, to: 9 });
+  assert.equal(clipOf({ start: null, end: null }), null);
+  assert.deepEqual([192, 3792, 0].map(formatTime), ['03:12', '1:03:12', '00:00']);
+  for (const u of ['https://youtu.be/abcdefghi-k', 'https://www.youtube.com/watch?v=abcdefghi-k&t=3s', 'https://youtube.com/live/abcdefghi-k?si=x']) assert.equal(videoId(u), 'abcdefghi-k');
+  assert.equal(videoId('https://example.com'), null);
+  assert.deepEqual(splitBody('제목\n설명 1\n설명 2'), { title: '제목', text: '설명 1\n설명 2' });
+});
+test('구간 끝 — 이어서 지나면 멈추고, 손으로 건너뛰면 그대로 둔다', () => {
+  assert.equal(passedEnd(954.8, 955.1, 955), true);
+  assert.equal(passedEnd(940, 1200, 955), false);
+  assert.equal(passedEnd(956, 957, 955), false);
+});
+test('멤버십 한 달 늘리기', () => {
+  assert.equal(addMonth('', '2026-12-30'), '2027-01-30');
+  assert.equal(addMonth('2027-01-31', '2026-12-30'), '2027-02-28');
+  assert.equal(addMonth('2026-11-01', '2026-12-30'), '2027-01-30');
+});

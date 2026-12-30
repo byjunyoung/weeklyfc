@@ -27,6 +27,9 @@ Supabase 프로젝트 `irltzwgijbbodkgzmnrc`(서울 리전, 무료). 표는 바�
 npx supabase db query --linked --project-ref irltzwgijbbodkgzmnrc -f 파일.sql
 ```
 
+장면 노트(`/matches/scenes/?id=`)는 멤버십 회원, 올린 사람, 관리자에게만 서버가 보낸다. 멤버십 기한과 올리기 허락은
+관리자 모드의 선수 편집에서 정한다. 회비 여부가 드러나지 않게 `get_all`·`players` 에는 싣지 않는다.
+
 관리자 PIN 은 DB 에 해시로만 있다. 무료 프로젝트는 7일 동안 안 쓰면 멈추므로
 `.github/workflows/keepalive.yml` 이 사흘마다 한 번 읽어 깨운다(멈췄으면 실패 메일).
 옛 구글시트는 옮긴 날 모습으로 남겨 둔 보관본이다 — 사이트는 더 이상 읽지 않는다.

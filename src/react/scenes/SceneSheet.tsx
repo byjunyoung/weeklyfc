@@ -1,0 +1,52 @@
+// 장면 하나 고치기·지우기. 올린 사람과 관리자만 연다(서버도 다시 확인한다).
+import { Button } from '@astryxdesign/core/Button';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { useEffect, useState } from 'react';
+import { deleteScene, updateScene } from '../../lib/api';
+import { BODY_MAX, formatTime, parseTime, type Scene } from '../../lib/scenes';
+import { Sheet, useConfirm, useNotify } from '../ui';
+
+export default function SceneSheet({ scene, onClose, onSaved }: { scene: Scene | null; onClose: () => void; onSaved: () => Promise<void> }) {
+  const notify = useNotify();
+  const [confirm, confirmEl] = useConfirm();
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [body, setBody] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!scene) return;
+    setStart(scene.start == null ? '' : formatTime(scene.start)); setEnd(scene.end == null ? '' : formatTime(scene.end)); setBody(scene.body); setErr('');
+  }, [scene]);
+  const save = async () => {
+    if (!scene) return;
+    const s = parseTime(start), e = parseTime(end);
+    if (start.trim() && s == null) { setErr('시작 시간을 15:40처럼 적어 주세요'); return; }
+    if (end.trim() && (e == null || s == null || e <= s)) { setErr('끝 시간은 시작보다 뒤여야 합니다'); return; }
+    if (!body.trim()) { setErr('설명을 넣어 주세요'); return; }
+    setErr(''); setBusy(true);
+    try { await updateScene({ ...scene, start: s, end: e, body }); onClose(); notify.ok('저장했습니다'); await onSaved(); }
+    catch (x) { notify.error((x as Error).message); } finally { setBusy(false); }
+  };
+  const del = async () => {
+    if (!scene) return;
+    try { await deleteScene(scene.id); onClose(); notify.ok('지웠습니다'); await onSaved(); } catch (x) { notify.error((x as Error).message); }
+  };
+  return (
+    <>
+      <Sheet title="장면 고치기" isOpen={!!scene} onClose={onClose} locked={busy} footer={<>
+        <Button label="삭제" variant="ghost" size="lg" isDisabled={busy} onClick={() => confirm({ title: '이 장면을 지울까요?', description: '되돌릴 수 없습니다.', action: '삭제', danger: true, run: del })} />
+        <Button label="저장" variant="primary" size="lg" isLoading={busy} onClick={save} />
+      </>}>
+        <div className="two">
+          <TextInput label="시작" size="lg" placeholder="15:40" value={start} onChange={setStart} />
+          <TextInput label="끝" size="lg" placeholder="비우면 15초" value={end} onChange={setEnd} />
+        </div>
+        {err && <p className="err" role="alert">{err}</p>}
+        <TextArea label="설명" description="첫 줄이 제목이 됩니다." rows={6} htmlMaxLength={BODY_MAX} value={body} onChange={setBody} />
+      </Sheet>
+      {confirmEl}
+    </>
+  );
+}

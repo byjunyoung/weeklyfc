@@ -3,8 +3,8 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
-import { useState } from 'react';
-import { deleteMatch, setMatchScore } from '../../lib/api';
+import { useEffect, useState } from 'react';
+import { deleteMatch, fetchMyMembership, fetchSceneCounts, setMatchScore } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
 import type { Match, Player } from '../../lib/types';
@@ -14,10 +14,11 @@ import ThemeRoot from '../ThemeRoot';
 import { Loading, Sheet, useConfirm, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
 import { useData } from '../useData';
+import { useMeInfo } from '../useMe';
 
 const RESULT_BADGE = { W: 'success', D: 'neutral', L: 'error' } as const;
 
-function MatchCard({ m, today, admin, onTeamsImage }: { m: Match; today: string; admin: boolean; onTeamsImage: (m: Match) => void }) {
+function MatchCard({ m, today, admin, scenes, canWrite, onTeamsImage }: { m: Match; today: string; admin: boolean; scenes: number; canWrite: boolean; onTeamsImage: (m: Match) => void }) {
   const notify = useNotify();
   const [confirm, confirmEl] = useConfirm();
   const year = Number(today.slice(0, 4));
@@ -60,6 +61,7 @@ function MatchCard({ m, today, admin, onTeamsImage }: { m: Match; today: string;
       </div>
       <div className="bar">
         {M.isVideoUrl(m.video) && <Button label="영상 보기" href={m.video} target="_blank" rel="noopener" />}
+        {(scenes > 0 || canWrite) && <Button label={scenes > 0 ? `장면 ${scenes}개` : '장면 올리기'} href={href(`/matches/scenes/?id=${m.id}`)} />}
         {!ext && <Button label="이미지로 공유" onClick={() => onTeamsImage(m)} />}
         {admin && ext && <Button label={res ? '스코어 고치기' : '스코어 입력'} onClick={() => setScoring(true)} />}
         {admin && <Button label={ext ? '명단 수정' : '팀 수정'} href={href(`/matches/new/?edit=${m.id}`)} />}
@@ -83,6 +85,17 @@ function Matches() {
   const { data } = useData();
   const admin = useAdmin();
   const [share, setShare] = useState<Match | null>(null);
+  // 장면 개수와 내 올리기 허락. 못 읽으면 버튼만 안 보인다.
+  const [counts, setCounts] = useState<Record<number, number>>({});
+  const [canWrite, setCanWrite] = useState(false);
+  const me = useMeInfo();
+  useEffect(() => { fetchSceneCounts().then(setCounts).catch(() => {}); }, []);
+  useEffect(() => {
+    let live = true;
+    setCanWrite(false);
+    if (me.login) fetchMyMembership().then((r) => { if (live) setCanWrite(r.canWrite); }).catch(() => {});
+    return () => { live = false; };
+  }, [me.login, me.num]);
   if (!data) return <Loading />;
   const matches = data.matches ?? [];
   const players: Player[] = data.players;
@@ -93,7 +106,7 @@ function Matches() {
       {admin && <div className="bar"><Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} /></div>}
       {rec.played > 0 && <p>상대팀 전적 <b>{rec.w}승 {rec.d}무 {rec.l}패</b> <span className="muted">득점 {rec.gf}, 실점 {rec.ga}</span></p>}
       {matches.length === 0 && <EmptyState title="아직 저장된 경기가 없습니다" description="관리자가 팀 짜기에서 저장하면 여기에 쌓입니다." />}
-      {matches.map((m) => <MatchCard key={m.id} m={m} today={today} admin={admin} onTeamsImage={setShare} />)}
+      {matches.map((m) => <MatchCard key={m.id} m={m} today={today} admin={admin} scenes={counts[m.id] ?? 0} canWrite={canWrite} onTeamsImage={setShare} />)}
       <TeamsShareModal open={!!share} onClose={() => setShare(null)} lineup={share?.lineup ?? []} players={players} date={share?.date ?? today} />
     </div>
   );

@@ -12,6 +12,7 @@ export const PAGES = [
   'teams/index.html',
   'matches/index.html',
   'matches/new/index.html',
+  'matches/scenes/index.html',
   'matches/potm/index.html',
   'squad/9/index.html',
   'squad/99/index.html',
@@ -72,7 +73,7 @@ test('탭 줄은 제목 바로 아래 하나, 가장 왼쪽이 그 메뉴의 기
     assert.deepEqual(labels(nav(html, 'subnav')), l, p);
     assert.ok(html.indexOf('class="subnav"') > html.indexOf('class="page-title"'), `${p}: 탭 줄이 제목 위에 있다`);
   }
-  for (const p of ['index.html', 'squad/9/index.html']) assert.ok(!read(p).includes('class="subnav"'), p);
+  for (const p of ['index.html', 'squad/9/index.html', 'matches/scenes/index.html']) assert.ok(!read(p).includes('class="subnav"'), p);
 });
 test('푸터 — 셸 페이지마다 인스타·오픈카톡·유튜브 링크(2026-09-30)', () => {
   for (const p of SHELL_PAGES) {
