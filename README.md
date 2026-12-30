@@ -2,8 +2,9 @@
 
 매주 토요일 모이는 풋살 팀의 포탈. https://byjunyoung.github.io/weekly-fc/
 
-- 스택: Astro 정적 사이트(React 섬 + antd) + Supabase(Postgres). 2026-09-24 에 구글시트·Apps Script 에서 옮겼다 — `docs/superpowers/specs/2026-09-24-supabase-migration-design.md`.
+- 스택: Astro 정적 사이트(React 섬 + Astryx, 메타의 디자인 시스템) + Supabase(Postgres). 2026-09-24 에 구글시트·Apps Script 에서 옮겼다 — `docs/superpowers/specs/2026-09-24-supabase-migration-design.md`.
 - 설계: `docs/superpowers/specs/2026-09-10-weekly-fc-portal-design.md`. 결정을 바꾸면 그 문서부터.
+- 화면 규칙: `DESIGN.md`. 2026-12-30 에 도트 컨셉과 게임을 걷어내고 폰 기준으로 다시 짰다 — `docs/superpowers/specs/2026-12-30-mobile-astryx-design.md`.
 - 배포: `main` push → GitHub Actions → Pages.
 
 ## 개발
@@ -36,4 +37,4 @@ npx supabase db query --linked --project-ref irltzwgijbbodkgzmnrc -f 파일.sql
 
 ## 규칙 상수
 
-벌금·시간·장소·통장은 `src/lib/rules.ts` 한 곳. 운영 규칙 페이지(`/rules/`)와 정산 화면이 같은 값을 쓴다.
+벌금·시간·장소·통장은 `src/lib/rules.ts` 한 곳. 안내(`/guide/`)가 이 값을 읽는다.

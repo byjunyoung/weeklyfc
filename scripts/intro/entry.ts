@@ -1,6 +1,6 @@
 // 브라우저 쪽 — 지금 명단을 읽어 인트로 그리기를 window 에 걸어 둔다(render.mjs 가 프레임마다 부른다).
 import { fetchData } from '../../src/lib/api.ts';
-import { ensureShareFonts } from '../../src/components/share-image.ts';
+import { ensureShareFonts } from './pixel/canvas.ts';
 import { makeIntro, TIMES, FPS, type Variant } from './intro.ts';
 
 const w = window as unknown as { introReady: Promise<number>; frame: (i: number) => string };

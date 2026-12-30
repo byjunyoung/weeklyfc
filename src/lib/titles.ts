@@ -65,13 +65,6 @@ export function titleDetail(p: Player, players: Player[]): { title: Title; keys:
   return { title: SINGLE[a], keys: [a] };
 }
 
-/** 팀 1위인 항목(공동 포함) — "페이스 1위" 뱃지. */
-export function teamBests(p: Player, players: Player[]): StatKey[] {
-  if (!placed(p)) return [];
-  const pool = players.filter(placed);
-  return STAT_KEYS.filter((k) => p[k] === Math.max(...pool.map((x) => x[k])));
-}
-
 /** 칭호 목록(설명 풍선용) — 육각형 · 조합 · 한 가지 순. need 는 어떤 항목이 두드러져야 하는지. */
 export function titleCatalog(): Array<{ group: string; items: Array<{ title: Title; need: StatKey[] }> }> {
   return [

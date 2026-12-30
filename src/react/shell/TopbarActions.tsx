@@ -3,35 +3,26 @@
 // 2026-11-01 잘못 고름: 이름을 누르면 바로 차지하던 걸 "이 선수가 맞나요?" 한 번 더 묻게 하고, 「내 계정」에서 한 번은 직접 바꾼다.
 // 2026-11-13 본인 확인: 그 확인 단계에서 선수의 등록 전화번호 뒤 4자리를 넣어야 고른다(고르면 팀 연락처가 열려서). 설계: specs/2026-11-13-claim-phone-check-design.md
 // 옛 화면이 듣는 wfc:me · wfc:admin 은 auth.ts 가 계속 보낸다. 홈 「라커룸」 빈 자리는 wfc:open-me 로 이 창을 연다.
-import { App, Button, Dropdown, Input, Modal } from 'antd';
-import type { MenuProps } from 'antd';
-import type { InputRef } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { useEffect, useState, type ReactNode } from 'react';
 import { changeClaim, claim, claimedNums, refreshMe } from '../../lib/api';
-import { adminOn, cachedMe, logout, sendCode, setAdminOn, verifyCode, type Me } from '../../lib/auth';
+import { adminOn, cachedMe, logout, sendCode, setAdminOn, verifyCode } from '../../lib/auth';
 import ThemeRoot from '../ThemeRoot';
+import { Sheet, useNotify } from '../ui';
 import { useData } from '../useData';
+import { useMeInfo } from '../useMe';
 import { adminLabel, meLabel, pickOrder } from './labels';
 import { href } from '../../lib/url';
 
 type Step = 'email' | 'code' | 'claim' | 'account' | 'change';
 
-function useMeState(): Me {
-  const [me, setMe] = useState<Me>({ login: false });
-  useEffect(() => {
-    const read = () => setMe(cachedMe());
-    read();
-    window.addEventListener('wfc:me', read);
-    return () => window.removeEventListener('wfc:me', read);
-  }, []);
-  return me;
-}
-
 function Actions() {
-  const { message } = App.useApp();
+  const notify = useNotify();
   const { data } = useData();
   const players = data?.players ?? [];
-  const me = useMeState();
+  const me = useMeInfo();
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>('email');
@@ -42,7 +33,6 @@ function Actions() {
   const [taken, setTaken] = useState<number[]>([]);
   const [pick, setPick] = useState<number | null>(null); // 고른 이름 — 확인 누르기 전
   const [last4, setLast4] = useState(''); // 고른 선수 전화번호 뒤 4자리 — 본인 확인
-  const codeRef = useRef<InputRef>(null);
 
   // 페이지마다 한 번 서버에서 다시 읽는다 — 다른 기기에서 차지했거나 관리자가 풀었으면 여기서 맞춰진다.
   useEffect(() => { refreshMe().catch(() => {}); }, []);
@@ -69,9 +59,9 @@ function Actions() {
   // 옛 화면의 toast()(src/lib/html.ts)가 부르는 다리.
   useEffect(() => {
     const w = window as unknown as { wfcToast?: (m: string) => void };
-    w.wfcToast = (m: string) => { message.open({ content: m, duration: 2.2 }); };
+    w.wfcToast = (m: string) => { notify.ok(m); };
     return () => { delete w.wfcToast; };
-  }, [message]);
+  }, [notify]);
 
   const run = async (fn: () => Promise<void>) => {
     if (busy) return;
@@ -82,20 +72,19 @@ function Actions() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('이메일 주소를 확인해 주세요');
     await sendCode(email);
     setCode(''); setStep('code');
-    setTimeout(() => codeRef.current?.focus(), 50);
   });
   const onVerify = () => run(async () => {
     if (!/^\d{6}$/.test(code.trim())) throw new Error('메일로 온 6자리 숫자를 넣어 주세요');
     await verifyCode(email, code);
     const m = await refreshMe();
-    if (m.num) { setOpen(false); message.success(`${m.name ?? ''} 로그인`); }
+    if (m.num) { setOpen(false); notify.ok(`${m.name ?? ''} 로그인`); }
     else { setTaken(await claimedNums().catch(() => [])); setStep('claim'); }
   });
   const onClaim = (num: number) => run(async () => {
     if (!/^\d{4}$/.test(last4)) throw new Error('전화번호 뒤 4자리를 넣어 주세요');
     const m = step === 'change' ? await changeClaim(num, last4) : await claim(num, last4);
     setOpen(false); setPick(null);
-    message.success(`${m.name ?? ''}(으)로 ${step === 'change' ? '바꿨습니다' : '등록했습니다'}`);
+    notify.ok(`${m.name ?? ''}(으)로 ${step === 'change' ? '바꿨습니다' : '등록했습니다'}`);
   });
   const toChange = () => {
     setErr(null); setPick(null); setStep('change');
@@ -104,98 +93,84 @@ function Actions() {
   const onLogout = () => run(async () => { await logout(); setOpen(false); });
 
   const label = !me.login ? '로그인' : me.num ? meLabel(players, me.num) : '이름 고르기';
-  const adminMenu: MenuProps['items'] = [
-    { key: 'admin', label: adminLabel(on) },
-    { key: 'stats', label: '통계' },
-    { type: 'divider' },
-    { key: 'account', label: '내 계정' },
+  const toggleAdmin = () => { setAdminOn(!on); notify.ok(on ? '관리자 모드를 껐습니다' : '관리자 모드를 켰습니다'); };
+  const adminMenu = [
+    { label: adminLabel(on), onClick: toggleAdmin },
+    { label: '통계', onClick: () => { if (!on) setAdminOn(true); location.href = href('/stats/'); } },
+    { type: 'divider' as const },
+    { label: '내 계정', onClick: openFlow },
   ];
-  const onAdminMenu: MenuProps['onClick'] = ({ key }) => {
-    if (key === 'admin') { setAdminOn(!on); message.success(on ? '관리자 모드를 껐습니다' : '관리자 모드를 켰습니다'); }
-    else if (key === 'stats') { if (!on) setAdminOn(true); location.href = href('/stats/'); }
-    else openFlow();
-  };
   const title = step === 'email' || step === 'code' ? '로그인' : step === 'claim' ? '나는 누구?' : step === 'change' ? '다른 선수로 바꾸기' : '내 계정';
   const picked = pick == null ? null : players.find((p) => p.num === pick) ?? null;
   const choosing = step === 'claim' || step === 'change';
 
+  const foot: ReactNode = step === 'email' ? <Button label="코드 받기" variant="primary" size="lg" isLoading={busy} onClick={onSend} />
+    : step === 'code' ? <>
+      <Button label="이메일 다시" size="lg" isDisabled={busy} onClick={() => { setStep('email'); setErr(null); }} />
+      <Button label="확인" variant="primary" size="lg" isLoading={busy} onClick={onVerify} />
+    </>
+    : choosing && picked ? <>
+      <Button label="다시 고르기" size="lg" isDisabled={busy} onClick={() => { setPick(null); setErr(null); }} />
+      <Button label={`네, ${picked.name}입니다`} variant="primary" size="lg" isLoading={busy} isDisabled={last4.length !== 4} onClick={() => onClaim(picked.num)} />
+    </>
+    : step === 'change' ? <Button label="돌아가기" size="lg" isDisabled={busy} onClick={() => { setStep('account'); setErr(null); }} />
+    : <Button label="로그아웃" size="lg" isLoading={busy} onClick={onLogout} />;
+
   return (
     <>
-      {/* 관리자는 이름을 누르면 작은 메뉴(2026-09-28 "관리자 모드는 김준영 눌렀을 때") — 관리자 전환·통계·내 계정이 한 곳에.
-          관리자 모드가 켜져 있으면 이름 버튼이 파랗다. 팀원은 전처럼 누르면 바로 내 계정 창. */}
-      {me.admin ? (
-        <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: adminMenu, onClick: onAdminMenu }}>
-          <Button size="small" id="me-btn" type={on ? 'primary' : 'default'}>{label}{on ? ' · 관리자' : ''} ▾</Button>
-        </Dropdown>
-      ) : (
-        <Button size="small" id="me-btn" onClick={openFlow}>{label}</Button>
-      )}
+      {/* 관리자는 이름을 누르면 작은 메뉴(관리자 전환·통계·내 계정). 관리자 모드가 켜져 있으면 버튼이 채워진다. 팀원은 바로 내 계정 창. */}
+      {me.admin
+        ? <DropdownMenu button={{ label: on ? `${label} · 관리자` : label, variant: on ? 'primary' : 'secondary', id: 'me-btn' }} items={adminMenu} alignment="end" />
+        : <Button label={label} id="me-btn" onClick={openFlow} />}
 
-      <Modal title={title} open={open} width={460} onCancel={() => setOpen(false)} destroyOnHidden
-        footer={step === 'email' ? [
-          <Button key="c" onClick={() => setOpen(false)}>닫기</Button>,
-          <Button key="go" type="primary" loading={busy} onClick={onSend}>코드 받기</Button>,
-        ] : step === 'code' ? [
-          <Button key="back" disabled={busy} onClick={() => { setStep('email'); setErr(null); }}>이메일 다시</Button>,
-          <Button key="go" type="primary" loading={busy} onClick={onVerify}>확인</Button>,
-        ] : choosing && picked ? [
-          <Button key="back" disabled={busy} onClick={() => { setPick(null); setErr(null); }}>다시 고르기</Button>,
-          <Button key="go" type="primary" loading={busy} disabled={last4.length !== 4} onClick={() => onClaim(picked.num)}>네, {picked.name}입니다</Button>,
-        ] : step === 'claim' ? [
-          <Button key="out" disabled={busy} onClick={onLogout}>로그아웃</Button>,
-        ] : step === 'change' ? [
-          <Button key="back" disabled={busy} onClick={() => { setStep('account'); setErr(null); }}>돌아가기</Button>,
-        ] : [
-          <Button key="out" loading={busy} onClick={onLogout}>로그아웃</Button>,
-          <Button key="c" type="primary" onClick={() => setOpen(false)}>닫기</Button>,
-        ]}>
+      <Sheet title={title} isOpen={open} onClose={() => setOpen(false)} footer={foot}>
         {step === 'email' && (
           <>
-            <p className="muted">이메일로 6자리 코드를 보내 드립니다. 대결·꾸미기는 로그인해야 할 수 있습니다.</p>
-            <Input id="login-email" type="email" inputMode="email" autoComplete="email" placeholder="이메일" autoFocus
-              value={email} onChange={(e) => setEmail(e.target.value)} onPressEnter={onSend} />
+            <p className="muted">이메일로 6자리 코드를 보내 드립니다. 티어 대결과 등번호 바꾸기는 로그인해야 할 수 있습니다.</p>
+            <TextInput key="email" label="이메일" type="email" inputMode="email" autoComplete="email" size="lg" hasAutoFocus value={email} onChange={setEmail} onEnter={onSend} />
           </>
         )}
         {step === 'code' && (
           <>
-            <p className="muted">{email.trim()} 로 보낸 6자리 코드를 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>
-            <Input ref={codeRef} id="login-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000"
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onPressEnter={onVerify} />
+            <p className="muted">{email.trim()} 주소로 보낸 6자리 코드를 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>
+            <TextInput key="code" label="6자리 코드" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" size="lg" hasAutoFocus
+              value={code} onChange={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} onEnter={onVerify} />
           </>
         )}
         {choosing && picked && (
-          <div className="pick-confirm" id="me-confirm">
-            <p className="pick-confirm-name"><b>{picked.jersey}</b> {picked.name}</p>
+          <div className="stack-sm" id="me-confirm">
+            <p className="who"><b>{picked.jersey}</b> {picked.name}</p>
             <p className="muted">{step === 'change'
               ? `${me.name ?? ''}에서 ${picked.name}(으)로 바꿉니다. 지금까지 한 대결 판정도 ${picked.name} 이름으로 옮겨집니다. 직접 바꾸기는 한 번뿐입니다.`
               : '이 선수가 맞나요? 대결 판정이 이 이름으로 남습니다.'}</p>
-            <p className="muted">본인 확인 — 이 선수로 등록된 전화번호 뒤 4자리를 넣어 주세요.</p>
-            <Input id="me-last4" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="0000" autoFocus
-              value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} onPressEnter={() => onClaim(picked.num)} />
+            <TextInput label="등록된 전화번호 뒤 4자리" inputMode="numeric" autoComplete="off" placeholder="0000" size="lg" hasAutoFocus
+              value={last4} onChange={(v) => setLast4(v.replace(/\D/g, '').slice(0, 4))} onEnter={() => onClaim(picked.num)} />
           </div>
         )}
         {choosing && !picked && (
           <>
             <p className="muted">{step === 'change'
-              ? '진짜 내 이름을 고르세요. 회색 이름은 이미 다른 사람이 골랐습니다.'
-              : '명단에서 본인을 고르세요. 회색 이름은 이미 다른 사람이 골랐습니다 — 내 이름이 회색이면 누가 잘못 골랐을 수 있으니 관리자에게 알려 주세요.'}</p>
-            <div className="pick-list" id="me-list">
+              ? '진짜 내 이름을 고르세요. 흐린 이름은 이미 다른 사람이 골랐습니다.'
+              : '명단에서 본인을 고르세요. 흐린 이름은 이미 다른 사람이 골랐습니다. 내 이름이 흐리면 누가 잘못 골랐을 수 있으니 관리자에게 알려 주세요.'}</p>
+            <div className="chips" id="me-list">
               {pickOrder(players).map((p) => (
-                <Button key={p.num} disabled={busy || taken.includes(p.num)} onClick={() => { setPick(p.num); setLast4(''); }}>{p.jersey} {p.name}</Button>
+                <button type="button" className="chip" key={p.num} disabled={busy || taken.includes(p.num)} onClick={() => { setPick(p.num); setLast4(''); }}><span className="muted">{p.jersey}</span> {p.name}</button>
               ))}
             </div>
           </>
         )}
         {step === 'account' && (
           <>
-            <p>{players.find((p) => p.num === me.num)?.jersey ?? me.num} {me.name} <span className="muted">· {me.email}</span></p>
-            <p className="muted">내 이름이 아닌가요? {me.canChange
-              ? <Button size="small" type="link" id="me-change" onClick={toChange}>다른 선수로 바꾸기</Button>
-              : '이미 한 번 바꿨으니 관리자에게 알려 주세요.'}</p>
+            <p className="who"><b>{players.find((p) => p.num === me.num)?.jersey ?? me.num}</b> {me.name}</p>
+            <p className="muted">{me.email}</p>
+            {me.num != null && <Button label="내 선수 페이지" href={href(`/squad/${me.num}/`)} />}
+            {me.canChange
+              ? <Button label="내 이름이 아니에요, 다른 선수로 바꾸기" variant="ghost" id="me-change" onClick={toChange} />
+              : <p className="muted">이름은 이미 한 번 바꿨습니다. 또 바꾸려면 관리자에게 알려 주세요.</p>}
           </>
         )}
-        {err && <p className="warn" id="login-err">{err}</p>}
-      </Modal>
+        {err && <p className="err" id="login-err" role="alert">{err}</p>}
+      </Sheet>
     </>
   );
 }

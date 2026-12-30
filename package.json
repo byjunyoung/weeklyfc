@@ -6,9 +6,7 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "predev": "node scripts/extract-antd-css.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/extract-antd-css.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
@@ -19,19 +17,17 @@
   "dependencies": {
     "@astrojs/react": "^6.0.5",
     "@astrojs/sitemap": "^3.7.4",
-    "antd": "^6.6.4",
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
+    "@stylexjs/stylex": "^0.19.2",
     "astro": "^7.3.1",
-    "dayjs": "^1.11.23",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "three": "^0.187.0"
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
-    "@ant-design/static-style-extract": "^2.1.0",
     "@astrojs/check": "^0.9.10",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
     "typescript": "^6.0.3"
   },
   "overrides": {

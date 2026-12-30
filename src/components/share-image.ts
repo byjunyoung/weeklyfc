@@ -1,40 +1,26 @@
-// src/components/share-image.ts — 라인업을 1080×1350(4:5, 카톡·인스타 피드 비율) PNG 로.
-// 화면 캡처가 아니라 공유용으로 따로 그린다. 캔버스는 CSS 변수를 못 읽어 그리는 시점에 토큰을 읽는다.
-// OVR 은 그리지 않는다 — 단톡방에 능력치 숫자가 도는 건 민감할 수 있다(2026-09-13 스펙 §5.1).
-//
-// 2026-09-22: 화면과 같은 도트 그림으로 맞췄다. 피치 도형(`turfRects`·`markRects`)과 아바타 픽셀맵
-// (`avatarPixels`)을 화면 렌더러와 **같은 데이터**에서 가져온다 — 캔버스가 자기 몫을 따로
-// 그리면 둘이 갈린다. 글꼴도 갈무리를 쓰는데, 캔버스엔 `font-synthesis` 가 없어 굵기는 400 만
-// 쓰고 크기는 10의 배수로만 둔다(그래야 도트가 안 뭉갠다).
-import { slotsOf, positionOf, type LineupState } from '../lib/lineup.ts';
-import { avatarSpecFor } from '../lib/avatar.ts';
+// src/components/share-image.ts — 공유 이미지의 공통 틀과 라인업 그림. 1080 폭 PNG 로 따로 그린다(화면 캡처가 아니다).
+// 능력치 숫자는 그리지 않는다. 단톡방에 숫자가 도는 건 민감할 수 있다(2026-09-13 스펙 §5.1).
+// 색은 고정이다. 받는 사람 기기가 어두운 화면이어도 카톡에는 같은 그림이 가야 한다.
 import type { PitchKind } from '../lib/formation.ts';
+import { slotsOf, positionOf, type LineupState } from '../lib/lineup.ts';
 import type { Player } from '../lib/types.ts';
-import { avatarPixels } from './avatar.ts';
-import { PITCH_DIM, markRects, turfGrain, turfRects, type PitchRect } from './pitch-view.ts';
+import { FACE_COLOR, faceKind } from './face.ts';
+import { PITCH_DIM, PITCH_COLOR, pitchPath } from './pitch-view.ts';
 
 export const IMG_W = 1080;
 export const IMG_H = 1350;
+export const INK = { bg: '#ffffff', fg: '#1b1b1b', muted: '#6a6a6a', line: '#e2e2e2', soft: '#f1f1f1' } as const;
 const M = 64;
 const PITCH_TOP = 224;
-const PITCH_BOTTOM = 1196;
+const PITCH_BOTTOM = 1226;
 
-/** 캔버스에서 쓰는 갈무리 크기(전부 10의 배수). ShareModal 이 그리기 전에 이 목록을 불러 둔다. */
-export const PIXEL_SIZES = [20, 30, 60] as const;
-const PIXEL_FAMILY = 'Galmuri9';
+const FAMILY = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif';
+export const font = (px: number, weight = 500): string => `${weight} ${px}px ${FAMILY}`;
 
-/** 갈무리를 **실제로 쓸 크기마다** 불러온다. `document.fonts.ready` 만으로는 부족하다 —
- *  그건 이미 불러오는 중인 글꼴만 기다리고, 캔버스의 `ctx.font` 지정은 로드를 유발하지 않는다.
- *  안 기다리면 첫 진입에서 대체 글꼴로 굳은 이미지가 나온다. */
-export async function ensureShareFonts(): Promise<void> {
-  try {
-    await Promise.all(PIXEL_SIZES.map((px) => document.fonts.load(`400 ${px}px ${PIXEL_FAMILY}`)));
-    await document.fonts.ready;
-  } catch { /* 글꼴을 못 불러도 대체 글꼴로 그리는 편이 낫다 */ }
+/** 그리기 전에 글꼴을 불러 둔다. Pretendard 는 글자 묶음마다 파일이 나뉘어 있어 실제로 쓸 글자를 넘겨야 그 묶음이 온다. */
+export async function ensureShareFonts(text: string): Promise<void> {
+  try { await Promise.all([500, 700].map((w) => document.fonts.load(font(30, w), text))); } catch { /* 못 불러도 기기 글꼴로 그린다 */ }
 }
-
-export const tok = (name: string, fallback: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-export const pixelFont = (px: number): string => `400 ${px}px ${PIXEL_FAMILY}, sans-serif`;
 
 export function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number): string {
   if (ctx.measureText(text).width <= maxW) return text;
@@ -43,135 +29,69 @@ export function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number): 
   return `${s}…`;
 }
 
-/** 미터 좌표의 사각형 목록을 캔버스에 찍는다 — 화면 SVG 와 같은 데이터다. */
-function fillRects(ctx: CanvasRenderingContext2D, rects: PitchRect[], sx: number, sy: number): void {
-  for (const t of rects) {
-    ctx.fillStyle = t.fill;
-    ctx.fillRect(t.x * sx, t.y * sy, t.w * sx, t.h * sy);
-  }
+/** 등번호 동그라미 — 화면의 Face 와 같은 모양. */
+export function drawFace(ctx: CanvasRenderingContext2D, p: Pick<Player, 'pos' | 'jersey'>, cx: number, cy: number, r: number): void {
+  const [bg, fg] = FACE_COLOR[faceKind(p.pos)];
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = fg; ctx.font = font(Math.round(r * 0.85), 700); ctx.textAlign = 'center';
+  ctx.fillText(String(p.jersey), cx, cy + r * 0.3);
 }
 
-/** 잔디 알갱이 — SVG 는 <pattern> 이지만 캔버스엔 패턴 타일이 없어 직접 돈다. */
-function drawGrain(ctx: CanvasRenderingContext2D, kind: PitchKind, w: number, h: number, sx: number, sy: number): void {
-  const g = turfGrain(kind);
-  ctx.fillStyle = g.fill;
-  for (let ty = 0; ty < h; ty += g.tile) {
-    for (let tx = 0; tx < w; tx += g.tile) {
-      for (const [dx, dy] of g.dots) ctx.fillRect((tx + dx) * sx, (ty + dy) * sy, g.size * sx, g.size * sy);
-    }
-  }
+/** 바탕과 제목 두 줄. */
+export function drawHead(ctx: CanvasRenderingContext2D, h: number, title: string, sub: string): void {
+  ctx.fillStyle = INK.bg; ctx.fillRect(0, 0, IMG_W, h);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = INK.fg; ctx.font = font(60, 700); ctx.fillText(fit(ctx, title, IMG_W - M * 2), M, 130);
+  ctx.fillStyle = INK.muted; ctx.font = font(32); ctx.fillText(fit(ctx, sub, IMG_W - M * 2), M, 184);
 }
 
-/** 아바타 한 장 — 24×32 픽셀맵을 그대로 칸칸이 찍는다. 가로로 이어진 같은 칸은 한 번에 묶는다. */
-export function drawAvatar(ctx: CanvasRenderingContext2D, spec: ReturnType<typeof avatarPixels>, x: number, y: number, cell: number, fallbackLabel: number): void {
-  if (!spec) {
-    // 코드가 깨진 선수 — 화면(avatarSvg)이 번호로 폴백하듯 여기서도 번호를 적는다.
-    ctx.save();
-    ctx.fillStyle = '#9da4af'; ctx.font = pixelFont(20); ctx.textAlign = 'center';
-    ctx.fillText(String(fallbackLabel), x + (24 * cell) / 2, y + (32 * cell) / 2 + 7);
-    ctx.restore();
-    return;
-  }
-  for (let row = 0; row < spec.h; row++) {
-    let col = 0;
-    while (col < spec.w) {
-      const ch = spec.map[row][col];
-      if (ch === '.') { col += 1; continue; }
-      let len = 1;
-      while (col + len < spec.w && spec.map[row][col + len] === ch) len += 1;
-      ctx.fillStyle = spec.palette[ch];
-      ctx.fillRect(x + col * cell, y + row * cell, len * cell, cell);
-      col += len;
-    }
-  }
-}
-
-/** 이름표 바탕색 — 테스트가 "선수 몇 명을 그렸나"를 이 색으로 센다. 화면의 .bd-name 과 같은 값. */
-export const NAME_PILL = 'rgba(0, 0, 0, .62)';
-
-/** 자리 하나가 차지하는 네모. 그리는 쪽과 검사하는 쪽이 같은 계산을 보게 밖으로 뺀다 —
- *  캔버스엔 CSS 가 안 닿아 화면 쪽 formation-fit 계약이 여기까지 오지 못한다.
- *  폭 계수는 **자리 간격**이 정한다: 프리셋의 가장 좁은 가로 간격이 0.20 이라 그보다 작아야
- *  겹치지 않고, 끝 자리(x=0.10)가 안 잘리려면 폭의 절반이 0.10×pw 안에 들어와야 한다. */
-export function lineupLayout(s: LineupState): { pw: number; ph: number; boxes: Array<{ x: number; y: number; w: number; h: number; cell: number }> } {
+/** 자리 하나가 차지하는 네모(동그라미 + 이름). 그리는 쪽과 검사하는 쪽이 같은 계산을 본다.
+ *  프리셋의 가장 좁은 가로 간격이 0.20 이라 폭은 그보다 작아야 겹치지 않는다. */
+export function lineupLayout(s: LineupState): { pw: number; ph: number; boxes: Array<{ x: number; y: number; w: number; h: number }> } {
   const { w, h } = PITCH_DIM[s.pitch];
   const ph = PITCH_BOTTOM - PITCH_TOP;
   const pw = Math.min(IMG_W - M * 2, ph * (w / h));
-  const cw = Math.round(pw * (s.pitch === 'soccer' ? 0.17 : 0.19));
-  const cell = Math.round((cw * 0.78) / 24);   // 아바타는 가로 24칸 — 자리 폭의 78% 를 쓴다
-  // 이름표 띠는 40 — 44 로 두면 GK 자리(y 0.93)의 네모가 골라인 밖으로 2px 나간다.
-  const ch = cell * 32 + 40;
+  const bw = Math.round(pw * 0.19), bh = Math.round(bw * 0.62) + 40;
   const boxes = slotsOf(s).map((_slot, i) => {
     const [nx, ny] = positionOf(s, i);
-    return { x: nx * pw - cw / 2, y: ny * ph - ch / 2, w: cw, h: ch, cell };
+    return { x: nx * pw - bw / 2, y: ny * ph - bh / 2, w: bw, h: bh };
   });
   return { pw, ph, boxes };
 }
 
+function drawPitch(ctx: CanvasRenderingContext2D, kind: PitchKind, pw: number, ph: number): void {
+  const { w, h } = PITCH_DIM[kind];
+  ctx.fillStyle = PITCH_COLOR.turf; ctx.fillRect(0, 0, pw, ph);
+  ctx.save(); ctx.scale(pw / w, ph / h);
+  ctx.strokeStyle = PITCH_COLOR.line; ctx.lineWidth = w * 0.006; ctx.stroke(new Path2D(pitchPath(kind)));
+  ctx.restore();
+}
+
 export function drawLineupImage(c: HTMLCanvasElement, s: LineupState, players: Player[], title: string): void {
-  c.width = IMG_W;
-  c.height = IMG_H;
+  c.width = IMG_W; c.height = IMG_H;
   const ctx = c.getContext('2d')!;
-  const fg = tok('--fg', '#ffffff');
-  const muted = tok('--muted', 'rgba(229, 229, 229, .55)');
-  const hairline = tok('--hairline-strong', 'rgba(229, 229, 229, .38)');
-
-  ctx.fillStyle = tok('--canvas', '#000000');
-  ctx.fillRect(0, 0, IMG_W, IMG_H);
-
-  // 머리 — 팀 표시, 제목, 포메이션
-  ctx.textAlign = 'left';
-  ctx.fillStyle = muted; ctx.font = pixelFont(30); ctx.fillText('WEEKLY FC', M, 104);
-  ctx.fillStyle = fg; ctx.font = pixelFont(60); ctx.fillText(fit(ctx, title, IMG_W - M * 2 - 220), M, 182);
-  ctx.textAlign = 'right'; ctx.fillStyle = muted; ctx.font = pixelFont(30); ctx.fillText(s.shape, IMG_W - M, 182);
-
-  // 피치 — 경기장 비율을 지키며 가운데
-  const { w, h } = PITCH_DIM[s.pitch];
-  const ph = PITCH_BOTTOM - PITCH_TOP;
-  const pw = Math.min(IMG_W - M * 2, ph * (w / h));
-  const px = (IMG_W - pw) / 2;
-  const sx = pw / w, sy = ph / h;
-  ctx.save();
-  ctx.translate(px, PITCH_TOP);
-  ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip();   // 화면의 overflow:hidden 과 같은 역할
-  fillRects(ctx, turfRects(s.pitch), sx, sy);
-  drawGrain(ctx, s.pitch, w, h, sx, sy);
-  fillRects(ctx, markRects(s.pitch), sx, sy);
-
-  // 자리 하나 = 아바타 + 이름표. 화면(pitch-view)과 같은 구성이다 — 금속 카드·OVR·포지션은
-  // 2026-09-22 에 화면에서 뺐고, 카톡에 나가는 그림만 옛 모습으로 남겨 두면 둘이 갈린다.
+  drawHead(ctx, IMG_H, title, `WEEKLY FC, ${s.shape}`);
+  const { pw, ph, boxes } = lineupLayout(s);
   const byNum = new Map(players.map((p) => [p.num, p]));
-  const { boxes } = lineupLayout(s);
-  ctx.textAlign = 'center';
+  ctx.save();
+  ctx.translate((IMG_W - pw) / 2, PITCH_TOP);
+  ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip();
+  drawPitch(ctx, s.pitch, pw, ph);
   slotsOf(s).forEach((slot, i) => {
-    const b = boxes[i];
-    const cx = b.x + b.w / 2;
-    const spriteW = b.cell * 24, spriteH = b.cell * 32;
+    const b = boxes[i], cx = b.x + b.w / 2, r = (b.h - 40) / 2;
     const num = s.slots[i];
     const p = num != null ? byNum.get(num) : undefined;
     if (!p) {
-      // 화면 `.bd-empty` 와 같게 — 어두운 바탕 + 또렷한 점선(--line 은 너무 흐리다).
-      ctx.fillStyle = 'rgba(0, 0, 0, .25)'; ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.setLineDash([8, 6]); ctx.strokeStyle = hairline; ctx.lineWidth = 2;
-      ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
-      ctx.fillStyle = muted; ctx.font = pixelFont(20); ctx.fillText(slot.label, cx, b.y + b.h / 2 + 8);
+      ctx.strokeStyle = PITCH_COLOR.line; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.arc(cx, b.y + r, r - 2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff'; ctx.font = font(24); ctx.textAlign = 'center'; ctx.fillText(slot.label, cx, b.y + r + 8);
       return;
     }
-    drawAvatar(ctx, avatarPixels(avatarSpecFor(p.num, p.avatar)), cx - spriteW / 2, b.y, b.cell, p.jersey);
-    // 이름은 잔디 위에 바로 놓이므로 어두운 이름표를 깔아 밝은 줄무늬에서도 읽히게 한다.
-    // 30px 가 기본이고 안 들어가면 20px 로 한 단계 줄인다 — 둘 다 PIXEL_SIZES 안이라 미리 불러온다.
-    ctx.font = pixelFont(30);
-    if (ctx.measureText(p.name).width > b.w - 8) ctx.font = pixelFont(20);
-    const text = fit(ctx, p.name, b.w - 8);
-    const tw = ctx.measureText(text).width;
-    ctx.fillStyle = NAME_PILL;
-    ctx.fillRect(cx - tw / 2 - 8, b.y + spriteH + 2, tw + 16, 38);
-    ctx.fillStyle = fg;
-    ctx.fillText(text, cx, b.y + spriteH + 30);
+    drawFace(ctx, p, cx, b.y + r, r);
+    ctx.font = font(30, 700); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+    ctx.fillText(fit(ctx, p.name, b.w), cx, b.y + b.h - 6);
   });
   ctx.restore();
-
-  // 주소. 벤치 줄은 넣지 않는다 — 참석 기록이 없어 선발이 아닌 전체 명단이 찍힌다(2026-09-13 사용자 결정).
   ctx.textAlign = 'left';
-  ctx.fillStyle = muted; ctx.font = pixelFont(20); ctx.fillText('byjunyoung.github.io/weekly-fc', M, 1310);
+  ctx.fillStyle = INK.muted; ctx.font = font(24); ctx.fillText('byjunyoung.github.io/weekly-fc', M, 1300);
 }

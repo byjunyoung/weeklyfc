@@ -5,10 +5,10 @@
 // 'kick': 팀원 한 명이 공을 몰고 와 차 넣으면 FC 옆에 꽂히고 로고가 찍힌다. 끝 장면은 [아바타] WEEKLY FC ⚽.
 //         누가 나올지는 star(번호)로 받는다 — 영상마다 돌아가며 주인공을 바꾼다.
 // draw(t) 가 t 초의 한 프레임을 그린다. 효과음 시각(sfx.py)은 TIMES 와 같이 움직인다.
-import { avatarSpecFor } from '../../src/lib/avatar.ts';
+import { avatarSpecFor } from './pixel/avatar-spec.ts';
 import type { Player } from '../../src/lib/types.ts';
-import { avatarPixels } from '../../src/components/avatar.ts';
-import { BALL, BALL_C, F57, glyphW } from '../../src/components/squad-image.ts';
+import { avatarPixels } from './pixel/avatar.ts';
+import { BALL, BALL_C, F57, glyphW } from './pixel/squad-image.ts';
 
 export type Variant = 'ball' | 'team' | 'kick';
 export const W = 1920, H = 1080, FPS = 30;

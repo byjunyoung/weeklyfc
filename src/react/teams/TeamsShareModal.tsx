@@ -11,7 +11,7 @@ export default function TeamsShareModal({ open, onClose, lineup, players, date }
   const n = lineup.reduce((s, t) => s + t.members.length, 0);
   return (
     <ImageShareModal open={open} onClose={onClose} title="팀 나누기 이미지" shareTitle="WEEKLY FC 팀 나누기"
-      fileName={`weeklyfc-teams-${date || seoulToday()}.png`} alt="팀 나누기 이미지 미리보기"
-      draw={(c) => { drawTeamsImage(c, lineup, players, `${matchLabel(date)} · ${n}명`, 'WEEKLY FC 팀 나누기'); }} />
+      fileName={`weeklyfc-teams-${date || seoulToday()}.png`} fontText={`WEEKLY FC 팀 나누기 ${lineup.flatMap((t) => t.members.map((m) => m.name)).join('')} 용병 월일명0123456789()`} alt="팀 나누기 이미지 미리보기"
+      draw={(c) => { drawTeamsImage(c, lineup, players, `${matchLabel(date)}, ${n}명`, 'WEEKLY FC 팀 나누기'); }} />
   );
 }

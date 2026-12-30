@@ -68,7 +68,7 @@ test('관리자는 주인 있는 칸을 전부 steal — 더 높은 티어도, �
 
 test('lockedReason — 서버 거절 문구와 같은 말투', () => {
   const c = cell(jerseyCells(ten(), 5), 11);
-  assert.equal(lockedReason(c, 'B'), 'P1 님(S)의 번호 — 내 티어(B)가 더 높아야 가져올 수 있습니다');
+  assert.equal(lockedReason(c, 'B'), 'P1 님(S)의 번호입니다. 내 티어(B)가 더 높아야 가져올 수 있습니다');
   assert.match(lockedReason({ ...c, holderTier: null }, null), /배치 전에는 빈 번호만/);
 });
 

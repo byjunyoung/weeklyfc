@@ -10,9 +10,6 @@ export type Board = { players?: Token[]; ball?: { x: number; y: number }; arrows
 
 export const TOPICS = ['판단', '오프더볼', '첫 터치', '패스', '2대1', '드리블', '수비', '공격 전개'] as const;
 export type Topic = (typeof TOPICS)[number];
-export const TOPIC_COLOR: Record<Topic, string> = {
-  '판단': '#ffd23f', '오프더볼': '#5aff9a', '첫 터치': '#7cc7ff', '패스': '#ffb15a', '2대1': '#ff8fa3', '드리블': '#c99bff', '수비': '#ff6b57', '공격 전개': '#8fe3d0',
-};
 
 export type Law = { title: string; desc: string; art: keyof typeof BOARDS; topic: Topic };
 

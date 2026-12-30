@@ -39,6 +39,6 @@ export function jerseyCells(players: Player[], meNum: number, admin = false): Je
 
 /** 칸을 눌렀을 때 못 가져오는 이유 — 서버 거절 문구와 같은 말투. */
 export function lockedReason(c: Extract<JerseyCell, { state: 'locked' }>, myTier: Tier | null): string {
-  if (myTier == null) return `${c.holder} 님이 쓰는 번호입니다 — 배치 전에는 빈 번호만 고를 수 있습니다`;
-  return `${c.holder} 님(${c.holderTier})의 번호 — 내 티어(${myTier})가 더 높아야 가져올 수 있습니다`;
+  if (myTier == null) return `${c.holder} 님이 쓰는 번호입니다. 배치 전에는 빈 번호만 고를 수 있습니다`;
+  return `${c.holder} 님(${c.holderTier})의 번호입니다. 내 티어(${myTier})가 더 높아야 가져올 수 있습니다`;
 }

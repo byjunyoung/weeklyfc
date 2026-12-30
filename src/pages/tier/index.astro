@@ -1,7 +1,7 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import SquadApp from '../../react/squad/SquadApp.tsx';
+import TierApp from '../../react/tier/TierApp.tsx';
 ---
-<Shell title="티어">
-  <SquadApp client:load initial="tier" />
+<Shell title="티어" heading="티어">
+  <TierApp client:load />
 </Shell>

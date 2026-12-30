@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, LAWS, lawsByTopic, TOPICS, TOPIC_COLOR } from '../../src/lib/tactics.ts';
+import { BOARDS, LAWS, lawsByTopic, TOPICS } from '../../src/lib/tactics.ts';
 import { tacticsBoardSvg } from '../../src/components/tactics-board.ts';
 
 test('법칙 34개, 그림 키·주제가 전부 있다, 제목 중복 없음', () => {
   assert.equal(LAWS.length, 34);
-  for (const l of LAWS) { assert.ok(BOARDS[l.art], l.art); assert.ok(TOPICS.includes(l.topic), l.topic); assert.ok(TOPIC_COLOR[l.topic]); }
+  for (const l of LAWS) { assert.ok(BOARDS[l.art], l.art); assert.ok(TOPICS.includes(l.topic), l.topic); }
   assert.equal(new Set(LAWS.map((l) => l.title)).size, LAWS.length);
 });
 test('주제별 묶음은 TOPICS 순서, 번호는 1부터 이어진다', () => {

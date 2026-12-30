@@ -2,15 +2,16 @@
 // 위: 요약 숫자 넷. 가운데: 날짜별 막대 둘(방문 기기 · 대결 판수) — 단위가 달라 한 차트에 겹치지 않는다.
 // 아래: 선수별 표(계정 연결·최근 활동·방문·대결)와 아직 계정을 안 붙인 선수.
 // 방문 기록은 2026-09-28 부터 쌓인다 — 로그인 안 한 방문은 기기 수로만 잡히고 누구인지 모른다.
-import { Button, Segmented, Table } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Button } from '@astryxdesign/core/Button';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Table, type TableColumn } from '@astryxdesign/core/Table';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { fetchAdminStats, type AdminStats, type StatDay, type StatPerson } from '../../lib/api';
-import { ACTIVITY_KO, activityOf, ago, kpis, lastActive, PERIODS, type Activity } from '../../lib/adminStats';
+import { ACTIVITY_KO, ago, kpis, lastActive, PERIODS } from '../../lib/adminStats';
 import { href } from '../../lib/url';
-import Loading from '../Loading';
 import ThemeRoot from '../ThemeRoot';
+import { Loading, Section, Seg } from '../ui';
 import { useAdmin } from '../useAdmin';
 
 const H = 160, PAD = { l: 30, r: 8, t: 10, b: 22 };
@@ -70,67 +71,36 @@ function Stats() {
   const load = () => { setErr(null); fetchAdminStats(days).then((x) => { setS(x); setNow(Date.now()); }).catch((e) => setErr((e as Error).message)); };
   useEffect(() => { if (admin) load(); }, [admin, period]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const head = (
-    <div className="page-head"><h1>통계</h1><div className="actions">{admin && (
-      <>
-        <Segmented className="chips" value={period} onChange={(v) => setPeriod(String(v))} options={PERIODS.map((p) => p.label)} />
-        <Button onClick={load}>새로고침</Button>
-      </>
-    )}</div></div>
-  );
-  if (!admin) return <>{head}<div className="card"><p className="muted">관리자 모드에서만 볼 수 있습니다.</p></div></>;
-  if (err) return <>{head}<div className="card"><p className="muted">{err}</p></div></>;
-  if (!s) return <Loading title="통계" />;
+  if (!admin) return <EmptyState title="관리자 모드에서만 볼 수 있습니다" description="오른쪽 위 이름을 눌러 관리자 모드를 켜 주세요." />;
+  if (err) return <EmptyState title="통계를 불러오지 못했습니다" description={err} actions={<Button label="다시 시도" size="lg" onClick={load} />} />;
+  if (!s) return <Loading />;
 
   const k = kpis(s);
-  const pl = period === '오늘' ? '오늘' : period === '전체' ? '전체' : `최근 ${period}`;
   const people = [...s.people].sort((a, b) => (Date.parse(lastActive(b) ?? '0') || 0) - (Date.parse(lastActive(a) ?? '0') || 0) || a.num - b.num);
-  const unclaimed = s.people.filter((p) => !p.claimedAt);
-  const cols: TableColumnsType<StatPerson> = [
-    { title: '선수', key: 'name', fixed: 'left', render: (_, p) => <a href={href(`/squad/${p.num}/`)}>{p.name}</a> },
-    { title: '최근 활동', key: 'act', sorter: (a, b) => (Date.parse(lastActive(a) ?? '0') || 0) - (Date.parse(lastActive(b) ?? '0') || 0),
-      render: (_, p) => { const a: Activity = activityOf(p, now); return <span className={`st-act st-act-${a}`}>{a === 'none' && !lastActive(p) ? ACTIVITY_KO.none : ago(lastActive(p), now)}</span>; } },
-    { title: '계정', key: 'claimed', sorter: (a, b) => Number(!!a.claimedAt) - Number(!!b.claimedAt),
-      render: (_, p) => (p.claimedAt ? <span>연결</span> : <span className="muted">미연결</span>) },
-    { title: '방문일', dataIndex: 'visitDays', align: 'right', sorter: (a, b) => a.visitDays - b.visitDays },
-    { title: '페이지뷰', dataIndex: 'views', align: 'right', sorter: (a, b) => a.views - b.views },
-    { title: '대결', dataIndex: 'duels', align: 'right', sorter: (a, b) => a.duels - b.duels },
+  const cols: TableColumn<StatPerson & Record<string, unknown>>[] = [
+    { key: 'name', header: '선수', renderCell: (p) => <a href={href(`/squad/${p.num}/`)}>{p.name}</a> },
+    { key: 'act', header: '최근 활동', renderCell: (p) => (lastActive(p) ? ago(lastActive(p), now) : ACTIVITY_KO.none) },
+    { key: 'claimedAt', header: '계정', renderCell: (p) => (p.claimedAt ? '연결' : <span className="muted">미연결</span>) },
+    { key: 'visitDays', header: '방문일', align: 'end' },
+    { key: 'duels', header: '대결', align: 'end' },
   ];
 
   return (
-    <>
-      {head}
-      <div className="stack">
-        <div className="st-kpis">
-          <div className="card st-kpi"><span className="label">{pl} 방문</span><b>{k.devices}</b><span className="muted">기기 · 페이지뷰 {k.views}</span></div>
-          <div className="card st-kpi"><span className="label">{pl} 접속 팀원</span><b>{k.members}</b><span className="muted">로그인한 사람만</span></div>
-          <div className="card st-kpi"><span className="label">{pl} 활동 팀원</span><b>{k.active}</b><span className="muted">/ {k.total}명 · 대결 {k.duels}판</span></div>
-          <div className="card st-kpi"><span className="label">계정 연결</span><b>{k.claimed}</b><span className="muted">/ {k.total}명 ({Math.round((k.claimed / Math.max(1, k.total)) * 100)}%)</span></div>
-        </div>
-
-        <div className="st-charts">
-          <div className="card"><h2>날짜별 방문</h2>
-            <Bars days={s.days} value={(d) => d.devices} label="기기" sub={(d) => `팀원 ${d.members} · 페이지뷰 ${d.views}`} />
-          </div>
-          <div className="card"><h2>날짜별 대결</h2>
-            <Bars days={s.days} value={(d) => d.duels} label="판" sub={() => ''} />
-          </div>
-        </div>
-        <p className="muted st-note">방문 기록은 9/28부터 쌓입니다. 로그인 안 한 방문은 기기 수로만 잡혀 누구인지 모릅니다. 폰과 PC로 들어오면 기기 둘로 셉니다.</p>
-
-        <div className="card">
-          <div className="card-head"><h2>선수별 현황</h2><span className="muted">{pl} 기준 · 최근 활동 순 · 머리를 누르면 정렬</span></div>
-          <Table<StatPerson> size="small" rowKey="num" pagination={false} columns={cols} dataSource={people} scroll={{ x: 'max-content' }} showSorterTooltip={false} />
-        </div>
-
-        {unclaimed.length > 0 && (
-          <div className="card">
-            <div className="card-head"><h2>아직 계정 안 붙인 선수</h2><span className="muted">{unclaimed.length}명 — 로그인해 이름을 고르면 대결·투표를 할 수 있습니다</span></div>
-            <p className="st-chips">{unclaimed.map((p) => <a key={p.num} className="tm-chip" href={href(`/squad/${p.num}/`)}><b>{p.name}</b></a>)}</p>
-          </div>
-        )}
-      </div>
-    </>
+    <div className="stack">
+      <Seg label="기간" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.label, label: p.label }))} />
+      <dl className="kpis panel">
+        <div><dt>방문 기기</dt><dd>{k.devices}</dd></div>
+        <div><dt>접속 팀원</dt><dd>{k.members}</dd></div>
+        <div><dt>대결</dt><dd>{k.duels}</dd></div>
+        <div><dt>계정 연결</dt><dd>{k.claimed}<span className="muted">/{k.total}</span></dd></div>
+      </dl>
+      <Section title="날짜별 방문"><Bars days={s.days} value={(d) => d.devices} label="기기" sub={(d) => `팀원 ${d.members}, 페이지뷰 ${d.views}`} /></Section>
+      <Section title="날짜별 대결"><Bars days={s.days} value={(d) => d.duels} label="판" sub={() => ''} /></Section>
+      <Section title="선수별 현황">
+        <div className="scroll-x"><Table data={people as Array<StatPerson & Record<string, unknown>>} columns={cols} idKey="num" density="compact" /></div>
+        <p className="muted">로그인하지 않은 방문은 기기 수로만 잡힙니다. 폰과 PC로 들어오면 둘로 셉니다.</p>
+      </Section>
+    </div>
   );
 }
 

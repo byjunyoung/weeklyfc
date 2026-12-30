@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { titleOf, teamBests, PAIR, SINGLE } from '../../src/lib/titles.ts';
+import { titleOf, PAIR, SINGLE } from '../../src/lib/titles.ts';
 
 const P = (num, s) => ({ num, jersey: num, name: `P${num}`, pos: '', detail: '', foot: '', vest: null, note: '', rot: null, avatar: '',
   pace: s[0], dribble: s[1], pass: s[2], shoot: s[3], defend: s[4], stamina: s[5] });
@@ -24,11 +24,6 @@ test('titleOf — 튀는 사람만, 보통은 칭호 없음(희소성)', () => {
   assert.equal(titleOf(base[0], team), null);
   assert.equal(titleOf(unplaced, team), null);
   assert.ok(team.filter((p) => titleOf(p, team)).length <= 4);
-});
-
-test('teamBests — 팀 1위 항목(공동 포함), 배치 전은 빈 배열', () => {
-  assert.deepEqual(teamBests(fast, team), ['pace']);
-  assert.deepEqual(teamBests(unplaced, team), []);
 });
 
 test('titleDetail·titleCatalog — 근거 항목과 목록(육각형 1 · 조합 8 · 한 가지 6)', async () => {

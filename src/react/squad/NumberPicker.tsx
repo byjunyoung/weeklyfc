@@ -1,6 +1,6 @@
 // src/react/squad/NumberPicker.tsx — 등번호 1~99 격자(2026-09-28 "뭐가 남았는지 알 수가 없잖아").
 // 2026-11-06: 격자 그리기(NumberGrid)를 떼어 JerseyModal(등번호 바꾸기)과 같이 쓴다. 칸이 어떤 모양인지는 부르는 쪽이 정한다.
-// NumberPicker 는 [선수 추가]용 — 쓰는 번호는 흐리게, 누르면 누가 쓰는지만 알려 주고 고르지 않는다. antd Form.Item 안에 value/onChange 로 끼운다.
+// NumberPicker 는 [선수 추가]용 — 쓰는 번호는 흐리게, 누르면 누가 쓰는지만 알려 주고 고르지 않는다.
 import { useState } from 'react';
 import type { Player } from '../../lib/types';
 
@@ -39,7 +39,7 @@ export default function NumberPicker({ value, onChange, players, own }: {
     <div className="numpick">
       <NumberGrid cells={cells}
         onTap={(n) => { const who = owner.get(n); if (who) setHint(`${n}번은 ${who} 선수가 쓰고 있습니다`); else { setHint(null); onChange?.(n); } }} />
-      <p className="numpick-hint muted" aria-live="polite">{hint ?? `빈 번호 ${free}개 · 흐린 번호는 쓰는 중${value ? ` · 고른 번호 ${value}` : ''}`}</p>
+      <p className="muted" aria-live="polite">{hint ?? `빈 번호 ${free}개, 흐린 번호는 쓰는 중입니다`}</p>
     </div>
   );
 }

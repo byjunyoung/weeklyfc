@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAvatar, serializeAvatar, randomAvatar, avatarSpecFor, isUnsetAvatar, PARTS, UNSET_AVATAR } from '../../src/lib/avatar.ts';
-import { avatarSvg, avatarFaceSvg } from '../../src/components/avatar.ts';
+import { parseAvatar, serializeAvatar, randomAvatar, avatarSpecFor, isUnsetAvatar, PARTS, UNSET_AVATAR } from '../../scripts/intro/pixel/avatar-spec.ts';
+import { avatarSvg, avatarFaceSvg } from '../../scripts/intro/pixel/avatar.ts';
 
 // 서버 검증 정규식(supabase/migrations 의 write_avatar)을 그대로 복사한다 —
 // 클라이언트가 만드는 코드가 서버에서 거부되지 않는다는 계약을 이 테스트가 지킨다.
@@ -348,12 +348,12 @@ test('randomAvatar: 유니폼 무늬·양말은 골고루 뽑힌다(0번에 안 
 
 // ── 2026-09-23 꾸미기 고도화: 머리색·수염·액세서리·반바지·축구화 ──────────────
 import { readFileSync as readFs } from 'node:fs';
-import { avatarPixels } from '../../src/components/avatar.ts';
+import { avatarPixels } from '../../scripts/intro/pixel/avatar.ts';
 
 test('앱과 서버의 아바타 코드 정규식이 같다 — 파일에서 직접 읽어 대조', () => {
   // 복사본끼리 비교하면 한쪽만 고쳐도 안 걸린다. 두 파일의 실제 정규식을 꺼내 맞춘다.
   // 2026-09-24 서버가 Supabase 로 옮겨 대조 대상이 SQL 함수가 됐다.
-  const client = /const CODE_SHAPE = \/(.+)\/;/.exec(readFs('src/lib/avatar.ts', 'utf8'))[1];
+  const client = /const CODE_SHAPE = \/(.+)\/;/.exec(readFs('scripts/intro/pixel/avatar-spec.ts', 'utf8'))[1];
   const sql = readFs('supabase/migrations/20260924000000_init.sql', 'utf8');
   const server = /p_avatar !~ '([^']+)'/.exec(sql)[1];
   assert.equal(server, client);
@@ -427,7 +427,7 @@ test('머리색이 머리와 수염을 같이 바꾸고, 반바지·축구화 �
   assert.equal(px({}).palette.B, '#1a1a1a', '기본 축구화는 예전처럼 검정');
 });
 
-import { rollAvatar } from '../../src/lib/avatar.ts';
+import { rollAvatar } from '../../scripts/intro/pixel/avatar-spec.ts';
 test('rollAvatar: 모든 부위가 범위 안이고, 코드로 적으면 서버 규칙을 통과한다', () => {
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 300; i++) {

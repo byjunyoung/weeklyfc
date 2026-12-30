@@ -1,7 +1,7 @@
 // 팀 단체 사진(2026-09-30) — 줄 나누기와, 가짜 컨텍스트로 실제로 그려 본 결과를 검사한다(teams-image.test 와 같은 방식).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawSquadImage, squadRows, SQUAD_FORMATS } from '../../src/components/squad-image.ts';
+import { drawSquadImage, squadRows, SQUAD_FORMATS } from '../../scripts/intro/pixel/squad-image.ts';
 
 globalThis.document ??= { documentElement: {}, fonts: { load: async () => {}, ready: Promise.resolve() } };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });

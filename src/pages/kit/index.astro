@@ -1,8 +1,20 @@
 ---
-// 팀 자료(2026-09-30) — 단체 사진(규격별 저장·공유)과 로고 내려받기. 메뉴엔 없고 라커룸 단체 사진 칸에서 들어온다.
+// 로고 내려받기. public/brand/ 의 파일을 그대로 내준다(정적, JS 없음).
 import Shell from '../../layouts/Shell.astro';
-import KitApp from '../../react/kit/KitApp.tsx';
+import { href } from '../../lib/url';
+const LOGOS = [{ id: 'word', label: '한 줄' }, { id: 'stack', label: '두 줄' }, { id: 'ball', label: '두 줄과 공' }];
 ---
-<Shell title="팀 자료" description="WEEKLY FC 팀 자료 — 도트 단체 사진(인스타 피드·정사각·스토리·가로)과 로고 내려받기">
-  <KitApp client:load />
+<Shell title="자료" heading="안내" description="WEEKLY FC 로고 내려받기">
+  <section class="panel">
+    <div class="panel-head"><h2>로고</h2><span class="muted">1080×1080 PNG</span></div>
+    <ul class="logos">
+      {LOGOS.map((l) => (
+        <li>
+          <img src={href(`/brand/weeklyfc-logo-${l.id}.png`)} alt={`WEEKLY FC 로고 ${l.label}`} width="1080" height="1080" loading="lazy" />
+          <b>{l.label}</b>
+          <span><a href={href(`/brand/weeklyfc-logo-${l.id}.png`)} download>검은 바탕</a> <a href={href(`/brand/weeklyfc-logo-${l.id}-transparent.png`)} download>투명 바탕</a></span>
+        </li>
+      ))}
+    </ul>
+  </section>
 </Shell>

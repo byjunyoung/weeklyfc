@@ -16,8 +16,8 @@ export default function TierShareModal({ open, onClose, players, tierKey }: {
   const link = typeof location !== 'undefined' ? `${location.origin}${href('/tier/')}` : '';
   return (
     <ImageShareModal open={open} onClose={onClose} title="티어표 공유" shareTitle="WEEKLY FC 티어" shareText={`나도 하기 → ${link}`}
-      fileName={`weeklyfc-tier-${seoulToday()}.png`} alt="티어표 이미지 미리보기"
-      draw={(c) => { drawTierImage(c, players, tierKey, 'WEEKLY FC 티어', `${keyLabel(tierKey)} · ${seoulToday().replaceAll('-', '.')}`); }}
-      extra={<p className="tier-link"><span className="label">나도 하기</span> <span className="tier-link-url">{link}</span></p>} />
+      fileName={`weeklyfc-tier-${seoulToday()}.png`} fontText={`WEEKLY FC 티어 ${keyLabel(tierKey)} SABCD ${players.map((p) => p.name).join('')}0123456789.`} alt="티어표 이미지 미리보기"
+      draw={(c) => { drawTierImage(c, players, tierKey, 'WEEKLY FC 티어', `${keyLabel(tierKey)} 기준, ${seoulToday().replaceAll('-', '.')}`); }}
+      extra={<p className="muted">공유 글에 {link} 주소가 같이 나갑니다</p>} />
   );
 }

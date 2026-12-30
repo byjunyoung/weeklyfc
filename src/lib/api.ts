@@ -1,5 +1,5 @@
 // src/lib/api.ts — 서버 호출은 여기 한 곳. 2026-09-24 에 Apps Script → Supabase RPC 로 옮겼다.
-// 공개 함수(fetchData·refresh·login·write·writeAvatar·fetchFull)의 모양은 그대로라 화면은 모른다.
+// 공개 함수(fetchData·refresh·login·write·fetchFull)의 모양은 그대로라 화면은 모른다.
 // 2026-09-24 티어 게임: 스텝퍼(writeStats)를 걷고 대결 한 판(vote)을 더했다.
 // 2026-09-24 본인인증: 관리자 PIN 을 없애고 로그인 세션(auth.ts)으로 — 로그인 중이면 모든 호출에 토큰을 싣는다.
 // 2026-11-06 등번호: 보이는 번호(jersey)를 고유 번호(num)와 나눴다 — pickJersey 로 각자 고르고 티어가 높으면 맞바꾼다.
@@ -16,7 +16,6 @@ type Raw = Record<string, unknown>;
 const num = (v: unknown): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const numOrNull = (v: unknown): number | null => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 const bool = (v: unknown): boolean => v === true || String(v).toUpperCase() === 'TRUE';
-const list = (v: unknown): string[] => String(v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const day = (v: unknown): string => String(v ?? '').slice(0, 10);
 const POS = ['GK', 'DF', 'MF', 'FW'] as const;
 /** 등번호 — 양의 정수만 받고, 없거나 깨졌으면 고유 번호와 같게(옛 캐시·옛 서버 응답도 그대로 읽힌다). */
@@ -262,18 +261,6 @@ export async function vote(field: StatKey, win: number, lose: number): Promise<V
     saveCache(d);
     window.dispatchEvent(new CustomEvent<Data>('wfc:data', { detail: d }));
   }
-  return r;
-}
-
-/** 아바타 쓰기. write()와 나눈 이유: write()는 관리자 전용 액션 묶음이고, 꾸미기는 본인도 한다 —
- * 한 함수에 얹으면 관리자 아닌 경로가 다른 액션으로 새어나갈 여지가 생긴다. writeAvatar는
- * 서버의 write_avatar 함수(아바타 칸 하나만, 본인·관리자만 — 서버가 토큰으로 확인)에만 좁게 대응한다.
- * 서버가 형식 위반·없는 번호를 오류로 돌려주면 rpc()가 그 문구 그대로 throw한다 —
- * 호출부가 toast()로 실패를 보여줘야 한다(성공을 가장하지 않는다). */
-export async function writeAvatar(num: number, avatar: string): Promise<Raw> {
-  const r = await rpc('write_avatar', { p_num: num, p_avatar: avatar });
-  if (inflight) await inflight.catch(() => {});
-  await refresh();
   return r;
 }
 

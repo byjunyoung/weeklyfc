@@ -1,18 +1,19 @@
 // src/react/JerseyModal.tsx — 등번호 바꾸기(2026-11-06 사용자: "등번호는 1-99 각자가 선택할 수있게 기능으로 만들되,
 // 이미 차지한 번호면 티어가 높으면 뺏을 수 있게"). 칸 판정은 lib/jersey.ts(서버 pick_jersey 와 같은 규칙), 최종 판정은 서버.
 // 본인: 빈 번호는 그대로, 주인 있는 번호는 내 티어가 한 칸 이상 높을 때 맞바꿈. 관리자(admin): 그 선수의 번호를 티어와 무관하게 정한다.
-import { App, Button, Modal } from 'antd';
+import { Button } from '@astryxdesign/core/Button';
 import { useMemo, useState } from 'react';
 import { pickJersey, refresh } from '../lib/api';
 import { tierByNum } from '../lib/card';
 import { jerseyCells, lockedReason } from '../lib/jersey';
 import type { Player } from '../lib/types';
 import { NumberGrid, type GridCell } from './squad/NumberPicker';
+import { Sheet, useNotify } from './ui';
 
 type Props = { open: boolean; onClose: () => void; players: Player[]; num: number; admin?: boolean };
 
 function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
-  const { message } = App.useApp();
+  const notify = useNotify();
   const me = players.find((p) => p.num === num);
   const cells = useMemo(() => jerseyCells(players, num, admin), [players, num, admin]);
   const myTier = useMemo(() => tierByNum(players).get(num) ?? null, [players, num]);
@@ -47,7 +48,7 @@ function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
     setBusy(true); setError(null);
     try {
       const r = await pickJersey(picked.n, admin ? num : undefined);
-      message.success(r.swapped ? `${r.jersey}번으로 바꿨습니다 — ${r.swapped} 님과 맞바꿨습니다` : `${r.jersey}번으로 바꿨습니다`);
+      notify.ok(r.swapped ? `${r.jersey}번으로 바꿨습니다. ${r.swapped} 님과 맞바꿨습니다` : `${r.jersey}번으로 바꿨습니다`);
       onClose();
     } catch (e) {
       // 서버 문구 그대로 — 그 사이 다른 사람이 먼저 바꿨을 수 있으니 칸도 새로 읽는다.
@@ -62,15 +63,15 @@ function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
     <div className="numpick">
       <p className="muted">{admin ? `${me.name} 님의 지금 등번호는 ${me.jersey}번입니다.` : `지금 내 등번호는 ${me.jersey}번입니다.`}</p>
       <NumberGrid cells={grid} pick={pick} onTap={onTap} />
-      <p className="numpick-legend muted">채운 칸 {admin ? '지금 번호' : '내 번호'} · 점선 가져올 수 있음 · 흐린 칸 못 가져옴 · 나머지 빈 번호</p>
-      <p className="numpick-hint muted" aria-live="polite">{hint ?? '바꿀 번호를 누르세요'}</p>
-      {error && <p className="numpick-hint warn" role="alert">{error}</p>}
+      <p className="muted">채운 칸은 {admin ? '지금 번호' : '내 번호'}, 점선은 맞바꿀 수 있는 번호, 흐린 칸은 못 가져오는 번호입니다.</p>
+      <p className="muted" aria-live="polite">{hint ?? '바꿀 번호를 누르세요'}</p>
+      {error && <p className="err" role="alert">{error}</p>}
       {picked && (picked.state === 'free' || picked.state === 'steal') && (
-        <div className="numpick-confirm">
+        <div className="sheet-pin">
           <p>{picked.state === 'steal'
-            ? `${picked.holder} 님과 번호를 맞바꿉니다 — ${picked.holder} 님은 ${me.jersey}번이 됩니다`
+            ? `${picked.holder} 님과 번호를 맞바꿉니다. ${picked.holder} 님은 ${me.jersey}번이 됩니다`
             : `${picked.n}번으로 바꿉니다`}</p>
-          <Button type="primary" loading={busy} onClick={submit}>{picked.state === 'steal' ? '맞바꾸기' : '이 번호로 바꾸기'}</Button>
+          <Button label={picked.state === 'steal' ? '맞바꾸기' : '이 번호로 바꾸기'} variant="primary" size="lg" isLoading={busy} onClick={submit} />
         </div>
       )}
     </div>
@@ -80,8 +81,8 @@ function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
 export default function JerseyModal({ open, onClose, players, num, admin }: Props) {
   const me = players.find((p) => p.num === num);
   return (
-    <Modal title={admin && me ? `${me.name} 등번호 바꾸기` : '등번호 바꾸기'} open={open} width={520} footer={null} destroyOnHidden onCancel={onClose}>
-      <Body onClose={onClose} players={players} num={num} admin={admin} />
-    </Modal>
+    <Sheet title={admin && me ? `${me.name} 등번호 바꾸기` : '등번호 바꾸기'} isOpen={open} onClose={onClose}>
+      {open && <Body onClose={onClose} players={players} num={num} admin={admin} />}
+    </Sheet>
   );
 }

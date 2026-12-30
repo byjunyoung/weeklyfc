@@ -1,11 +1,5 @@
 ---
-// 게임 > 2D 모드(2026-11-07 "그냥 모드를 2d 모드, 3d 모드로 정의하고", "여러 게임 형태를 제공하면 될듯").
-// 위에서 내려다보는 게임들. 메뉴 줄은 게임 등록부(src/lib/games/registry.ts)에서 온다 — 게임을 만들어 등록하면 여기 저절로 한 줄 더 생긴다
-// ("게임 메뉴는 아래 게임 여러개 고를 수 있게 만들고 만든 게임은 거기에 하나씩 추가하자"). 주소의 ?g= 가 그 게임을 고른다.
-// 2026-11-07 게임 구역: 포털 머리 대신 게임 띠, 카드 줄 대신 오락실 첫 화면(GameHub).
-import Shell from '../../layouts/Shell.astro';
-import GameHub from '../../components/GameHub.astro';
+// 게임은 2026-12-30 에 뺐다. 단톡방에 남은 옛 링크는 홈으로 넘긴다.
+import Redirect from '../../components/Redirect.astro';
 ---
-<Shell title="게임" game description="WEEKLY FC 게임 — 우리 멤버로 하는 축구 게임. 2D 모드와 3D 모드.">
-  <GameHub mode="2d" path="/games/" />
-</Shell>
+<Redirect to="/" title="홈" />
