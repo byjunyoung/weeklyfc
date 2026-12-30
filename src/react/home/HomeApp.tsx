@@ -1,7 +1,7 @@
-// 홈(2026-12-30 모바일 개편). 폰에서 가장 자주 하는 일을 위에서부터: 대결, 최근 경기, 내 선수, 봉사.
+// 홈(2026-12-30 모바일 개편). 폰에서 가장 자주 하는 일을 위에서부터: 최근 경기, 내 선수, 봉사. 티어 대결은 여러 기능 중 하나라 맨 아래 작은 칸에 둔다(2026-12-30 사용자).
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
-import { fetchStatHistory, fetchTodayStats, type TodayStats } from '../../lib/api';
+import { fetchStatHistory } from '../../lib/api';
 import { tierByNum } from '../../lib/card';
 import { change, series } from '../../lib/history';
 import { seoulToday } from '../../lib/html';
@@ -21,8 +21,6 @@ function Home() {
   const { data } = useData();
   const admin = useAdmin();
   const me = useMeInfo();
-  const [today, setToday] = useState<TodayStats | null>(null);
-  useEffect(() => { fetchTodayStats().then(setToday).catch(() => {}); }, []);
   const [hist, setHist] = useState<StatLogRow[] | null>(null);
   useEffect(() => {
     if (me.num == null) { setHist(null); return; }
@@ -38,12 +36,6 @@ function Home() {
 
   return (
     <div className="stack">
-      <section className="panel hero">
-        <h2>누가 더 잘할까요?</h2>
-        <p className="muted">둘 중 한 명을 고르면 티어가 바로 바뀝니다.{today ? ` 오늘 ${today.duels}판 진행됐습니다.` : ''}</p>
-        <Button label="티어 대결 시작" variant="primary" size="lg" width="100%" href={href('/tier/?play=1')} />
-      </section>
-
       {admin && (
         <div className="bar">
           <Button label="경기 등록" size="lg" href={href('/matches/new/')} />
@@ -85,6 +77,13 @@ function Home() {
         <dl className="kv">
           {duty.map((d) => <div key={d.month}><dt>{d.month}월</dt><dd>{d.p1}, {d.p2}</dd></div>)}
         </dl>
+      </Section>
+
+      <Section title="티어 대결">
+        <div className="inline-cta">
+          <p className="muted">두 선수 중 더 잘하는 쪽을 고릅니다.</p>
+          <Button label="대결하기" href={href('/tier/?play=1')} />
+        </div>
       </Section>
     </div>
   );
