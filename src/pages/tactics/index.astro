@@ -6,7 +6,7 @@ import { tacticsBoardSvg } from '../../components/tactics-board';
 import { BOARDS, lawsByTopic } from '../../lib/tactics';
 const groups = lawsByTopic();
 ---
-<Shell title="전술" heading="안내" description="경기 피드백에서 반복해서 나온 전술 법칙 34개 — 전술 보드 그림과 한 문장으로" ogImage="/og-tactics.png">
+<Shell title="전술" heading="안내" description="경기 피드백에서 반복해서 나온 전술 법칙 34개 — 전술 보드 그림과 한 문장으로" ogImage="/preview-tactics.png">
   <nav class="tl-jump" aria-label="주제">
     {groups.map((g) => <a href={`#t-${g.topic}`}>{g.topic} <span class="muted">{g.laws.length}</span></a>)}
   </nav>

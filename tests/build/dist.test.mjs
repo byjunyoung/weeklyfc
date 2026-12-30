@@ -192,8 +192,9 @@ test('링크 미리보기 — 셸 페이지마다 og:image 가 절대 주소로 
     assert.ok(existsSync(`dist/${m[1].replace('https://byjunyoung.github.io/weekly-fc/', '')}`), `${p}: ${m[1]} 파일`);
     assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:card"'), `${p}: og:title/twitter:card`);
   }
-  assert.ok(read('tactics/index.html').includes('/weekly-fc/og-tactics.png'), '전술은 자기 그림');
+  assert.ok(read('tactics/index.html').includes('/weekly-fc/preview-tactics.png'), '전술은 자기 그림');
   assert.ok(read('teams/index.html').includes('property="og:image"'), '넘김 페이지도 미리보기');
+  for (const f of ['og.png', 'og-tactics.png']) assert.ok(!existsSync(`dist/${f}`), `${f}: 카톡이 옛 도트 그림을 저장해 둔 주소라 되살리지 않는다`);
 });
 
 // cwd 를 저장소 루트로 못 박는다 — 다른 디렉터리에서 돌려도 src 를 못 찾아 조용히 통과하는 일이 없게.
@@ -233,7 +234,7 @@ test('안내 > 가이드(2026-11-06) — 시작하기와 규칙을 한 페이지
   for (const s of ['30,000원', '50,000원', '미리 공지하면 면제', '카카오뱅크']) assert.ok(fees.includes(s), s);
   const duty = main.slice(main.indexOf('<section class="panel" id="duty"'), main.indexOf('<section class="panel" id="manner"'));
   assert.ok(duty.includes('매월 2명'), '봉사 인원');
-  assert.ok(html.includes('/weekly-fc/og.png'));
+  assert.ok(html.includes('/weekly-fc/preview-portal.png'));
   assert.ok(!html.includes('자기소개 양식'), '양식은 봇이 보낸다');
 });
 
