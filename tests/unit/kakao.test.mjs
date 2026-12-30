@@ -55,20 +55,20 @@ test('자기소개 세 가지 꼴', () => {
   assert.deepEqual(parseIntro('안녕하세요'), { name: '', phone: '', pos: '', foot: '' });
 });
 
-const m = { id: 9, date: '2027-01-02', video: '', opponent: '', scoreUs: null, scoreThem: null, lineup: [
+const m = { id: 9, date: '2027-01-02', video: '', opponent: '', scoreUs: null, scoreThem: null, time: '08시', place: '가나공원', lineup: [
   { vest: 'none', members: [{ num: 1, name: '김가람' }, { num: null, name: '가람 용병1' }] },
   { vest: 'orange', members: [{ num: 6, name: '강바다' }, { num: 7, name: '오바다' }] }] };
 test('공지: 내일·당번 불참·링크', () => {
   assert.equal(teamsText(m.lineup), '[노조끼] 2명\n가람 / 가람 용병1\n\n[주황조끼] 2명\n강바다 / 오바다');
   assert.deepEqual(absentDuty(m, ['김가람', '이나무', '-']), ['이나무']);
-  const t = noticeText({ m, today: '2027-01-01', time: '08시', place: '가나공원', duty: ['김가람', '이나무'], memo: '따뜻하게 입고 오세요\n', link: 'https://x' });
+  const t = noticeText({ m, today: '2027-01-01', duty: ['김가람', '이나무'], memo: '따뜻하게 입고 오세요\n', link: 'https://x' });
   assert.ok(t.startsWith('[1/2 매치 공지]\n\n[노조끼] 2명'));
   assert.ok(t.includes('*내일(1/2) 08시 가나공원입니다.')); assert.ok(t.includes('@이나무 입니다. 이나무 불참이라'));
   assert.ok(t.includes('*따뜻하게 입고 오세요\n\nhttps://x'));
-  assert.ok(noticeText({ m, today: '2027-01-02', time: '', place: '', duty: ['박다온', '이나무'], memo: '', link: '' }).includes('모두 불참'));
+  assert.ok(noticeText({ m, today: '2027-01-02', duty: ['박다온', '이나무'], memo: '', link: '' }).includes('모두 불참'));
 });
 test('공지 글을 다시 붙여 넣으면 같은 팀이 된다', () => {
-  const r = parseRoster(noticeText({ m, today: '2027-01-01', time: '08시', place: '가나공원', duty: ['이나무', '박다온'], memo: '', link: 'https://x' }), R);
+  const r = parseRoster(noticeText({ m, today: '2027-01-01', duty: ['이나무', '박다온'], memo: '', link: 'https://x' }), R);
   assert.deepEqual(r.picked, [1, 6, 7]); assert.deepEqual(r.unknown, []); assert.equal(r.guests.length, 1); assert.equal(r.assign.p6, 1);
 });
 test('정산: 10원 아래 버림, 낸 사람은 이름에서만 빠진다', () => {

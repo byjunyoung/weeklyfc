@@ -59,7 +59,8 @@ export function normalizeMatch(r: Raw): Match | null {
     return members.length ? [{ vest, members }] : [];
   });
   return { id, date: day(r.date), lineup, video: String(r.video ?? '').trim(),
-    opponent: String(r.opponent ?? '').trim(), scoreUs: numOrNull(r.score_us), scoreThem: numOrNull(r.score_them) };
+    opponent: String(r.opponent ?? '').trim(), scoreUs: numOrNull(r.score_us), scoreThem: numOrNull(r.score_them),
+    time: String(r.time ?? '').trim(), place: String(r.place ?? '').trim() };
 }
 
 export function normalizeData(d: Raw): Data {
@@ -274,6 +275,13 @@ export async function saveMatch(date: string, lineup: MatchTeam[], video: string
   if (inflight) await inflight.catch(() => {});
   await refresh();
   return num(r.id);
+}
+/** 경기 시간과 구장(관리자). 빈 글자면 지운다. */
+export async function setMatchPlan(id: number, time: string, place: string): Promise<void> {
+  if (!isAdmin()) throw new Error('관리자만 할 수 있습니다');
+  await rpc('set_match_plan', { p_id: id, p_time: time, p_place: place });
+  if (inflight) await inflight.catch(() => {});
+  await refresh();
 }
 /** 매치의 유튜브 링크만 붙이거나 고친다(관리자). '' 이면 지운다. */
 export async function setMatchVideo(id: number, video: string): Promise<void> {

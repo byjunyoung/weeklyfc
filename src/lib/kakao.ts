@@ -137,13 +137,13 @@ export const absentDuty = (m: Pick<Match, 'lineup'>, duty: string[]): string[] =
   return duty.filter((n) => n && n !== '-' && !come.has(n));
 };
 
-export type Notice = { m: Match; today: string; time: string; place: string; duty: string[]; memo: string; link: string };
+export type Notice = { m: Match; today: string; duty: string[]; memo: string; link: string };
 /** 전날 밤 올리던 「매치 전 공지」. */
-export function noticeText({ m, today, time, place, duty, memo, link }: Notice): string {
+export function noticeText({ m, today, duty, memo, link }: Notice): string {
   const days = Math.round((Date.parse(m.date) - Date.parse(today)) / 864e5);
   const when = days === 0 ? `오늘(${md(m.date)})` : days === 1 ? `내일(${md(m.date)})` : md(m.date);
   const who = duty.filter((n) => n && n !== '-'), out = absentDuty(m, who);
-  const lines = [`*${[when, time, place].filter(Boolean).join(' ')}입니다. 시간과 구장을 확인해 주세요`];
+  const lines = [`*${[when, m.time, m.place].filter(Boolean).join(' ')}입니다${m.time || m.place ? '. 시간과 구장을 확인해 주세요' : ''}`];
   if (who.length) lines.push(`*${Number(m.date.slice(5, 7))}월 음료 당번은 ${who.map((n) => `@${n}`).join(' ')} 입니다${out.length ? `. ${out.length === who.length && who.length > 1 ? '모두' : out.join(', ')} 불참이라 대신해 주실 분을 찾습니다` : ''}`);
   for (const l of memo.split('\n').map((x) => x.trim()).filter(Boolean)) lines.push(`*${l.replace(/^\*\s*/, '')}`);
   return [m.opponent ? `[${md(m.date)} ${m.opponent}전]` : `[${md(m.date)} 매치 공지]`, m.lineup.length ? teamsText(m.lineup) : '', lines.join('\n'), link].filter(Boolean).join('\n\n');

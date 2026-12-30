@@ -63,6 +63,7 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
     <section className="panel" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
       <div className="panel-head">
         <h2>참가 선수</h2>
+        {M.planText(m) && <span className="muted">{M.planText(m)}</span>}
       </div>
       <div className="teams">
         {m.lineup.map((t, i) => {

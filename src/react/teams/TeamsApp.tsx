@@ -7,11 +7,12 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
-import { saveMatch } from '../../lib/api';
+import { saveMatch, setMatchPlan } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { comingSaturday, fromMatch, guestLabel, matchLabel, snapshot, snapshotSquad } from '../../lib/matches';
 import * as T from '../../lib/teams';
 import { applyRoster } from '../../lib/kakao';
+import { PLACES } from '../../lib/rules';
 import { href } from '../../lib/url';
 import { messageLink } from '../kakao/messages';
 import PasteRoster from '../kakao/PasteRoster';
@@ -33,6 +34,9 @@ function Teams() {
   // 매치로 저장(2026-09-25). 날짜는 그날 하루가 매치 하나이고 기본은 다가오는 토요일. 저장은 관리자만, 초안은 그대로 둔다.
   const [date, setDate] = useState(() => comingSaturday(seoulToday()));
   const [saving, setSaving] = useState(false);
+  // 시간과 구장 — 손대기 전(null)에는 고치는 경기나 그날 저장된 경기의 값, 없으면 지난번 값이 보인다
+  const [timeIn, setTime] = useState<string | null>(null);
+  const [placeIn, setPlace] = useState<string | null>(null);
   // 저장된 매치 고치기(2026-09-25): /matches/new/?edit=ID 로 들어오면 그 매치를 불러와 초안을 대체한다. 한 번만.
   // 빌드 때는 location 이 없다(정적 빌드 — 프론트매터·초기 렌더에서 쿼리를 읽지 말 것). 화면이 뜬 뒤에만 읽는다.
   const [editId, setEditId] = useState<number | null>(null);
@@ -70,6 +74,8 @@ function Teams() {
   if (!data) return <Loading />;
 
   const players = data.players;
+  const base = editing ? data.matches.find((m) => m.id === editing.id) : data.matches.find((m) => m.date === date) ?? data.matches.find((m) => m.time || m.place);
+  const time = timeIn ?? base?.time ?? '', place = placeIn ?? base?.place ?? '';
   const snap = external ? snapshotSquad(st, players) : snapshot(st, players);   // 저장 가능 여부(자체전: 안 정한 사람 없음·팀 둘 이상)
   const views = T.teamViews(st, players);
   const rest = T.unassigned(st, players);
@@ -96,6 +102,7 @@ function Teams() {
       setSaving(true);
       try {
         const id = await saveMatch(date, snap.lineup, null, external ? opponent.trim() : '');
+        await setMatchPlan(id, time.trim(), place.trim());
         notify.ok(`${matchLabel(date)} 경기를 저장했습니다`);
         if (editId == null) T.save(T.freshFrom(st), seoulToday());   // 저장한 매치의 사람들은 다음 새 매치에 남기지 않는다
         // 아직 안 치른 경기면 곧바로 단톡방 공지를 연다(전날 밤 팀을 짜고 올리던 순서 그대로)
@@ -182,6 +189,13 @@ function Teams() {
           <div className="two">
             <label className="field"><span>날짜</span><input type="date" value={date} max="2099-12-31" onChange={(e) => setDate(e.target.value)} /></label>
             {external && <TextInput label="상대팀" size="lg" placeholder="예: FC 강남" value={opponent} onChange={(v) => setOpponent(v.slice(0, 30))} />}
+          </div>
+          <div className="two">
+            <TextInput label="시간" size="lg" placeholder="예: 10시" value={time} onChange={(v) => setTime(v.slice(0, 20))} />
+            <TextInput label="구장" size="lg" placeholder="예: 모란공원" value={place} onChange={(v) => setPlace(v.slice(0, 40))} />
+          </div>
+          <div className="chips" role="group" aria-label="자주 가는 구장">
+            {PLACES.map((x) => <button key={x} type="button" className="chip" aria-pressed={place === x} onClick={() => setPlace(place === x ? '' : x)}>{x}</button>)}
           </div>
           <Button label="경기로 저장" variant="primary" size="lg" width="100%" isLoading={saving} onClick={onSaveMatch} />
           {external && <p className="muted">스코어는 경기 뒤 지난 경기에서 넣습니다.</p>}

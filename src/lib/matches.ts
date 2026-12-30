@@ -65,6 +65,8 @@ export function comingSaturday(today: string): string {
   d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7));
   return d.toISOString().slice(0, 10);
 }
+/** 「08시 모란공원」. 둘 다 없으면 빈 글자. */
+export const planText = (m: Pick<Match, 'time' | 'place'>): string => [m.time, m.place].filter(Boolean).join(' ');
 /** 용병 이름. 「가람 용병1」처럼 이름에 이미 있으면 덧붙이지 않는다. */
 export const guestLabel = (name: string): string => (name.includes('용병') ? name : `${name}(용병)`);
 
