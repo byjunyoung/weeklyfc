@@ -108,6 +108,7 @@ function Actions() {
   const adminMenu = [
     { label: '통계', onClick: () => { location.href = href('/stats/'); } },
     { label: '내 계정', onClick: openFlow },
+    { label: '로그아웃', onClick: onLogout },
   ];
   const title = step === 'email' || step === 'code' ? '로그인' : step === 'claim' ? '이름 선택' : step === 'change' ? '선수 변경' : '내 계정';
   const picked = pick == null ? null : players.find((p) => p.num === pick) ?? null;
@@ -127,7 +128,7 @@ function Actions() {
 
   return (
     <>
-      {/* 관리자는 이름을 누르면 작은 메뉴(통계·내 계정). 팀원은 바로 내 계정 창. */}
+      {/* 관리자는 이름을 누르면 작은 메뉴(통계·내 계정·로그아웃). 팀원은 바로 내 계정 창. */}
       {me.admin
         ? <DropdownMenu button={{ label, id: 'me-btn' }} items={adminMenu} alignment="end" />
         : <Button label={label} id="me-btn" onClick={openFlow} />}
