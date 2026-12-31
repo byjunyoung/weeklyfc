@@ -170,6 +170,13 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 @media (max-width: 899px) {
   .sc:not(.is-big) { display: contents; }
   .sc:not(.is-big) .sc-video { position: sticky; top: var(--topbar-h); z-index: 5; width: min(100vw, (100dvh - var(--topbar-h)) * 16 / 9); min-width: 0; margin-inline: calc(50% - min(50vw, (100dvh - var(--topbar-h)) * 8 / 9)); border-radius: 0; }
+  /* 영상 바로 밑에 배속 한 줄, 넘기는 버튼, 글 순서. 긴 글도 버튼을 찾아 내려가지 않는다. */
+  .sc:not(.is-big) .sc-bar { gap: 6px; }
+  .sc:not(.is-big) .sc-speed { flex: 1 1 236px; gap: 6px; }
+  .sc:not(.is-big) .sc-bar .chip { padding-inline: 2px; font-size: 14px; }
+  .sc:not(.is-big) .sc-bar .chips .chip { padding-inline: 10px; }
+  .sc:not(.is-big) .sc-now > .sc-ctl { order: -1; }
+  .sc:not(.is-big) .sc-now > .sc-text { font-size: 17px; line-height: 1.6; }
   .sc:not(.is-big) :is(.sc-now, .sc-bar) { scroll-margin-block-start: calc(var(--topbar-h) + 56.25vw + 8px); }
 }
 /* 크게 보기: 기본은 영상 아래 한 줄, 화면이 길쭉하면 영상은 높이를 꽉 채우고 남는 옆자리에 설명을 둔다. */

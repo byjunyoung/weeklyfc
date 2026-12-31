@@ -169,13 +169,12 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             <Speed player={player} />
             <div className="chips">
               <button type="button" className="chip" onClick={openBig}>전체 화면</button>
-              <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>
             </div>
           </div>
         )}
         <section className="panel sc-now" aria-label="선택한 피드백" ref={vid ? undefined : now}>
           <div className={`sc-head${text === cur.body ? ' is-cut' : ''}`}>
-            <h2>{title}</h2>
+            {text !== cur.body && <h2>{title}</h2>}
             <p className="muted">{cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`}{cur.by && `, ${cur.by}`}</p>
             {cur.only && <p className="muted">{cur.who.length ? `${cur.who.map((w) => w.name).join(', ')}에게만 보입니다` : '관리자에게만 보입니다'}</p>}
           </div>
@@ -198,7 +197,10 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
       </div>
 
       <section className="stack-sm" aria-label="피드백 목록">
-        <h2>피드백 {list.length}개</h2>
+        <div className="panel-head">
+          <h2>피드백 {list.length}개</h2>
+          {vid && list.length > 1 && <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>}
+        </div>
         {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
         {list.length === 0 && <p className="muted">이 평가의 피드백이 없습니다.</p>}
         {list.length > 0 && <ol className="rows panel">
