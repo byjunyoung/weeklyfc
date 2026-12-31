@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipOf, formatTime, parseMemo, parseTime, passedEnd, splitBody, videoId } from '../../src/lib/scenes.ts';
+import { clipOf, formatTime, parseMemo, parseTime, passedEnd, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -65,4 +65,13 @@ test('댓글 — 답글을 묶고, 지운 자리는 세지 않는다', async () 
   const list = [r(1, null, true), r(2, null), r(3, 1), r(4, 2), r(5, 1)];
   assert.deepEqual(threads(list).map((t) => [t.top.id, t.under.map((x) => x.id)]), [[1, [3, 5]], [2, [4]]]);
   assert.equal(replyCount(list), 4);
+});
+
+test('timeParts — 글 속 시간만 떼고, 이어 붙이면 원문 그대로다', () => {
+  const at = (s) => { const p = timeParts(s); assert.equal(p.map((x) => x.text).join(''), s); return p.filter((x) => x.at != null).map((x) => x.at); };
+  assert.deepEqual(at('57분06초를 보면 좋다\n그리고 1:03:12 참고'), [3426, 3792]);
+  assert.deepEqual(at('1시간05분27초~06분00초'), [3927, 3960]);
+  assert.deepEqual(at('03:12-03:40 여기'), [192, 220]);
+  assert.deepEqual(at('5분만 뛰고 3:2 로 이김, 12:75'), []);
+  assert.deepEqual(at(''), []);
 });

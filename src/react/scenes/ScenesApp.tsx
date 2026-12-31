@@ -21,6 +21,7 @@ import { RESULT_BADGE } from '../matches/MatchItem';
 import AddSheet from './AddSheet';
 import Replies, { type ReplyDraft } from './Replies';
 import SceneSheet from './SceneSheet';
+import TimeText from './TimeText';
 import { useClip } from './useClip';
 
 function useBig() {
@@ -153,6 +154,10 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
   useEffect(() => { player.arm(clip?.from ?? 0, clip?.to ?? Infinity); }, [clip?.from, clip?.to, player.arm]);
 
+  // 글이나 댓글 속 시간 — 그때부터 멈추지 않고 이어 본다.
+  const jump = vid ? (sec: number) => { player.play(sec, Infinity); if (!big && !matchMedia('(max-width: 899px)').matches) top.current?.scrollIntoView({ block: 'start' }); } : undefined;
+  const span = cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`;
+
   const label = async (patch: { mark: Mark }) => {
     setSaving(true);
     try { await updateScene({ ...cur, ...patch }); await reload(); } catch (e) { notify.error((e as Error).message); } finally { setSaving(false); }
@@ -178,11 +183,11 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
         )}
         <section className="panel sc-now" aria-label="선택한 피드백" ref={vid ? undefined : now}>
           <div className={`sc-head${text === cur.body ? ' is-cut' : ''}`}>
-            {text !== cur.body && <h2>{title}</h2>}
-            <p className="muted">{cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`}{cur.by && `, ${cur.by}`}</p>
+            {text !== cur.body && <h2><TimeText text={title} onTime={jump} /></h2>}
+            <p className="muted">{vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}{cur.by && `, ${cur.by}`}</p>
             {cur.only && <p className="muted">{cur.who.length ? `${cur.who.map((w) => w.name).join(', ')}에게만 보입니다` : '관리자에게만 보입니다'}</p>}
           </div>
-          {text && <p key={cur.id} className="sc-text">{text}</p>}
+          {text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>}
           <div className="sc-ctl">
             <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
             <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
@@ -199,7 +204,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <Button label="수정" onClick={() => setEdit(cur)} />
             </div>
           )}
-          {!big && <Replies key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(d) => setDrafts((all) => ({ ...all, [cur.id]: d }))} reload={reload} />}
+          {!big && <Replies key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(d) => setDrafts((all) => ({ ...all, [cur.id]: d }))} reload={reload} onTime={jump} />}
         </section>
       </div>
 

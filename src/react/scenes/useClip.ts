@@ -30,6 +30,7 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
   const end = useRef(onEnd);
   end.current = onEnd;
   const start = useRef(first);
+  const asked = useRef(false);   // 재생기가 뜨기 전에 눌렀다 — 뜨는 대로 그 시간부터 튼다
   const [rate, setRate] = useState(1);   // 다음 피드백으로 넘어가도 그대로, 화면을 새로 열면 1배부터
   const [state, setState] = useState<ClipState>('loading');
 
@@ -44,7 +45,7 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
       if (!live) return;
       const p = new yt.Player(slot, { videoId: video, width: '100%', height: '100%',
         playerVars: { playsinline: 1, rel: 0, start: start.current },
-        events: { onReady: () => { if (live) { player.current = p; setState('ready'); } }, onError: () => { if (live) setState('failed'); },
+        events: { onReady: () => { if (!live) return; player.current = p; setState('ready'); if (asked.current) { asked.current = false; p.seekTo(from.current, true); p.playVideo(); } }, onError: () => { if (live) setState('failed'); },
           onPlaybackRateChange: (e: { data: number }) => { if (live) setRate(e.data); } } });   // 유튜브 메뉴에서 바꿔도 버튼이 따라간다
     }).catch(() => { if (live) setState('failed'); });
     const tick = setInterval(() => {
@@ -58,8 +59,8 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
   }, [video]);
 
   const arm = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; }, []);
-  const play = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; player.current?.seekTo(begin, true); player.current?.playVideo(); }, []);
-  const pause = useCallback(() => { player.current?.pauseVideo(); }, []);
+  const play = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; if (!player.current) { asked.current = true; return; } player.current.seekTo(begin, true); player.current.playVideo(); }, []);
+  const pause = useCallback(() => { asked.current = false; player.current?.pauseVideo(); }, []);
   const speed = useCallback((r: number) => { setRate(r); player.current?.setPlaybackRate(r); }, []);
   return { box, state, rate, arm, play, pause, speed };
 }

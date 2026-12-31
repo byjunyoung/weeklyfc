@@ -7,10 +7,11 @@ import { seoulToday } from '../../lib/html';
 import { matchLabel } from '../../lib/matches';
 import { REPLY_MAX, replyCount, threads, type Reply, type Scene } from '../../lib/scenes';
 import { useConfirm, useNotify } from '../ui';
+import TimeText from './TimeText';
 
 export type ReplyDraft = { body: string; to: number | null };
 
-export default function Replies({ scene, canReply, draft, onDraft, reload }: { scene: Scene; canReply: boolean; draft: ReplyDraft; onDraft: (d: ReplyDraft) => void; reload: () => Promise<void> }) {
+export default function Replies({ scene, canReply, draft, onDraft, reload, onTime }: { scene: Scene; canReply: boolean; draft: ReplyDraft; onDraft: (d: ReplyDraft) => void; reload: () => Promise<void>; onTime?: (at: number) => void }) {
   const notify = useNotify();
   const [confirm, confirmEl] = useConfirm();
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export default function Replies({ scene, canReply, draft, onDraft, reload }: { s
   const item = (r: Reply, top: boolean) => r.gone ? <p className="muted">삭제된 댓글입니다</p> : (
     <>
       <p className="rp-by"><b>{r.by || '탈퇴한 선수'}</b> <span className="muted">{matchLabel(r.date, year)}</span></p>
-      <p className="sc-text">{r.body}</p>
+      <p className="sc-text"><TimeText text={r.body} onTime={onTime} /></p>
       {((top && canReply) || r.mine) && <div className="rp-act">
         {top && canReply && <Button label="답글" variant="ghost" onClick={() => onReply(r)} />}
         {r.mine && <Button label="삭제" variant="ghost" onClick={() => confirm({ title: top ? '댓글을 삭제할까요?' : '답글을 삭제할까요?', description: '되돌릴 수 없습니다.', action: '삭제', danger: true, run: () => del(r) })} />}

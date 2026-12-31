@@ -42,6 +42,25 @@ export function formatTime(s: number): string {
   return h ? `${h}:${two(m)}:${two(x)}` : `${two(m)}:${two(x)}`;
 }
 
+/** 글을 시간과 나머지로 나눈다. '3분' 처럼 길이로도 읽히는 것은 두고, 초까지 적은 것만 시간으로 본다. 이어 붙이면 원문 그대로다. */
+export function timeParts(text: string): { text: string; at: number | null }[] {
+  const re = /(?<![\d:])(?:(?:\d{1,2}:)?\d{1,3}:\d{2}(?![\d:])|(?:\d{1,2}\s*시간\s*)?\d{1,3}\s*분\s*\d{1,2}\s*초)/g;
+  const out: { text: string; at: number | null }[] = [];
+  let i = 0, prev: number | null = null;
+  for (const m of text.matchAll(re)) {
+    let at = parseTime(m[0]);
+    if (at == null) continue;
+    const gap = text.slice(i, m.index);
+    // '1시간05분27초~06분00초' 처럼 끝에서 시간을 뺀 경우
+    if (prev != null && at < prev && /^\s*[-~–—]\s*$/.test(gap)) at += Math.floor(prev / 3600) * 3600;
+    if (gap) out.push({ text: gap, at: null });
+    out.push({ text: m[0], at });
+    prev = at; i = m.index + m[0].length;
+  }
+  if (i < text.length) out.push({ text: text.slice(i), at: null });
+  return out;
+}
+
 function head(line: string): Draft | null {
   const l = line.match(LINK);
   if (l) {
