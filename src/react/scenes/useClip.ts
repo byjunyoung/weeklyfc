@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { passedEnd } from '../../lib/scenes';
 
-type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; setPlaybackRate(r: number): void; destroy(): void };
+type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; setPlaybackRate(r: number): void; getPlayerState(): number; mute(): void; destroy(): void };
 type YTApi = { Player: new (el: HTMLElement, o: unknown) => YTPlayer };
 type W = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
 export type ClipState = 'loading' | 'ready' | 'failed';
@@ -22,7 +22,8 @@ function loadApi(): Promise<YTApi> {
   return api;
 }
 
-export function useClip(video: string | null, first: number, onEnd: () => void) {
+/** auto: 피드백을 눌러 들어온 화면 — 뜨는 대로 튼다. */
+export function useClip(video: string | null, first: number, onEnd: () => void, auto = false) {
   const box = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const to = useRef<number>(Infinity);
@@ -30,7 +31,7 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
   const end = useRef(onEnd);
   end.current = onEnd;
   const start = useRef(first);
-  const asked = useRef(false);   // 재생기가 뜨기 전에 눌렀다 — 뜨는 대로 그 시간부터 튼다
+  const asked = useRef(auto);   // 재생기가 뜨기 전에 눌렀다 — 뜨는 대로 그 시간부터 튼다
   const [rate, setRate] = useState(1);   // 다음 피드백으로 넘어가도 그대로, 화면을 새로 열면 1배부터
   const [state, setState] = useState<ClipState>('loading');
 
@@ -43,9 +44,19 @@ export function useClip(video: string | null, first: number, onEnd: () => void) 
     const late = setTimeout(() => { if (live) setState((s) => (s === 'loading' ? 'failed' : s)); }, WAIT);
     loadApi().then((yt) => {
       if (!live) return;
+      // 누른 순간이 지난 뒤의 재생은 소리가 있으면 막는 브라우저가 있다(아이폰). 소리를 끄고 튼다 — 켜기는 영상 안 버튼.
+      const quiet = () => { p.mute(); p.playVideo(); };
       const p = new yt.Player(slot, { videoId: video, width: '100%', height: '100%',
         playerVars: { playsinline: 1, rel: 0, start: start.current },
-        events: { onReady: () => { if (!live) return; player.current = p; setState('ready'); if (asked.current) { asked.current = false; p.seekTo(from.current, true); p.playVideo(); } }, onError: () => { if (live) setState('failed'); },
+        events: { onReady: () => {
+            if (!live) return;
+            player.current = p; setState('ready');
+            if (!asked.current) return;
+            asked.current = false; p.seekTo(from.current, true); p.playVideo();
+            // 막혔다는 알림이 안 오는 브라우저도 있어, 한참 시작 전(-1·5)이면 한 번 더 본다.
+            setTimeout(() => { if (live && [-1, 5].includes(p.getPlayerState())) quiet(); }, 2500);
+          },
+          onAutoplayBlocked: () => { if (live) quiet(); }, onError: () => { if (live) setState('failed'); },
           onPlaybackRateChange: (e: { data: number }) => { if (live) setRate(e.data); } } });   // 유튜브 메뉴에서 바꿔도 버튼이 따라간다
     }).catch(() => { if (live) setState('failed'); });
     const tick = setInterval(() => {

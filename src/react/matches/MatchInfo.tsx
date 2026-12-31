@@ -1,5 +1,6 @@
 // 경기 화면의 참가 선수와 관리(2026-12-30). 목록은 영상만 보이게 하고 여기로 옮겼다.
 import { Button } from '@astryxdesign/core/Button';
+import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { useEffect, useState } from 'react';
@@ -13,11 +14,12 @@ import TeamsShareModal from '../teams/TeamsShareModal';
 import { Sheet, useConfirm, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
 
-/** 경기 화면 아래쪽의 팀 명단과 관리 버튼. 스코어는 경기 뒤 관리자가 여기서 넣는다. */
+/** 경기 화면 아래쪽의 팀 명단과 관리 버튼. 유튜브 영상 설명처럼 접어 두고 누르면 펼친다(2026-12-31). 스코어는 경기 뒤 관리자가 여기서 넣는다. */
 export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
   const admin = useAdmin();
   const today = seoulToday();
   const [share, setShare] = useState(false);
+  const [open, setOpen] = useState(m.date >= today);   // 아직 안 치른 경기는 팀부터 보러 온다
   // 단톡방에 올릴 글(kakao/messages.tsx). ?talk=이름 으로 오면 그 창부터 연다
   const [talk, setTalk] = useState<string | null>(null);
   const says = MESSAGES.filter((x) => x.show({ m, admin, today }));
@@ -59,31 +61,44 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
   }
 
   if (!admin && m.lineup.length === 0) return null;
+  const edits = admin ? [
+    ...(ext ? [{ label: res ? '스코어 수정' : '스코어 입력', onClick: () => setScoring(true) }] : []),
+    ...(m.date < today ? [{ label: m.video ? '영상 주소 수정' : '영상 주소 입력', onClick: () => { setUrl(m.video); setLinking(true); } }] : []),
+    { label: ext ? '명단 수정' : '팀 수정', onClick: () => { location.href = href(`/matches/new/?edit=${m.id}`); } },
+    { label: '삭제', onClick: () => confirm({ title: '이 경기를 지울까요?', description: `${M.matchLabel(m.date, year)} 팀 구성이 사라지고 되돌릴 수 없습니다.`, action: '삭제', danger: true, run: onDelete }) },
+  ] : [];
+  const canShare = !ext && m.lineup.length > 0;
+  const nameOf = (x: Match['lineup'][number]['members'][number]) => (x.num == null ? M.guestLabel(x.name) : x.name);
   return (
-    <section className="panel" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
-      <div className="panel-head">
-        <h2>참가 선수</h2>
-        {M.planText(m) && <span className="muted">{M.planText(m)}</span>}
-      </div>
-      <div className="teams">
-        {m.lineup.map((t, i) => {
-          const vest = M.vestOf(t.vest);
-          return (
-            <div key={`${t.vest}-${i}`} className="team">
-              <p className="team-head">{!ext && <span className="vest" style={{ background: vest.color }} aria-hidden="true" />}<b>{ext ? '우리 팀' : vest.label}</b> <span className="muted">{t.members.length}명</span></p>
-              <p className="team-names">{t.members.map((x) => (x.num == null ? M.guestLabel(x.name) : x.name)).join(', ')}</p>
+    <section className="mi" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
+      {(says.length > 0 || canShare || edits.length > 0) && (
+        <div className="mi-acts">
+          {says.map((x) => <button key={x.key} type="button" className={`pill${x.primary ? ' is-primary' : ''}`} onClick={() => setTalk(x.key)}>{x.label}</button>)}
+          {canShare && <button type="button" className="pill" onClick={() => setShare(true)}>이미지 공유</button>}
+          {edits.length > 0 && <MoreMenu label="경기 관리" items={edits} />}
+        </div>
+      )}
+      {m.lineup.length > 0 && (
+        <div className="mi-box">
+          <button type="button" className="mi-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span className="mi-line"><b>참가 선수 {M.peopleOf(m)}명</b>{M.planText(m) && <span className="muted">{M.planText(m)}</span>}<b className="mi-more">{open ? '간략히' : '더보기'}</b></span>
+            {!open && <span className="mi-names muted">{m.lineup.flatMap((t) => t.members.map(nameOf)).join(', ')}</span>}
+          </button>
+          {open && (
+            <div className="teams">
+              {m.lineup.map((t, i) => {
+                const vest = M.vestOf(t.vest);
+                return (
+                  <div key={`${t.vest}-${i}`} className="mi-team">
+                    {!ext && <p className="team-head"><span className="vest" style={{ background: vest.color }} aria-hidden="true" /><b>{vest.label}</b> <span className="muted">{t.members.length}명</span></p>}
+                    <p className="team-names">{t.members.map(nameOf).join(', ')}</p>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
-      <div className="bar">
-        {says.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'secondary'} onClick={() => setTalk(x.key)} />)}
-        {!ext && m.lineup.length > 0 && <Button label="이미지 공유" onClick={() => setShare(true)} />}
-        {admin && ext && <Button label={res ? '스코어 수정' : '스코어 입력'} onClick={() => setScoring(true)} />}
-        {admin && m.date < today && <Button label={m.video ? '영상 주소 수정' : '영상 주소 입력'} onClick={() => { setUrl(m.video); setLinking(true); }} />}
-        {admin && <Button label={ext ? '명단 수정' : '팀 수정'} href={href(`/matches/new/?edit=${m.id}`)} />}
-        {admin && <Button label="삭제" variant="ghost" onClick={() => confirm({ title: '이 경기를 지울까요?', description: `${M.matchLabel(m.date, year)} 팀 구성이 사라지고 되돌릴 수 없습니다.`, action: '삭제', danger: true, run: onDelete })} />}
-      </div>
+          )}
+        </div>
+      )}
       {confirmEl}
       {says.map(({ key, Sheet: S }) => <S key={key} open={talk === key} onClose={() => setTalk(null)} m={m} data={data} />)}
       <TeamsShareModal open={share} onClose={() => setShare(false)} lineup={m.lineup} players={data.players} date={m.date} />

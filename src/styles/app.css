@@ -159,6 +159,20 @@ input, select, textarea { font-size: 16px; }
 button.team-head { min-height: 44px; padding: 0; border: 0; background: none; text-align: start; }
 button.team-head[aria-disabled="true"] { cursor: default; }
 .team.is-target { padding: 4px 12px 12px; border-radius: var(--radius-element); background: var(--color-background-muted); }
+/* 경기 정보: 둥근 버튼 한 줄과 접히는 설명 상자(유튜브 영상 아래 구조). */
+.mi { --mi-fill: color-mix(in srgb, var(--color-text-primary) 9%, transparent); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mi-acts { display: flex; align-items: center; gap: 8px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+.mi-acts::-webkit-scrollbar { display: none; }
+.mi-acts > * { flex: none; }
+.pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mi-fill); color: inherit; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pill.is-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.mi-box { display: flex; flex-direction: column; border-radius: var(--radius-container); background: var(--mi-fill); }
+.mi-head { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 44px; padding: 12px 16px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.mi-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; width: 100%; }
+.mi-more { margin-inline-start: auto; }
+.mi-names { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-box > .teams { padding: 0 16px 16px; }
+.mi-team { display: flex; flex-direction: column; gap: 4px; }
 .vest { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--color-border-emphasized); box-sizing: border-box; flex: none; }
 
 /* ── 장면 보기 ── */

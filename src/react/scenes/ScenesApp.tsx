@@ -157,7 +157,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const player = useClip(vid, clip?.from ?? 0, () => {
     const next = chain && !thread && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
-  });
+  }, cur.start != null && new URLSearchParams(location.search).get('s') === String(cur.id));
   // 폰에서는 스레드가 화면을 덮으니 뒤 화면을 멈추고, PC는 영상과 스레드가 같이 보이게 올린다. 닫으면 보던 자리로 돌린다.
   const shown = thread && !big;
   useEffect(() => {
