@@ -3,7 +3,19 @@
 export const MARKS = ['잘한 점', '아쉬운 점'] as const;
 export type Tag = '공격' | '수비' | '패스' | '';   // 화면에서는 안 쓴다(2026-12-30). 저장된 값은 그대로 싣는다
 export type Mark = (typeof MARKS)[number] | '';
-export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[] };
+export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[];
+  /** 내가 읽은 횟수. 받은 피드백이 아니면 null. */
+  myReads: number | null;
+  /** 받은 사람별 읽은 횟수. 내가 쓴 피드백에만 온다. */
+  reads: { num: number; name: string; n: number }[] };
+/** 0 → 안 읽음, 1~3 → 그 수, 그 위는 3+. */
+export const readLabel = (n: number): string => (n <= 0 ? '안 읽음' : `읽음 ${n > 3 ? '3+' : n}`);
+/** 목록에 쓰는 짧은 읽음 표시. 받은 사람이 여럿이면 읽은 사람 수만. */
+export function readNote(s: Pick<Scene, 'myReads' | 'reads'>): string {
+  if (s.myReads != null) return readLabel(s.myReads);
+  if (s.reads.length === 1) return readLabel(s.reads[0].n);
+  return s.reads.length ? `읽음 ${s.reads.filter((r) => r.n > 0).length}/${s.reads.length}명` : '';
+}
 /** 피드백에 달린 댓글. parent 가 있으면 그 댓글의 답글이다. gone = 지웠지만 답글이 남아 자리만 있는 것. */
 export type Reply = { id: number; parent: number | null; by: string; body: string; date: string; mine: boolean; gone: boolean };
 export type Draft = { start: number | null; end: number | null; body: string };

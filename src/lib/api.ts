@@ -394,7 +394,8 @@ export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
   const list = Array.isArray(r.scenes) ? (r.scenes as Raw[]) : [];
   return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, canReply: r.canReply === true, total: num(r.total),
     scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, only: s.only === true,
-      likes: num(s.likes), liked: s.liked === true, canLike: s.canLike === true,
+      likes: num(s.likes), liked: s.liked === true, canLike: s.canLike === true, myReads: numOrNull(s.myReads),
+      reads: (Array.isArray(s.reads) ? (s.reads as Raw[]) : []).map((x) => ({ num: num(x.num), name: String(x.name ?? ''), n: num(x.n) })),
       replies: (Array.isArray(s.replies) ? (s.replies as Raw[]) : []).map((x) => ({ id: num(x.id), parent: numOrNull(x.parent), by: String(x.by ?? ''), body: String(x.body ?? ''), date: String(x.date ?? ''), mine: x.mine === true, gone: x.gone === true })),
       who: (Array.isArray(s.who) ? (s.who as Raw[]) : []).map((w) => ({ num: num(w.num), name: String(w.name ?? '') })) })) };
 }
@@ -404,6 +405,8 @@ export async function updateScene(s: Pick<Scene, 'id' | 'start' | 'end' | 'body'
 }
 /** 받은 피드백에 좋아요를 누르거나 취소한다. */
 export async function likeScene(id: number, on: boolean): Promise<void> { await rpc('like_scene', { p_id: id, p_on: on }); }
+/** 받은 피드백을 한 번 읽었다고 남긴다. 지금까지 읽은 횟수를 돌려준다. */
+export async function readScene(id: number): Promise<number> { return num((await rpc('read_scene', { p_id: id })).n); }
 export type RankRow = { rank: number; num: number; name: string; score: number };
 /** 받은 좋아요 수로 매긴 피드백 랭킹 5위까지. 이름을 고른 팀원에게만 온다. */
 export async function fetchFeedbackRank(): Promise<RankRow[]> {

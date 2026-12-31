@@ -8,7 +8,7 @@ import { fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../.
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
-import { MARKS, clipOf, formatTime, replyCount, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
+import { MARKS, clipOf, formatTime, readLabel, readNote, replyCount, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import MemberOnly from '../MemberOnly';
@@ -23,6 +23,7 @@ import Replies, { type ReplyDraft } from './Replies';
 import SceneSheet from './SceneSheet';
 import TimeText from './TimeText';
 import { useClip } from './useClip';
+import { useReads } from './useReads';
 
 function useBig() {
   // 전체 화면 — 화면을 다 덮고, 폰을 세로로 들고 있으면 눕혀서 채운다. 재생기는 옮기지 않아 끊기지 않는다.
@@ -130,6 +131,8 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     return (res.scenes.find((s) => s.id === want) ?? res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id;
   });
   const cur: Scene = res.scenes.find((s) => s.id === id) ?? res.scenes[0];
+  const seen = useReads(cur);
+  const mineRead = seen(cur).myReads;
   const at = list.findIndex((s) => s.id === cur.id);
   const [chain, setChain] = useState(false);
   const [edit, setEdit] = useState<Scene | null>(null);
@@ -186,6 +189,8 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             {text !== cur.body && <h2><TimeText text={title} onTime={jump} /></h2>}
             <p className="muted">{vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}{cur.by && `, ${cur.by}`}</p>
             {cur.only && <p className="muted">{cur.who.length ? `${cur.who.map((w) => w.name).join(', ')}에게만 보입니다` : '관리자에게만 보입니다'}</p>}
+            {mineRead != null && <p className="muted">{readLabel(mineRead)}{cur.who.length > 0 && ', 쓴 사람에게도 보입니다'}</p>}
+            {cur.reads.length > 0 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
           </div>
           {text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>}
           <div className="sc-ctl">
@@ -221,7 +226,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); (matchMedia('(max-width: 899px)').matches ? now : top).current?.scrollIntoView({ block: 'start' }); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {(s.only || s.mark || replyCount(s.replies) > 0) && <span className="row-end muted">{[replyCount(s.replies) > 0 && `댓글 ${replyCount(s.replies)}`, s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' ')}</span>}
+                {(s.only || s.mark || replyCount(s.replies) > 0 || readNote(seen(s))) && <span className="row-end muted">{[readNote(seen(s)), replyCount(s.replies) > 0 && `댓글 ${replyCount(s.replies)}`, s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' · ')}</span>}
               </button>
             </li>
           ))}

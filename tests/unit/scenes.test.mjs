@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipOf, formatTime, parseMemo, parseTime, passedEnd, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
+import { clipOf, formatTime, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -74,4 +74,13 @@ test('timeParts — 글 속 시간만 떼고, 이어 붙이면 원문 그대로�
   assert.deepEqual(at('03:12-03:40 여기'), [192, 220]);
   assert.deepEqual(at('5분만 뛰고 3:2 로 이김, 12:75'), []);
   assert.deepEqual(at(''), []);
+});
+
+test('readLabel·readNote — 안 읽음, 1~3, 3+ 그리고 여럿이면 사람 수', () => {
+  assert.deepEqual([0, 1, 3, 4].map(readLabel), ['안 읽음', '읽음 1', '읽음 3', '읽음 3+']);
+  const r = (...n) => n.map((x, i) => ({ num: i, name: 'x', n: x }));
+  assert.equal(readNote({ myReads: 0, reads: [] }), '안 읽음');
+  assert.equal(readNote({ myReads: null, reads: r(2) }), '읽음 2');
+  assert.equal(readNote({ myReads: null, reads: r(2, 0, 4) }), '읽음 2/3명');
+  assert.equal(readNote({ myReads: null, reads: [] }), '');
 });
