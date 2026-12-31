@@ -8,7 +8,7 @@ import { fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../.
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
-import { MARKS, clipOf, formatTime, readLabel, readNote, replyCount, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
+import { MARKS, clipOf, formatTime, readLabel, readNote, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import MemberOnly from '../MemberOnly';
@@ -19,8 +19,8 @@ import { useMeInfo } from '../useMe';
 import MatchInfo from '../matches/MatchInfo';
 import { RESULT_BADGE } from '../matches/MatchItem';
 import AddSheet from './AddSheet';
-import Replies, { type ReplyDraft } from './Replies';
 import SceneSheet from './SceneSheet';
+import Thread, { ThreadLine } from './Thread';
 import TimeText from './TimeText';
 import { useClip } from './useClip';
 import { useReads } from './useReads';
@@ -136,13 +136,15 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const at = list.findIndex((s) => s.id === cur.id);
   const [chain, setChain] = useState(false);
   const [edit, setEdit] = useState<Scene | null>(null);
-  const [drafts, setDrafts] = useState<Record<number, ReplyDraft>>({});
-  const draft = drafts[cur.id] ?? { body: '', to: null };
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const draft = drafts[cur.id] ?? '';
+  const [thread, setThread] = useState(false);
   const [saving, setSaving] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const now = useRef<HTMLDivElement & HTMLElement>(null);
   const { big, openBig, closeBig } = useBig();
   const clip = clipOf(cur);
+  const toTop = () => { if (top.current) window.scrollTo(0, scrollY + top.current.getBoundingClientRect().top - 72); };   // 상단 바 56 + 여백 16
 
   const go = (s: Scene | undefined) => {
     if (!s) return;
@@ -151,14 +153,25 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     if (c) player.play(c.from, c.to); else player.pause();
   };
   const player = useClip(vid, clip?.from ?? 0, () => {
-    const next = chain && !draft.body ? list.slice(at + 1).find((s) => s.start != null) : undefined;
+    const next = chain && !thread && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
   });
+  // 폰에서는 스레드가 화면을 덮으니 뒤 화면을 멈추고, PC는 영상과 스레드가 같이 보이게 올린다. 닫으면 보던 자리로 돌린다.
+  const shown = thread && !big;
+  useEffect(() => {
+    if (!shown) return;
+    const y = scrollY, root = document.documentElement;
+    if (matchMedia('(max-width: 899px)').matches) root.classList.add('has-thread');
+    else toTop();
+    return () => { root.classList.remove('has-thread'); window.scrollTo(0, y); };
+  }, [shown]);
+  const opener = useRef<HTMLDivElement>(null);
+  const closeThread = () => { setThread(false); requestAnimationFrame(() => opener.current?.querySelector('button')?.focus({ preventScroll: true })); };
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
   useEffect(() => { player.arm(clip?.from ?? 0, clip?.to ?? Infinity); }, [clip?.from, clip?.to, player.arm]);
 
   // 글이나 댓글 속 시간 — 그때부터 멈추지 않고 이어 본다.
-  const jump = vid ? (sec: number) => { player.play(sec, Infinity); if (!big && !matchMedia('(max-width: 899px)').matches) top.current?.scrollIntoView({ block: 'start' }); } : undefined;
+  const jump = vid ? (sec: number) => { player.play(sec, Infinity); if (!big && !matchMedia('(max-width: 899px)').matches) toTop(); } : undefined;
   const span = cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`;
 
   const label = async (patch: { mark: Mark }) => {
@@ -173,7 +186,8 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
   return (
-    <>
+    <div className={`sc-wrap${shown ? ' is-thread' : ''}${vid ? '' : ' no-video'}`}>
+      <div className="stack">
       <div className={`sc${big ? ' is-big' : ''}`} ref={top}>
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
         {vid && !big && (
@@ -209,7 +223,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <Button label="수정" onClick={() => setEdit(cur)} />
             </div>
           )}
-          {!big && <Replies key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(d) => setDrafts((all) => ({ ...all, [cur.id]: d }))} reload={reload} onTime={jump} />}
+          {!big && (res.canReply || cur.replies.length > 0) && <div className="th-open" ref={opener}><ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} /></div>}
         </section>
       </div>
 
@@ -223,17 +237,19 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
         {list.length > 0 && <ol className="rows panel">
           {list.map((s) => (
             <li key={s.id}>
-              <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); (matchMedia('(max-width: 899px)').matches ? now : top).current?.scrollIntoView({ block: 'start' }); }}>
+              <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); if (matchMedia('(max-width: 899px)').matches) now.current?.scrollIntoView({ block: 'start' }); else toTop(); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {(s.only || s.mark || replyCount(s.replies) > 0 || readNote(seen(s))) && <span className="row-end muted">{[readNote(seen(s)), replyCount(s.replies) > 0 && `댓글 ${replyCount(s.replies)}`, s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' · ')}</span>}
+                {(s.only || s.mark || s.replies.length > 0 || readNote(seen(s))) && <span className="row-end muted">{[readNote(seen(s)), s.replies.length > 0 && `댓글 ${s.replies.length}`, s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' · ')}</span>}
               </button>
             </li>
           ))}
         </ol>}
       </section>
+      </div>
+      {shown && <Thread key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
       <SceneSheet scene={edit} match={m} onClose={() => setEdit(null)} onSaved={reload} />
-    </>
+    </div>
   );
 }
 

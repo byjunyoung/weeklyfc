@@ -1,3 +1,4 @@
+import type { Player } from './types.ts';
 // 장면 노트(2026-12-30) — 메모를 시간과 글로 나누고, 영상의 어느 구간을 틀지 정한다. 화면을 모르는 순수 모듈이다.
 // 글은 원문 그대로 둔다. 떼는 것은 줄 앞의 시간과 목록 기호뿐이다.
 export const MARKS = ['잘한 점', '아쉬운 점'] as const;
@@ -16,18 +17,13 @@ export function readNote(s: Pick<Scene, 'myReads' | 'reads'>): string {
   if (s.reads.length === 1) return readLabel(s.reads[0].n);
   return s.reads.length ? `읽음 ${s.reads.filter((r) => r.n > 0).length}/${s.reads.length}명` : '';
 }
-/** 피드백에 달린 댓글. parent 가 있으면 그 댓글의 답글이다. gone = 지웠지만 답글이 남아 자리만 있는 것. */
-export type Reply = { id: number; parent: number | null; by: string; body: string; date: string; mine: boolean; gone: boolean };
+/** 피드백에 달린 댓글. 등록한 순서 그대로 한 줄기다. */
+export type Reply = { id: number; by: string; jersey: number; pos: Player['pos']; body: string; date: string; time: string; mine: boolean };
 export type Draft = { start: number | null; end: number | null; body: string };
 export const LEAD = 3;      // 장면 몇 초 전부터 트나
 export const LENGTH = 15;   // 끝 시간이 없을 때 시작 뒤로 몇 초까지
 export const BODY_MAX = 1000;
 export const REPLY_MAX = 300;
-/** 댓글마다 답글을 묶는다. 순서는 등록한 순서 그대로. */
-export const threads = (list: Reply[]): { top: Reply; under: Reply[] }[] =>
-  list.filter((r) => r.parent == null).map((top) => ({ top, under: list.filter((r) => r.parent === top.id) }));
-/** 지운 자리는 빼고 센다. */
-export const replyCount = (list: Reply[]): number => list.filter((r) => !r.gone).length;
 const TITLE_MAX = 40;
 
 const CLOCK = String.raw`(?:\d{1,2}:)?\d{1,3}:\d{2}(?!\d)`;

@@ -59,14 +59,6 @@ test('첫 줄이 길면 제목은 짧게, 글은 빠짐없이', () => {
   assert.deepEqual(splitBody(`${long}\n둘째`), { title: `${'가'.repeat(36)}…`, text: `${long}\n둘째` });
 });
 
-test('댓글 — 답글을 묶고, 지운 자리는 세지 않는다', async () => {
-  const { threads, replyCount } = await import('../../src/lib/scenes.ts');
-  const r = (id, parent, gone = false) => ({ id, parent, gone, by: '', body: '', date: '', mine: false });
-  const list = [r(1, null, true), r(2, null), r(3, 1), r(4, 2), r(5, 1)];
-  assert.deepEqual(threads(list).map((t) => [t.top.id, t.under.map((x) => x.id)]), [[1, [3, 5]], [2, [4]]]);
-  assert.equal(replyCount(list), 4);
-});
-
 test('timeParts — 글 속 시간만 떼고, 이어 붙이면 원문 그대로다', () => {
   const at = (s) => { const p = timeParts(s); assert.equal(p.map((x) => x.text).join(''), s); return p.filter((x) => x.at != null).map((x) => x.at); };
   assert.deepEqual(at('57분06초를 보면 좋다\n그리고 1:03:12 참고'), [3426, 3792]);

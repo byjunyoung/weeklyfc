@@ -396,7 +396,7 @@ export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
     scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, only: s.only === true,
       likes: num(s.likes), liked: s.liked === true, canLike: s.canLike === true, myReads: numOrNull(s.myReads),
       reads: (Array.isArray(s.reads) ? (s.reads as Raw[]) : []).map((x) => ({ num: num(x.num), name: String(x.name ?? ''), n: num(x.n) })),
-      replies: (Array.isArray(s.replies) ? (s.replies as Raw[]) : []).map((x) => ({ id: num(x.id), parent: numOrNull(x.parent), by: String(x.by ?? ''), body: String(x.body ?? ''), date: String(x.date ?? ''), mine: x.mine === true, gone: x.gone === true })),
+      replies: (Array.isArray(s.replies) ? (s.replies as Raw[]) : []).filter((x) => x.gone !== true).map((x) => ({ id: num(x.id), by: String(x.by ?? ''), jersey: num(x.jersey), pos: String(x.pos ?? '') as Player['pos'], body: String(x.body ?? ''), date: String(x.date ?? ''), time: String(x.time ?? ''), mine: x.mine === true })),
       who: (Array.isArray(s.who) ? (s.who as Raw[]) : []).map((w) => ({ num: num(w.num), name: String(w.name ?? '') })) })) };
 }
 export async function addScenes(matchId: number, rows: Draft[], who: number[]): Promise<void> { await rpc('add_scenes', { p_match: matchId, p_rows: rows, p_who: who }); }
@@ -414,6 +414,6 @@ export async function fetchFeedbackRank(): Promise<RankRow[]> {
   return (Array.isArray(r.rows) ? (r.rows as Raw[]) : []).map((x) => ({ rank: num(x.rank), num: num(x.num), name: String(x.name ?? ''), score: num(x.score) }));
 }
 export async function deleteScene(id: number): Promise<void> { await rpc('delete_scene', { p_id: id }); }
-/** 피드백에 댓글을 단다. parent 를 주면 그 댓글의 답글. */
-export async function addReply(sceneId: number, body: string, parent: number | null): Promise<void> { await rpc('add_reply', { p_scene: sceneId, p_body: body, p_parent: parent }); }
+/** 피드백에 댓글을 단다. */
+export async function addReply(sceneId: number, body: string): Promise<void> { await rpc('add_reply', { p_scene: sceneId, p_body: body }); }
 export async function deleteReply(id: number): Promise<void> { await rpc('delete_reply', { p_id: id }); }
