@@ -81,7 +81,8 @@ input, select, textarea { font-size: 16px; }
 .panel-head > a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
 .astryx-collapsible-trigger { min-height: 44px; margin-block: -12px; }
 .panel-aside { flex: none; }
-.panel-aside a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+.panel-aside a, .panel-aside .link { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+.link { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-emphasized); text-underline-offset: 3px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .with-btn { display: flex; align-items: flex-end; gap: 8px; }
 .with-btn > :first-child { flex: 1; min-width: 0; }
@@ -261,6 +262,9 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .sc-head:has(.sc-more) { padding-inline-end: 44px; }
 .sc-more { position: absolute; inset-block-start: -4px; inset-inline-end: 0; }
 .sc-row { width: 100%; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; align-items: baseline; }
+.sc-item { flex-direction: column; align-items: stretch; gap: 2px; }   /* 내용이 폭을 다 쓰고, 시간·이름·읽음은 아래 한 줄 */
+.sc-item .sc-title { overflow-wrap: anywhere; }
+.sc-meta { color: var(--color-text-secondary); font-size: 14px; font-variant-numeric: tabular-nums; }
 .sc-row[aria-current="true"] .sc-title { font-weight: 700; }
 .sc-time { flex: none; min-width: 4.2em; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .sc-title { min-width: 0; overflow-wrap: anywhere; }

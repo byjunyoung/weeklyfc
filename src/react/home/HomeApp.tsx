@@ -11,15 +11,23 @@ import { tierRows } from '../../lib/tier';
 import type { StatLogRow } from '../../lib/types';
 import { href } from '../../lib/url';
 import ThemeRoot from '../ThemeRoot';
-import { Face, Loading, Section } from '../ui';
+import { Face, Loading, Section, Sheet } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import { MatchItem } from '../matches/MatchItem';
 import { useAdmin } from '../useAdmin';
 import { nextMatch, nextPlan } from '../../lib/adminTodo';
 import AdminTodo from './AdminTodo';
-import { attendance, dutyMonths } from './model';
+import { attendance, dutyMonths, type Attendance } from './model';
 import NextMatch from './NextMatch';
+
+const JoinRows = ({ rows }: { rows: Attendance['rows'] }) => (
+  <ol className="rows">
+    {rows.map((x) => (
+      <li key={x.num}><a className="row join-row" href={href(`/squad/${x.num}/`)}><span className="muted">{x.rank}</span><b>{x.name}</b><span className="row-end">{x.count}회</span></a></li>
+    ))}
+  </ol>
+);
 
 function Home() {
   const { data } = useData();
@@ -38,6 +46,7 @@ function Home() {
     fetchStatHistory(me.num).then(setHist).catch(() => setHist([]));
   }, [me.num]);
 
+  const [joinAll, setJoinAll] = useState(false);
   const [top, setTop] = useState<RankRow[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -117,12 +126,12 @@ function Home() {
 
       {!data.limited && <div className="home-pair">
         {join && (
-          <Section title={`${join.year}년 참가`} aside={<span className="muted">{join.total}경기</span>}>
-            <ol className="rows">
-              {join.rows.slice(0, 5).map((x) => (
-                <li key={x.num}><a className="row join-row" href={href(`/squad/${x.num}/`)}><span className="muted">{x.rank}</span><b>{x.name}</b><span className="row-end">{x.count}회</span></a></li>
-              ))}
-            </ol>
+          <Section title={`${join.year}년 참가`} aside={join.rows.length > 5 ? <button type="button" className="link" aria-haspopup="dialog" onClick={() => setJoinAll(true)}>전체 순위</button> : <span className="muted">{join.total}경기</span>}>
+            <JoinRows rows={join.rows.slice(0, 5)} />
+            <Sheet title={`${join.year}년 참가 순위`} isOpen={joinAll} onClose={() => setJoinAll(false)}>
+              <p className="muted">{join.total}경기, {join.rows.length}명</p>
+              <JoinRows rows={join.rows} />
+            </Sheet>
           </Section>
         )}
         {(me.num != null || admin) && (

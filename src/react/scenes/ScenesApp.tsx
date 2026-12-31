@@ -243,10 +243,9 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
         {list.length > 0 && <ol className="rows panel">
           {list.map((s) => (
             <li key={s.id}>
-              <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); if (matchMedia('(max-width: 899px)').matches) now.current?.scrollIntoView({ block: 'start' }); else toTop(); }}>
-                <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
+              <button type="button" className="row sc-row sc-item" aria-current={s.id === cur.id} onClick={() => { go(s); if (matchMedia('(max-width: 899px)').matches) now.current?.scrollIntoView({ block: 'start' }); else toTop(); }}>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {((named && s.only) || s.mark || s.replies.length > 0 || readNote(seen(s))) && <span className="row-end muted">{[readNote(seen(s)), s.replies.length > 0 && `댓글 ${s.replies.length}`, named && s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' · ')}</span>}
+                <span className="sc-meta">{[s.start == null ? '시간 없음' : formatTime(s.start), named && s.only && s.who.map((w) => w.name).join(', '), s.replies.length > 0 && `댓글 ${s.replies.length}`, readNote(seen(s)), s.mark && FACE[s.mark]].filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}</span>
               </button>
             </li>
           ))}
