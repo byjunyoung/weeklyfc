@@ -256,8 +256,8 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .sc-act:empty { display: none; }
 .sc:not(.is-big) > .sc-now { padding: 0; border: 0; background: none; }
 .sc:not(.is-big) .sc-head { position: relative; }
-.sc:not(.is-big) .sc-head:has(> :last-child:is(button, :not(p, h2))) { padding-inline-end: 44px; }
-.sc:not(.is-big) .sc-head > :not(p, h2) { position: absolute; inset-block-start: -4px; inset-inline-end: 0; }
+.sc-head:has(.sc-more) { padding-inline-end: 44px; }
+.sc-more { position: absolute; inset-block-start: -4px; inset-inline-end: 0; }
 .sc-row { width: 100%; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; align-items: baseline; }
 .sc-row[aria-current="true"] .sc-title { font-weight: 700; }
 .sc-time { flex: none; min-width: 4.2em; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }

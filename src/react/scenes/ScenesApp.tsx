@@ -209,10 +209,10 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur)), cur.mark && FACE[cur.mark]].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}
             </p>
             {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
-            {cur.mine && !big && <MoreMenu label="피드백 메뉴" isDisabled={saving} items={[
+            {cur.mine && !big && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={[
               { label: '수정', onClick: () => setEdit(cur) },
               ...MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } })),
-            ]} />}
+            ]} /></span>}
           </div>
           {text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>}
           {big && (
