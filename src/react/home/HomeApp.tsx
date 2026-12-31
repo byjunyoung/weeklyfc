@@ -1,7 +1,7 @@
 // 홈(2026-12-30 다시 설계). 최근 경기 영상, 나에게 온 피드백, 내 선수를 먼저 보인다. 봉사와 티어 대결은 맨 아래에 작게 둔다.
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
-import { fetchMatchScenes, fetchMyFeedback, fetchStatHistory } from '../../lib/api';
+import { fetchFeedbackRank, fetchMatchScenes, fetchMyFeedback, fetchStatHistory, type RankRow } from '../../lib/api';
 import { tierByNum } from '../../lib/card';
 import { change, series } from '../../lib/history';
 import { seoulToday } from '../../lib/html';
@@ -37,6 +37,14 @@ function Home() {
     if (me.num == null) { setHist(null); return; }
     fetchStatHistory(me.num).then(setHist).catch(() => setHist([]));
   }, [me.num]);
+
+  const [top, setTop] = useState<RankRow[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setTop(null);
+    if (me.num != null || admin) fetchFeedbackRank().then((r) => { if (live) setTop(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [me.num, admin]);
 
   // 받은 피드백 미리보기: 나를 태그한 가장 최근 경기에서 두 개.
   const [notes, setNotes] = useState<{ match: number; list: Scene[] } | null>(null);
@@ -118,6 +126,17 @@ function Home() {
           </Section>
         )}
         <div className="stack">
+          {top && (
+            <Section title="피드백 랭킹">
+              {top.length === 0 ? <p className="muted">받은 피드백에 좋아요를 누르면 쓴 사람의 점수가 1점 오릅니다.</p> : (
+                <ol className="rows">
+                  {top.map((x) => (
+                    <li key={x.num}><a className="row join-row" href={href(`/squad/${x.num}/`)}><span className="muted">{x.rank}</span><b>{x.name}</b><span className="row-end">{x.score}점</span></a></li>
+                  ))}
+                </ol>
+              )}
+            </Section>
+          )}
           <Section title="음료 봉사" aside={<a href={href('/guide/#duty')}>봉사표</a>}>
             <dl className="kv">
               {duty.map((d) => <div key={d.month}><dt>{d.month}월</dt><dd>{d.p1}, {d.p2}</dd></div>)}

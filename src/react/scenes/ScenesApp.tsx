@@ -4,7 +4,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchMatchScenes, updateScene, type MatchScenes } from '../../lib/api';
+import { fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
@@ -157,6 +157,10 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     setSaving(true);
     try { await updateScene({ ...cur, ...patch }); await reload(); } catch (e) { notify.error((e as Error).message); } finally { setSaving(false); }
   };
+  const like = async () => {
+    setSaving(true);
+    try { await likeScene(cur.id, !cur.liked); await reload(); } catch (e) { notify.error((e as Error).message); } finally { setSaving(false); }
+  };
   const { title, text } = splitBody(cur.body);
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
@@ -186,6 +190,9 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             {big && <SpeedCycle player={player} />}
             {big && <Button label="닫기" size="lg" onClick={closeBig} />}
           </div>
+          {!big && (cur.canLike || cur.liked
+            ? <div className="chips"><button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button></div>
+            : cur.likes > 0 && <p className="muted">좋아요 {cur.likes}</p>)}
           {cur.mine && !big && (
             <div className="bar sc-own">
               <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(t) => label({ mark: t })} />

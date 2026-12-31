@@ -3,7 +3,7 @@
 export const MARKS = ['잘한 점', '아쉬운 점'] as const;
 export type Tag = '공격' | '수비' | '패스' | '';   // 화면에서는 안 쓴다(2026-12-30). 저장된 값은 그대로 싣는다
 export type Mark = (typeof MARKS)[number] | '';
-export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; replies: Reply[] };
+export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[] };
 /** 피드백에 달린 댓글. parent 가 있으면 그 댓글의 답글이다. gone = 지웠지만 답글이 남아 자리만 있는 것. */
 export type Reply = { id: number; parent: number | null; by: string; body: string; date: string; mine: boolean; gone: boolean };
 export type Draft = { start: number | null; end: number | null; body: string };

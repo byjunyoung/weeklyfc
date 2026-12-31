@@ -390,6 +390,7 @@ export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
   const list = Array.isArray(r.scenes) ? (r.scenes as Raw[]) : [];
   return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, canReply: r.canReply === true, total: num(r.total),
     scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, only: s.only === true,
+      likes: num(s.likes), liked: s.liked === true, canLike: s.canLike === true,
       replies: (Array.isArray(s.replies) ? (s.replies as Raw[]) : []).map((x) => ({ id: num(x.id), parent: numOrNull(x.parent), by: String(x.by ?? ''), body: String(x.body ?? ''), date: String(x.date ?? ''), mine: x.mine === true, gone: x.gone === true })),
       who: (Array.isArray(s.who) ? (s.who as Raw[]) : []).map((w) => ({ num: num(w.num), name: String(w.name ?? '') })) })) };
 }
@@ -397,12 +398,15 @@ export async function addScenes(matchId: number, rows: Draft[], who: number[]): 
 export async function updateScene(s: Pick<Scene, 'id' | 'start' | 'end' | 'body' | 'tag' | 'mark'>, who?: number[]): Promise<void> {
   await rpc('update_scene', { p_id: s.id, p_start: s.start, p_end: s.end, p_body: s.body, p_tag: s.tag, p_mark: s.mark, ...(who ? { p_who: who } : {}) });
 }
+/** 받은 피드백에 좋아요를 누르거나 취소한다. */
+export async function likeScene(id: number, on: boolean): Promise<void> { await rpc('like_scene', { p_id: id, p_on: on }); }
+export type RankRow = { rank: number; num: number; name: string; score: number };
+/** 받은 좋아요 수로 매긴 피드백 랭킹 5위까지. 이름을 고른 팀원에게만 온다. */
+export async function fetchFeedbackRank(): Promise<RankRow[]> {
+  const r = await rpc('feedback_rank');
+  return (Array.isArray(r.rows) ? (r.rows as Raw[]) : []).map((x) => ({ rank: num(x.rank), num: num(x.num), name: String(x.name ?? ''), score: num(x.score) }));
+}
 export async function deleteScene(id: number): Promise<void> { await rpc('delete_scene', { p_id: id }); }
 /** 피드백에 댓글을 단다. parent 를 주면 그 댓글의 답글. */
 export async function addReply(sceneId: number, body: string, parent: number | null): Promise<void> { await rpc('add_reply', { p_scene: sceneId, p_body: body, p_parent: parent }); }
 export async function deleteReply(id: number): Promise<void> { await rpc('delete_reply', { p_id: id }); }
-/** 관리자: 한 선수의 멤버십 기한과 올리기 허락. */
-export async function adminMembership(playerNum: number): Promise<Membership> { return asMembership(await rpc('admin_membership', { p_num: playerNum })); }
-export async function setMembership(playerNum: number, until: string | null, canWrite: boolean): Promise<void> {
-  await rpc('set_membership', { p_num: playerNum, p_until: until, p_can_write: canWrite });
-}

@@ -3,10 +3,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Switch } from '@astryxdesign/core/Switch';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
-import { adminMembers, adminMembership, adminMove, adminRelease, serializePlayer, setMembership, write, type MemberRow } from '../../lib/api';
+import { adminMembers, adminMove, adminRelease, serializePlayer, write, type MemberRow } from '../../lib/api';
 import { maskEmail } from '../../lib/auth';
 import { FOOT_OPTIONS } from '../../lib/card';
 import { STAT_KO } from '../../lib/stats';
@@ -25,14 +24,11 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
   const [saving, setSaving] = useState(false);
   const [jerseyOpen, setJerseyOpen] = useState(false);
   const [members, setMembers] = useState<MemberRow[] | null>(null);
-  const [pass, setPass] = useState<{ until: string; canWrite: boolean } | null>(null);   // 장면 올리기 허락(옛 멤버십 기한은 그대로 되돌려 싣는다). null = 아직 못 읽음
-  const [passWas, setPassWas] = useState('');
   const [moveTo, setMoveTo] = useState<string | null>(null);
   useEffect(() => {
     if (!full) return;
-    setV(playerFormDefaults(full.num, full)); setMoveTo(null); setMembers(null); setPass(null);
+    setV(playerFormDefaults(full.num, full)); setMoveTo(null); setMembers(null);
     let live = true;
-    adminMembership(full.num).then((r) => { if (live) { const x = { until: r.until ?? '', canWrite: r.canWrite }; setPass(x); setPassWas(JSON.stringify(x)); } }).catch(() => {});
     adminMembers().then(setMembers).catch(() => {});
     return () => { live = false; };
   }, [full]);
@@ -50,7 +46,6 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
     try {
       // 서버는 줄을 통째로 덮어쓴다. 폼에 없는 값(아바타·조끼)은 지금 값을 그대로 옮겨 싣는다.
       await write('writePlayer', serializePlayer(playerFromForm({ ...v, num, jersey, vest: full.vest }, full.avatar ?? '')));
-      if (pass && JSON.stringify(pass) !== passWas) await setMembership(num, pass.until || null, pass.canWrite);
       notify.ok('저장했습니다'); onClose();
     } catch (e) { fail(e); } finally { setSaving(false); }
   };
@@ -85,9 +80,6 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
               <TextInput label="전화" description="팀원에게만 보임" size="lg" type="tel" value={v.phone} onChange={(x) => set('phone', x)} />
             </div>
             <TextInput label="메모" description="관리자만 보임" size="lg" value={v.note} onChange={(x) => set('note', x)} />
-            {pass && (
-              <Switch label="피드백 등록 권한" labelPosition="start" labelSpacing="spread" width="100%" value={pass.canWrite} onChange={(x) => setPass({ ...pass, canWrite: x })} />
-            )}
             {members && (
               <div className="field">
                 <span>연결된 계정</span>
