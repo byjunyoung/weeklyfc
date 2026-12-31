@@ -42,7 +42,7 @@ function Home() {
   useEffect(() => {
     let live = true;
     setTop(null);
-    if (me.num != null || admin) fetchFeedbackRank().then((r) => { if (live) setTop(r); }).catch(() => {});
+    if (me.num != null || admin) fetchFeedbackRank().then((r) => { if (live) setTop(r); }).catch(() => { if (live) setTop([]); });
     return () => { live = false; };
   }, [me.num, admin]);
 
@@ -125,30 +125,28 @@ function Home() {
             </ol>
           </Section>
         )}
-        <div className="stack">
-          {top && (
-            <Section title="피드백 랭킹">
-              {top.length === 0 ? <p className="muted">받은 피드백에 좋아요를 누르면 쓴 사람의 점수가 1점 오릅니다.</p> : (
-                <ol className="rows">
-                  {top.map((x) => (
-                    <li key={x.num}><a className="row join-row" href={href(`/squad/${x.num}/`)}><span className="muted">{x.rank}</span><b>{x.name}</b><span className="row-end">{x.score}점</span></a></li>
-                  ))}
-                </ol>
-              )}
-            </Section>
-          )}
-          <Section title="음료 봉사" aside={<a href={href('/guide/#duty')}>봉사표</a>}>
-            <dl className="kv">
-              {duty.map((d) => <div key={d.month}><dt>{d.month}월</dt><dd>{d.p1}, {d.p2}</dd></div>)}
-            </dl>
+        {(me.num != null || admin) && (
+          <Section title="피드백 랭킹">
+            {!top ? <p className="muted">불러오는 중입니다.</p> : top.length === 0 ? <p className="muted">받은 피드백에 좋아요를 누르면 쓴 사람의 점수가 1점 오릅니다.</p> : (
+              <ol className="rows">
+                {top.map((x) => (
+                  <li key={x.num}><a className="row join-row" href={href(`/squad/${x.num}/`)}><span className="muted">{x.rank}</span><b>{x.name}</b><span className="row-end">{x.score}점</span></a></li>
+                ))}
+              </ol>
+            )}
           </Section>
-          <Section title="티어 대결">
-            <div className="inline-cta">
-              <p className="muted">두 선수 중 더 잘하는 쪽을 고릅니다.</p>
-              <Button label="대결 시작" href={href('/tier/?play=1')} />
-            </div>
-          </Section>
-        </div>
+        )}
+        <Section title="음료 봉사" aside={<a href={href('/guide/#duty')}>봉사표</a>}>
+          <dl className="kv">
+            {duty.map((d) => <div key={d.month}><dt>{d.month}월</dt><dd>{d.p1}, {d.p2}</dd></div>)}
+          </dl>
+        </Section>
+        <Section title="티어 대결">
+          <div className="inline-cta">
+            <p className="muted">두 선수 중 더 잘하는 쪽을 고릅니다.</p>
+            <Button label="대결 시작" href={href('/tier/?play=1')} />
+          </div>
+        </Section>
       </div>}
     </div>
   );
