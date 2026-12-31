@@ -5,7 +5,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '@astryxdesign/core/Icon';
 import { fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
@@ -61,7 +62,7 @@ function VideoOnly({ url }: { url: string }) {
   return (
     <div className={`sc${big ? ' is-big' : ''}`}>
       <VideoBox vid={vid} player={player} from={0} />
-      {big ? <section className="panel sc-now"><div className="sc-ctl"><SpeedCycle player={player} /><Button label="닫기" size="lg" onClick={closeBig} /></div></section>
+      {big ? <section className="panel sc-now"><BigBar player={player} onClose={closeBig} /></section>
         : <div className="sc-bar"><PlayerTools player={player} openBig={openBig} /></div>}
     </div>
   );
@@ -78,10 +79,41 @@ function PlayerTools({ player, openBig }: { player: Player; openBig: () => void 
     </div>
   );
 }
-/** 전체 화면에는 자리가 없어 버튼 하나로 돌려 가며 바꾼다. */
-function SpeedCycle({ player }: { player: Player }) {
-  const next = RATES.find((r) => r > player.rate) ?? RATES[0];
-  return <Button label={`${player.rate}×`} aria-label={`재생 속도 ${player.rate}배`} size="lg" isDisabled={player.state !== 'ready'} onClick={() => player.speed(next)} />;
+/** 전체 화면의 조작 줄. 왼쪽 위치, 가운데 넘기기와 배속, 오른쪽 피드백 접기와 닫기. */
+function BigBar({ player, info, nav, end, onClose }: { player: Player; info?: string; nav?: React.ReactNode; end?: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="fs-bar">
+      <p className="fs-info">{info}</p>
+      <div className="fs-mid">
+        {nav && <div className="fs-group" role="group" aria-label="피드백 넘기기">{nav}</div>}
+        <div className="fs-group fs-rate" role="group" aria-label="재생 속도">
+          {RATES.map((r) => <button key={r} type="button" className="fs-b" aria-pressed={player.rate === r} aria-label={`${r}배`} disabled={player.state !== 'ready'} onClick={() => player.speed(r)}>{r}×</button>)}
+        </div>
+      </div>
+      <div className="fs-end">{end}<button type="button" className="fs-b fs-solo" onClick={onClose}>닫기</button></div>
+    </div>
+  );
+}
+/** 전체 화면 오른쪽의 피드백 칸. 대화처럼 쌓아 두고, 고른 것만 다 펼친다. */
+function BigPanel({ list, cur, onPick, onTime, onFold }: { list: Scene[]; cur: Scene; onPick: (s: Scene) => void; onTime?: (sec: number) => void; onFold: () => void }) {
+  const box = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const ol = box.current, li = ol?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (ol && li) ol.scrollTop = li.offsetTop - 8;
+  }, [cur.id]);
+  return (
+    <section className="fs-panel" aria-label="피드백 목록">
+      <div className="fs-head"><h2>피드백 {list.length}개</h2><button type="button" className="fs-b" aria-label="피드백 접기" title="접기" onClick={onFold}><Icon icon="close" size="md" color="inherit" /></button></div>
+      <ol className="fs-list" ref={box}>
+        {list.map((s) => (
+          <li key={s.id} className="fs-item" aria-current={s.id === cur.id} onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) onPick(s); }}>
+            <p className="fs-meta"><button type="button" className="sc-jump" onClick={() => onPick(s)}>{s.start == null ? '시간 없음' : formatTime(s.start)}</button>{s.by && ` · ${s.by}`}</p>
+            <p className="fs-text">{s.id === cur.id ? <TimeText text={s.body} onTime={onTime} /> : s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 function VideoBox({ vid, player, from }: { vid: string; player: ReturnType<typeof useClip>; from: number }) {
   const ua = detectInApp(navigator.userAgent);
@@ -154,6 +186,16 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     const c = clipOf(s);
     if (c) player.play(c.from, c.to); else player.pause();
   };
+  const [side, setSide] = useState(true);   // 전체 화면의 피드백 칸을 펼쳤는가
+  // 전체 화면에서는 좌우 화살표 키로도 넘긴다.
+  const turn = useRef<(by: number) => void>(() => {});
+  turn.current = (by) => go(list[at + by]);
+  useEffect(() => {
+    if (!big) return;
+    const on = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft') turn.current(-1); if (e.key === 'ArrowRight') turn.current(1); };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, [big]);
   const player = useClip(vid, clip?.from ?? 0, () => {
     const next = chain && !thread && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
@@ -192,7 +234,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   return (
     <div className={`sc-wrap${shown ? ' is-thread' : ''}${vid ? '' : ' no-video'}`}>
       <div className="stack">
-      <div className={`sc${big ? ' is-big' : ''}`} ref={top}>
+      <div className={`sc${big ? ` is-big${side ? ' has-side' : ''}` : ''}`} ref={top}>
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
         {!big && (vid || list.length > 1) && (
           <div className="sc-bar" ref={now}>
@@ -202,26 +244,26 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
           </div>
         )}
         <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
-          <div className={`sc-head${text === cur.body ? ' is-cut' : ''}`}>
+          {big ? (
+            <>
+              {side && <BigPanel list={at < 0 ? [cur, ...list] : list} cur={cur} onPick={go} onTime={jump} onFold={() => setSide(false)} />}
+              <BigBar player={player} onClose={closeBig} info={[list.length > 1 && at >= 0 && `${at + 1} / ${list.length}`, span].filter(Boolean).join(' · ')} nav={<>
+                {list.length > 1 && <button type="button" className="fs-b" aria-label="이전" title="이전" disabled={at <= 0} onClick={() => go(list[at - 1])}><Icon icon="chevronLeft" size="md" color="inherit" /></button>}
+                <button type="button" className="fs-b fs-play" disabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)}>구간 재생</button>
+                {list.length > 1 && <button type="button" className="fs-b" aria-label="다음" title="다음" disabled={at >= list.length - 1} onClick={() => go(list[at + 1])}><Icon icon="chevronRight" size="md" color="inherit" /></button>}
+              </>} end={<button type="button" className="fs-b fs-solo" aria-pressed={side} onClick={() => setSide(!side)}>피드백</button>} />
+            </>
+          ) : (<>
+          <div className="sc-head">
             {text !== cur.body && <h2><TimeText text={title} onTime={jump} /></h2>}
             <p className="muted">
               {vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}
               {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur)), cur.mark && FACE[cur.mark]].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}
             </p>
             {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
-            {cur.mine && !big && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>}
+            {cur.mine && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>}
           </div>
           {text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>}
-          {big && (
-            <div className="sc-ctl">
-              <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
-              <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
-              <Button label="다음" size="lg" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />
-              <SpeedCycle player={player} />
-              <Button label="닫기" size="lg" onClick={closeBig} />
-            </div>
-          )}
-          {!big && (
             <div className="chips sc-act" ref={opener}>
               {cur.canLike || cur.liked
                 ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
@@ -229,7 +271,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />
               {cur.mine && <button type="button" className="chip" disabled={saving} onClick={() => setEdit(cur)}>수정</button>}
             </div>
-          )}
+          </>)}
         </section>
       </div>
 
