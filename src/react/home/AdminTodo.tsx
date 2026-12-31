@@ -1,46 +1,49 @@
-// 홈 맨 위의 관리자 칸(2026-12-31). 다음에 할 일 하나와 빠진 것 목록. 관리자에게만 보인다.
-import { Button } from '@astryxdesign/core/Button';
+// 홈의 「관리자 할 일」(2026-12-31). 빠진 것마다 한 줄이고, 누르면 하나는 바로 그 화면으로, 여럿은 시트의 목록으로 간다. 관리자에게만 보인다.
+import { Icon } from '@astryxdesign/core/Icon';
 import { useEffect, useState } from 'react';
-import { nextMatch, todos } from '../../lib/adminTodo';
+import { todos } from '../../lib/adminTodo';
 import { claimedNums, fetchPhones } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { inviteText } from '../../lib/kakao';
-import { matchLabel } from '../../lib/matches';
 import type { Data } from '../../lib/types';
 import { href } from '../../lib/url';
 import CopySheet from '../kakao/CopySheet';
-import { messageLink } from '../kakao/messages';
-import { Section } from '../ui';
+import { Section, Sheet } from '../ui';
 
-const SHOW = 4;   // 한 줄에 보일 개수. 나머지는 몇 개인지만
+const Next = () => <Icon icon="chevronRight" size="sm" color="secondary" />;
+const Line = ({ title, note }: { title: string; note?: string }) => <><span>{title}</span><span className="row-end">{note}<Next /></span></>;
 
 export default function AdminTodo({ data }: { data: Data }) {
-  const today = seoulToday();
-  const [phones, setPhones] = useState<Set<number> | null>(null);
-  const [joined, setJoined] = useState<number | null>(null);
-  const [invite, setInvite] = useState(false);
+  // 둘 다 읽은 뒤에 한 번만 그린다. 줄이 하나씩 끼어들면 아래 화면이 밀린다
+  const [got, setGot] = useState<{ phones: Set<number> | null; left: number } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    fetchPhones().then((r) => { const k = Object.keys(r).map(Number); if (live && k.length) setPhones(new Set(k)); }).catch(() => {});
-    claimedNums().then((r) => { if (live) setJoined(data.players.filter((p) => r.includes(p.num)).length); }).catch(() => {});
+    const phones = fetchPhones().then((r) => { const k = Object.keys(r).map(Number); return k.length ? new Set(k) : null; }).catch(() => null);
+    const left = claimedNums().then((r) => data.players.filter((p) => !r.includes(p.num)).length).catch(() => 0);
+    Promise.all([phones, left]).then(([p, l]) => { if (live) setGot({ phones: p, left: l }); });
     return () => { live = false; };
   }, [data.players]);
-  const next = nextMatch(data.matches, today);
-  const list = todos(data, today, phones);
-  const left = joined == null ? 0 : data.players.length - joined;
+  if (!got) return null;
+  const list = todos(data, seoulToday(), got.phones);
+  if (!list.length && !got.left) return null;
+  const close = () => setOpen(null);
   return (
-    <Section title="관리자 할 일" aside={<a href={href('/stats/')}>통계</a>}>
-      <div className="inline-cta">
-        <p>{next ? `${matchLabel(next.date, Number(today.slice(0, 4)))} 경기 저장됨` : '다음 경기가 아직 없습니다'}</p>
-        {next ? <Button label="경기 공지" variant="primary" href={href(messageLink(next.id, 'notice'))} /> : <Button label="경기 등록" variant="primary" href={href('/matches/new/')} />}
-      </div>
-      {left > 0 && <div className="inline-cta"><p>포털 로그인 전 {left}명</p><Button label="로그인 안내" onClick={() => setInvite(true)} /></div>}
-      {list.length > 0 && <dl className="kv todo">
+    <Section title="관리자 할 일">
+      <ul className="rows">
         {list.map((t) => (
-          <div key={t.key}><dt>{t.title}</dt><dd>{t.items.slice(0, SHOW).map((x) => <a key={x.to} href={href(x.to)}>{x.label}</a>)}{t.items.length > SHOW && <span className="muted">외 {t.items.length - SHOW}</span>}</dd></div>
+          <li key={t.key}>{t.items.length === 1
+            ? <a className="row line-row" href={href(t.items[0].to)}><Line title={t.title} note={t.items[0].label} /></a>
+            : <button type="button" className="row line-row" onClick={() => setOpen(t.key)}><Line title={t.title} note={`${t.items.length}${t.unit}`} /></button>}</li>
         ))}
-      </dl>}
-      <CopySheet title="로그인 안내" open={invite} onClose={() => setInvite(false)} text={invite ? inviteText(location.origin + href('/?login=1')) : ''} />
+        {got.left > 0 && <li><button type="button" className="row line-row" onClick={() => setOpen('invite')}><Line title="포털 로그인 전" note={`${got.left}명`} /></button></li>}
+      </ul>
+      {list.map((t) => (
+        <Sheet key={t.key} title={t.title} isOpen={open === t.key} onClose={close}>
+          <ul className="rows">{t.items.map((x) => <li key={x.to}><a className="row line-row" href={href(x.to)}><Line title={x.label} /></a></li>)}</ul>
+        </Sheet>
+      ))}
+      <CopySheet title="로그인 안내" open={open === 'invite'} onClose={close} text={open === 'invite' ? inviteText(location.origin + href('/?login=1')) : ''} />
     </Section>
   );
 }

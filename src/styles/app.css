@@ -331,9 +331,10 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 /* 카카오 로그인 — 색·모서리는 카카오 디자인 가이드 값이라 테마를 따르지 않는다 */
 .kakao-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / .85); font: inherit; font-weight: 600; cursor: pointer; }
 .kakao-btn:disabled { opacity: .6; }
-.todo dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
-.todo dt { align-self: center; }
-.todo dd a { display: inline-flex; align-items: center; min-height: 36px; }
+.panel > .rows:has(.line-row) { margin-block: -4px -8px; }
+.line-row { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.line-row .row-end { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); }
+@media (hover: hover) { .line-row:hover > :first-child { text-decoration: underline; text-underline-offset: 3px; } }
 /* 칸 맨 아래 줄은 자기 여백만큼 당겨 위아래 여백을 맞춘다 */
 .panel > .rows:last-child { margin-block-end: -8px; }
 .tier-row:last-child { padding-block-end: 0; }

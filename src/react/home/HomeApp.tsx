@@ -61,8 +61,8 @@ function Home() {
 
   return (
     <div className="stack">
+      <NextMatch m={next} me={me.num ?? null} today={today} admin={admin} />
       {admin && <AdminTodo data={data} />}
-      {next && <NextMatch m={next} me={me.num ?? null} today={today} />}
       <div className="home-top">
         <section className="stack-sm">
           <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
