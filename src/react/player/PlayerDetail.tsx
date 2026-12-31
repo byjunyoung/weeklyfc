@@ -10,6 +10,7 @@ import { titleCatalog, titleDetail } from '../../lib/titles';
 import { STAT_KEYS, type Player } from '../../lib/types';
 import { href } from '../../lib/url';
 import JerseyModal from '../JerseyModal';
+import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Sheet, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
@@ -35,6 +36,7 @@ function Detail({ num }: { num: number }) {
   }, [me.num, me.admin, num]);
 
   if (!data) return <Loading />;
+  if (data.limited) return <MemberOnly />;
   const player = data.players.find((p) => p.num === num);
   if (!player) return <EmptyState title="이 번호의 선수가 없습니다" actions={<Button label="명단" size="lg" href={href('/squad/')} />} />;
 

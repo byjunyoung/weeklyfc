@@ -12,6 +12,7 @@ import { ovr, STAT_KO } from '../../lib/stats';
 import { QUESTION } from '../../lib/tier';
 import { STAT_KEYS, type Player, type StatKey } from '../../lib/types';
 import { href } from '../../lib/url';
+import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
@@ -53,6 +54,7 @@ function Place({ num }: { num: number }) {
   }, [run]);
 
   if (!data) return <Loading />;
+  if (data.limited) return <MemberOnly />;
   const back = href(player ? `/squad/${num}/` : '/squad/');
   const head = <h1 className="page-title">{player ? `${player.name} 능력치 배치` : '능력치 배치'}</h1>;
   if (!player) return <>{head}<div className="panel"><p>이 선수를 찾지 못했습니다.</p><Button label="명단" size="lg" href={href('/squad/')} /></div></>;

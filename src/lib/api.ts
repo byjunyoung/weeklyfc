@@ -10,7 +10,8 @@ import type { Draft, Scene } from './scenes.ts';
 import { STAT_KEYS, type Data, type Match, type MatchTeam, type Placing, type Player, type RotationRow, type StatKey, type StatLogRow, type VestKey } from './types.ts';
 
 // v3: matches 가 생겼다(2026-09-25) — 옛 캐시엔 그 칸이 없어 화면이 깨지므로 키를 올려 한 번 버린다.
-const CACHE_KEY = 'wfc_cache_v3';   // jersey 가 없는 옛 캐시는 cached() 가 num 으로 채워 읽는다(키는 그대로)
+// v4: 로그인하지 않으면 일부만 온다(2026-12-31) — 전에 받아 둔 전체 데이터(v3)를 지운다.
+const CACHE_KEY = 'wfc_cache_v4';   // jersey 가 없는 옛 캐시는 cached() 가 num 으로 채워 읽는다(키는 그대로)
 export const EMPTY: Data = { players: [], rotation: [], statLog: [], matches: [] };
 
 type Raw = Record<string, unknown>;
@@ -60,7 +61,8 @@ export function normalizeMatch(r: Raw): Match | null {
   });
   return { id, date: day(r.date), lineup, video: String(r.video ?? '').trim(),
     opponent: String(r.opponent ?? '').trim(), scoreUs: numOrNull(r.score_us), scoreThem: numOrNull(r.score_them),
-    time: String(r.time ?? '').trim(), place: String(r.place ?? '').trim() };
+    time: String(r.time ?? '').trim(), place: String(r.place ?? '').trim(),
+    ...(r.people !== undefined ? { people: num(r.people) } : {}) };
 }
 
 export function normalizeData(d: Raw): Data {
@@ -69,7 +71,7 @@ export function normalizeData(d: Raw): Data {
     rotation: arr(d.rotation).map(normalizeRotation),
     // 최신이 위로 — 서버는 오래된 것부터 보낸다(옛 시트와 같은 순서)라 뒤집는다.
     statLog: arr(d.statLog).map(normalizeStatLog).filter((x): x is StatLogRow => x !== null).reverse(),
-    matches: arr(d.matches).map(normalizeMatch).filter((m): m is Match => m !== null), placing: normalizePlacing(d.placing) };
+    matches: arr(d.matches).map(normalizeMatch).filter((m): m is Match => m !== null), placing: normalizePlacing(d.placing), ...(d.limited === true ? { limited: true } : {}) };
 }
 /** 옛 캐시(v3)엔 이 칸이 없다 — 기본 기준 3명, 진행 없음으로 채운다. */
 export function normalizePlacing(v: unknown): Placing {
@@ -124,6 +126,7 @@ export async function rpc(fn: string, args: Record<string, unknown> = {}, base: 
 
 export function cached(): Data | null {
   try {
+    localStorage.removeItem('wfc_cache_v3');
     const s = localStorage.getItem(CACHE_KEY); if (!s) return null;
     const d = JSON.parse(s) as Data;
     // 등번호가 생기기 전에 저장된 캐시 — 화면이 undefined 를 찍지 않게 고유 번호로 채운다.
@@ -157,6 +160,12 @@ export async function refresh(): Promise<Data> {
     }
   })();
   return inflight;
+}
+/** 로그인 상태가 바뀐 뒤 — 볼 수 있는 범위가 달라지므로 저장해 둔 것을 버리고 새로 읽는다. */
+export async function reload(): Promise<void> {
+  if (inflight) await inflight.catch(() => {});
+  try { localStorage.removeItem(CACHE_KEY); } catch {}
+  await refresh().catch(() => {});
 }
 /** 캐시가 있으면 즉시 한 번, 서버 응답이 오면 다시 한 번 render. 이후 wfc:data 마다. */
 export function onData(render: (d: Data) => void): void {

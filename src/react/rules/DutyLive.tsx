@@ -24,6 +24,7 @@ function Duty() {
   // 저장 중인 줄. 끝날 때까지 방금 고른 값으로 보여 주고 그 줄은 잠근다.
   const [pending, setPending] = useState<Record<string, RotationRow>>({});
   if (!data) return <Loading />;
+  if (data.limited) return null;
 
   const save = async (r: RotationRow, key: DutyKey, value: string | boolean) => {
     const id = rowId(r);

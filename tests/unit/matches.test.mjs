@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromMatch, isVideoUrl, matchLabel, snapshot, vestOf } from '../../src/lib/matches.ts';
+import { fromMatch, isVideoUrl, matchLabel, snapshot, vestOf, peopleOf } from '../../src/lib/matches.ts';
 import { addGuest, initialTeams, moveTo, playerKey, guestKey, togglePicked } from '../../src/lib/teams.ts';
 import { normalizeMatch, normalizeData, EMPTY } from '../../src/lib/api.ts';
 
@@ -104,4 +104,10 @@ test('상대팀 매치 — 결과·전적·우리 팀 하나 스냅샷(2026-09-2
   assert.equal(snap.lineup.length, 1);
   assert.deepEqual(snap.lineup[0].members.map((m) => m.name), ['김준영', '용병A']);
   assert.equal(M2.snapshotSquad({ teams: 2, picked: [], guests: [], assign: {} }, players).ok, false);
+});
+test('로그인 전 데이터: 명단 없이 인원 수만 온다', () => {
+  const d = normalizeData({ limited: true, players: [], matches: [{ id: 1, date: '2026-12-27', people: 15, lineup: [] }] });
+  assert.equal(d.limited, true); assert.equal(peopleOf(d.matches[0]), 15);
+  assert.equal(normalizeData({ players: [] }).limited, undefined);
+  assert.equal(peopleOf({ lineup: [{ vest: 'none', members: [{ num: 1, name: '가' }] }] }), 1);
 });

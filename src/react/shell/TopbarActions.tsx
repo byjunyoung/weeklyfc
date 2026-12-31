@@ -8,7 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState, type ReactNode } from 'react';
-import { changeClaim, claim, claimedNums, refreshMe } from '../../lib/api';
+import { changeClaim, claim, claimedNums, refreshMe, reload } from '../../lib/api';
 import { cachedMe, finishKakao, kakaoReady, kakaoUrl, logout, sendCode, verifyCode } from '../../lib/auth';
 import ThemeRoot from '../ThemeRoot';
 import { Sheet, useNotify } from '../ui';
@@ -78,6 +78,7 @@ function Actions() {
   };
   // 로그인 직후 — 이름을 고른 사람은 끝, 처음이면 이름 선택으로.
   const signedIn = async (m: { num?: number | null; name?: string | null }) => {
+    await reload();
     if (m.num) { setOpen(false); notify.ok(`${m.name ?? ''} 로그인`); return; }
     setTaken(await claimedNums().catch(() => [])); setStep('claim'); setOpen(true);
   };
@@ -95,6 +96,7 @@ function Actions() {
   const onClaim = (num: number) => run(async () => {
     if (!/^\d{4}$/.test(last4)) throw new Error('전화번호 뒤 4자리를 넣어 주세요');
     const m = step === 'change' ? await changeClaim(num, last4) : await claim(num, last4);
+    await reload();
     setOpen(false); setPick(null);
     notify.ok(`${m.name ?? ''}(으)로 ${step === 'change' ? '바꿨습니다' : '등록했습니다'}`);
   });
@@ -102,7 +104,7 @@ function Actions() {
     setErr(null); setPick(null); setStep('change');
     claimedNums().then(setTaken).catch(() => {});
   };
-  const onLogout = () => run(async () => { await logout(); setOpen(false); });
+  const onLogout = () => run(async () => { await logout(); setOpen(false); await reload(); });
 
   const label = !me.login ? '로그인' : me.num ? meLabel(players, me.num) : '이름 선택';
   const adminMenu = [
@@ -142,7 +144,7 @@ function Actions() {
                 카카오 로그인
               </button>
             )}
-            <p className="muted">{kakao ? '또는 이메일로' : '이메일로'} 6자리 코드를 보내 드립니다. 티어 대결과 등번호 변경은 로그인해야 할 수 있습니다.</p>
+            <p className="muted">{kakao ? '또는 이메일로' : '이메일로'} 6자리 코드를 보내 드립니다. 팀 명단과 티어는 로그인하고 이름을 골라야 보입니다.</p>
             <TextInput key="email" label="이메일" type="email" inputMode="email" autoComplete="email" size="lg" hasAutoFocus={!kakao} value={email} onChange={setEmail} onEnter={onSend} />
           </>
         )}

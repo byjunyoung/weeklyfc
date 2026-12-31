@@ -5,6 +5,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { useEffect, useState } from 'react';
 import { MAX_COUNT, MIN_COUNT, SHAPES, type PitchKind } from '../../lib/formation';
 import * as L from '../../lib/lineup';
+import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Seg, useMedia, useNotify } from '../ui';
 import { useData } from '../useData';
@@ -33,6 +34,7 @@ function Lineup() {
   }, [selected]);
 
   if (!data) return <Loading />;
+  if (data.limited) return <MemberOnly />;
 
   const rows = byOvr(data.players.filter((p) => pos === 'ALL' || p.pos === pos));
   const filled = st.slots.filter((x) => x != null).length;

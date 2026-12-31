@@ -28,7 +28,7 @@ export function Thumb({ url }: { url: string }) {
 
 export function MatchItem({ m, year, note }: { m: Match; year: number; note: string }) {
   const res = M.resultOf(m);
-  const people = m.lineup.reduce((n, t) => n + t.members.length, 0);
+  const people = M.peopleOf(m);
   const meta = [m.opponent ? (res ? `${m.scoreUs} : ${m.scoreThem}` : '결과 입력 전') : '자체전', people > 0 && `${people}명`, !M.isVideoUrl(m.video) && '영상 없음', note].filter(Boolean).join(' · ');
   return (
     <a className="match-item" href={href(`/matches/scenes/?id=${m.id}`)}>

@@ -7,6 +7,7 @@ import { tierByNum } from '../../lib/card';
 import { ovr } from '../../lib/stats';
 import { titleOf } from '../../lib/titles';
 import { href } from '../../lib/url';
+import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Seg, useMedia } from '../ui';
 import { useAdmin } from '../useAdmin';
@@ -26,6 +27,7 @@ function Squad() {
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   if (!data) return <Loading />;
+  if (data.limited) return <MemberOnly />;
 
   const tiers = tierByNum(data.players);
   const found = byOvr(data.players.filter((p) => (pos === 'ALL' || p.pos === pos) && (!q.trim() || p.name.includes(q.trim()))));

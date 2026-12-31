@@ -9,6 +9,7 @@ import { ovr, STAT_KO } from '../../lib/stats';
 import { pairKey, pickPair, QUESTION, rivalPairs, tierRows, tierRules, type TierKey } from '../../lib/tier';
 import { STAT_KEYS, type Placing, type Player, type StatKey } from '../../lib/types';
 import { href } from '../../lib/url';
+import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Seg, useNotify } from '../ui';
 import { useData } from '../useData';
@@ -163,6 +164,7 @@ function Tier() {
   }, []);
 
   if (!data) return <Loading />;
+  if (data.limited) return <MemberOnly />;
   const players = data.players;
   const focusName = focus != null ? players.find((p) => p.num === focus)?.name : undefined;
 

@@ -92,7 +92,7 @@ function Home() {
               {join && <dl className="kv"><div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div></dl>}
             </>) : (
               <div className="inline-cta">
-                <p className="muted">로그인하면 받은 피드백과 내 순위, 참가 기록이 보입니다.</p>
+                <p className="muted">{me.login ? '이름을 고르면' : '로그인하면'} 팀 명단, 티어, 받은 피드백, 참가 기록이 보입니다.</p>
                 <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
               </div>
             )}
@@ -107,7 +107,7 @@ function Home() {
         </section>
       )}
 
-      <div className="home-pair">
+      {!data.limited && <div className="home-pair">
         {join && (
           <Section title={`${join.year}년 참가`} aside={<span className="muted">{join.total}경기</span>}>
             <ol className="rows">
@@ -130,7 +130,7 @@ function Home() {
             </div>
           </Section>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

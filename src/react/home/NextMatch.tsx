@@ -1,7 +1,7 @@
 // 홈의 「다음 경기」 — 저장된 경기 가운데 오늘이거나 앞으로 치를 것. 내 팀을 먼저 알려 준다.
 // 관리자에게는 경기가 없을 때 등록, 있을 때 공지 버튼이 붙는다.
 import { Button } from '@astryxdesign/core/Button';
-import { guestLabel, matchLabel, planText, vestOf } from '../../lib/matches';
+import { guestLabel, matchLabel, peopleOf, planText, vestOf } from '../../lib/matches';
 import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import { messageLink } from '../kakao/messages';
@@ -15,7 +15,7 @@ export default function NextMatch({ m, me, today, admin }: { m: Match | null; me
     </Section>
   ) : null;
   const mine = me == null ? null : m.lineup.find((t) => t.members.some((x) => x.num === me));
-  const people = m.lineup.reduce((n, t) => n + t.members.length, 0);
+  const people = peopleOf(m);
   return (
     <Section title={m.date === today ? '오늘 경기' : '다음 경기'} aside={<a href={href(`/matches/scenes/?id=${m.id}`)}>팀 전체</a>}>
       <div>

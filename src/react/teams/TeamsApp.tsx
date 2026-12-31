@@ -16,6 +16,7 @@ import { PLACES } from '../../lib/rules';
 import { href } from '../../lib/url';
 import { messageLink } from '../kakao/messages';
 import PasteRoster from '../kakao/PasteRoster';
+import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Seg, useConfirm, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
@@ -72,6 +73,7 @@ function Teams() {
   const commit = (fn: (prev: T.TeamsState) => T.TeamsState): void => { setSt(fn); };
 
   if (!data) return <Loading />;
+  if (data.limited) return <MemberOnly />;
 
   const players = data.players;
   const base = editing ? data.matches.find((m) => m.id === editing.id) : data.matches.find((m) => m.date === date) ?? data.matches.find((m) => m.time || m.place);
