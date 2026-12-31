@@ -9,12 +9,12 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState, type ReactNode } from 'react';
 import { changeClaim, claim, claimedNums, refreshMe, reload } from '../../lib/api';
-import { cachedMe, finishKakao, kakaoUrl, logout } from '../../lib/auth';
+import { cachedMe, finishKakao, kakaoUrl, logout, session } from '../../lib/auth';
 import ThemeRoot from '../ThemeRoot';
 import { Sheet, useNotify } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
-import { meLabel, pickOrder } from './labels';
+import { guessPlayer, meLabel, pickOrder } from './labels';
 import { href } from '../../lib/url';
 
 type Step = 'login' | 'claim' | 'account' | 'change';
@@ -30,6 +30,7 @@ function Actions() {
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState<number[]>([]);
   const [pick, setPick] = useState<number | null>(null); // 고른 이름 — 확인 누르기 전
+  const [guess, setGuess] = useState(false); // 카톡 이름으로 먼저 짚어 볼 차례
   const [last4, setLast4] = useState(''); // 고른 선수 전화번호 뒤 4자리 — 본인 확인
 
   // 페이지마다 한 번 서버에서 다시 읽는다 — 다른 기기에서 차지했거나 관리자가 풀었으면 여기서 맞춰진다.
@@ -52,13 +53,21 @@ function Actions() {
     const m = cachedMe();
     const s: Step = !m.login ? 'login' : m.num ? 'account' : 'claim';
     setStep(s);
-    if (s === 'claim') claimedNums().then(setTaken).catch(() => {});
+    if (s === 'claim') claimedNums().then((t) => { setTaken(t); setGuess(true); }).catch(() => {});
     setOpen(true);
   };
   useEffect(() => {
     window.addEventListener('wfc:open-me', openFlow);
     return () => window.removeEventListener('wfc:open-me', openFlow);
   }, []);
+
+  // 명단과 고른 이름이 다 오면 한 번만 짚는다. 틀리면 「다시 선택」으로 목록을 본다.
+  useEffect(() => {
+    if (!guess || step !== 'claim' || !players.length) return;
+    setGuess(false);
+    const n = guessPlayer(players, taken, session()?.nick ?? '');
+    if (n != null) { setPick(n); setLast4(''); }
+  }, [guess, step, players, taken]);
 
   // 옛 화면의 toast()(src/lib/html.ts)가 부르는 다리.
   useEffect(() => {
@@ -76,7 +85,7 @@ function Actions() {
   const signedIn = async (m: { num?: number | null; name?: string | null }) => {
     await reload();
     if (m.num) { setOpen(false); notify.ok(`${m.name ?? ''} 로그인`); return; }
-    setTaken(await claimedNums().catch(() => [])); setStep('claim'); setOpen(true);
+    setTaken(await claimedNums().catch(() => [])); setStep('claim'); setGuess(true); setOpen(true);
   };
   const onKakao = () => run(async () => { location.assign(await kakaoUrl(location.href)); });
   const onClaim = (num: number) => run(async () => {

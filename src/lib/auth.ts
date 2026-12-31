@@ -10,7 +10,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
 const SESSION_KEY = 'wfc_session_v1';
 const ME_KEY = 'wfc_me_v2';
 
-export type Session = { access_token: string; refresh_token: string; expires_at: number; email: string };
+export type Session = { access_token: string; refresh_token: string; expires_at: number; email: string; nick?: string };
 export type Me = { login: boolean; email?: string; num?: number | null; name?: string | null; admin?: boolean; today?: number; todayBy?: Record<string, number>; canChange?: boolean; placed?: number[] };
 
 const store = {
@@ -50,6 +50,7 @@ function saveSession(r: Raw, email: string): Session {
     access_token: String(r.access_token ?? ''), refresh_token: String(r.refresh_token ?? ''),
     expires_at: Number(r.expires_at ?? Math.floor(Date.now() / 1000) + Number(r.expires_in ?? 3600)),
     email: String((r.user as Raw | undefined)?.email ?? email),
+    nick: String(((r.user as Raw | undefined)?.user_metadata as Raw | undefined)?.name ?? ''),   // 카톡 프로필 이름 — 본인이 바꿀 수 있어 추천에만 쓴다
   };
   store.set(SESSION_KEY, s);
   return s;
