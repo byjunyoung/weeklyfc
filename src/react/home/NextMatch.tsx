@@ -2,12 +2,22 @@
 // 관리자에게는 경기가 없을 때 등록, 있을 때 공지 버튼이 붙는다.
 import { Button } from '@astryxdesign/core/Button';
 import { guestLabel, matchLabel, peopleOf, planText, vestOf } from '../../lib/matches';
-import type { Match } from '../../lib/types';
+import type { Match, Plan } from '../../lib/types';
 import { href } from '../../lib/url';
 import { messageLink } from '../kakao/messages';
 import { Section } from '../ui';
 
-export default function NextMatch({ m, me, today, admin }: { m: Match | null; me: number | null; today: string; admin: boolean }) {
+export default function NextMatch({ m, plan, me, today, admin }: { m: Match | null; plan: Plan | null; me: number | null; today: string; admin: boolean }) {
+  // 캘린더에만 있는 경기 — 팀은 아직 없다
+  if (plan) return (
+    <Section title={plan.date === today ? '오늘 경기' : '다음 경기'}>
+      <div>
+        <p><b>{matchLabel(plan.date, Number(today.slice(0, 4)))}</b></p>
+        <p className="muted">{planText(plan)}</p>
+      </div>
+      {admin && <Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} />}
+    </Section>
+  );
   if (!m) return admin ? (
     <Section title="다음 경기">
       <p className="muted">등록된 경기가 없습니다.</p>

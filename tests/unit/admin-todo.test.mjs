@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMatch, todos } from '../../src/lib/adminTodo.ts';
+import { nextMatch, nextPlan, todos } from '../../src/lib/adminTodo.ts';
 const P = (num, name, v = 70) => ({ num, jersey: num, name, pos: '', detail: '', foot: '', vest: null, note: '', pace: v, dribble: v, pass: v, shoot: v, defend: v, stamina: v, rot: null, avatar: '' });
 const M = (id, date, o = {}) => ({ id, date, video: 'https://youtu.be/abcdefghijk', opponent: '', scoreUs: null, scoreThem: null, lineup: [{ vest: 'none', members: [{ num: 1, name: '가' }] }], ...o });
 test('다음 경기는 오늘을 포함해 가장 가까운 것', () => {
@@ -15,4 +15,11 @@ test('치른 경기의 빈 곳만 할 일이 된다', () => {
   assert.deepEqual(t.lineup, [{ label: '26/12/27', to: '/matches/new/?edit=3' }]);
   assert.deepEqual(t.place, [{ label: '나', to: '/squad/place/?num=2' }]); assert.deepEqual(t.phone, [{ label: '나', to: '/squad/2/' }]);
   assert.deepEqual(todos({ players: [P(1, '가')], matches: [M(3, '2026-12-27')] }, '2027-01-03', null), []);
+});
+test('캘린더 일정은 저장된 경기보다 앞설 때만 다음 경기가 된다', () => {
+  const s = [{ date: '2027-01-09', time: '11시', place: '가' }, { date: '2027-01-02', time: '10시', place: '나' }];
+  assert.equal(nextPlan({ matches: [], schedule: s }, '2027-01-01').date, '2027-01-02');
+  assert.equal(nextPlan({ matches: [M(1, '2027-01-02')], schedule: s }, '2027-01-01'), null);
+  assert.equal(nextPlan({ matches: [M(1, '2027-01-02')], schedule: s }, '2027-01-03').date, '2027-01-09');
+  assert.equal(nextPlan({ matches: [] }, '2027-01-01'), null);
 });

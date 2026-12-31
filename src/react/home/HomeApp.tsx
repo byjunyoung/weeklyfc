@@ -16,7 +16,7 @@ import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import { MatchItem } from '../matches/MatchItem';
 import { useAdmin } from '../useAdmin';
-import { nextMatch } from '../../lib/adminTodo';
+import { nextMatch, nextPlan } from '../../lib/adminTodo';
 import AdminTodo from './AdminTodo';
 import { attendance, dutyMonths } from './model';
 import NextMatch from './NextMatch';
@@ -61,7 +61,7 @@ function Home() {
 
   return (
     <div className="stack">
-      <NextMatch m={next} me={me.num ?? null} today={today} admin={admin} />
+      <NextMatch m={next} plan={nextPlan(data, today)} me={me.num ?? null} today={today} admin={admin} />
       {admin && <AdminTodo data={data} />}
       <div className="home-top">
         <section className="stack-sm">

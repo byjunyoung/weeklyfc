@@ -1,7 +1,7 @@
 // src/lib/adminTodo.ts — 관리자 할 일(2026-12-31). 저장된 데이터에서 빈 곳만 찾는다. 순수 함수.
 import { isVideoUrl } from './matches.ts';
 import { ovr } from './stats.ts';
-import type { Data, Match } from './types.ts';
+import type { Data, Match, Plan } from './types.ts';
 
 export type TodoItem = { label: string; to: string };
 export type Todo = { key: string; title: string; unit: '명' | '경기'; items: TodoItem[] };
@@ -9,6 +9,13 @@ export type Todo = { key: string; title: string; unit: '명' | '경기'; items: 
 /** 다가오는 경기 가운데 가장 가까운 것(오늘 포함). */
 export const nextMatch = (matches: Match[], today: string): Match | null =>
   matches.filter((m) => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+
+/** 캘린더의 다음 일정. 같은 날이나 더 이른 경기가 이미 저장돼 있으면 그 경기가 먼저라 null. */
+export const nextPlan = (data: Pick<Data, 'matches' | 'schedule'>, today: string): Plan | null => {
+  const p = (data.schedule ?? []).filter((x) => x.date >= today && !data.matches.some((m) => m.date === x.date)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const m = nextMatch(data.matches, today);
+  return p && !(m && m.date <= p.date) ? p : null;
+};
 
 const md = (d: string, year: number): string => { const [y, m, dd] = d.split('-').map(Number); return y === year ? `${m}/${dd}` : `${String(y).slice(2)}/${m}/${dd}`; };
 

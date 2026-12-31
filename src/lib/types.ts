@@ -23,8 +23,11 @@ export type Match = { id: number; date: string; lineup: MatchTeam[]; video: stri
   people?: number };
 /** 배치 진행(2026-11-02) — 확정 기준 인원(need)과 배치 전 선수마다 판정을 낸 사람 수. 누가 냈는지는 안 온다. */
 export type Placing = { need: number; count: Record<number, number> };
+/** 캘린더에서 읽은 예정 경기. 팀을 나눠 저장하기 전의 날짜·시간·구장. */
+export type Plan = { date: string; time: string; place: string };
 export type Data = { players: Player[]; rotation: RotationRow[]; statLog: StatLogRow[]; matches: Match[]; placing?: Placing;
   /** 로그인하지 않았거나 이름을 안 골라 서버가 일부만 보냈다(2026-12-31). */
-  limited?: boolean };
+  limited?: boolean;
+  schedule?: Plan[] };
 export const STAT_KEYS = ['pace', 'dribble', 'pass', 'shoot', 'defend', 'stamina'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];

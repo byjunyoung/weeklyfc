@@ -71,7 +71,8 @@ export function normalizeData(d: Raw): Data {
     rotation: arr(d.rotation).map(normalizeRotation),
     // 최신이 위로 — 서버는 오래된 것부터 보낸다(옛 시트와 같은 순서)라 뒤집는다.
     statLog: arr(d.statLog).map(normalizeStatLog).filter((x): x is StatLogRow => x !== null).reverse(),
-    matches: arr(d.matches).map(normalizeMatch).filter((m): m is Match => m !== null), placing: normalizePlacing(d.placing), ...(d.limited === true ? { limited: true } : {}) };
+    matches: arr(d.matches).map(normalizeMatch).filter((m): m is Match => m !== null), placing: normalizePlacing(d.placing), ...(d.limited === true ? { limited: true } : {}),
+    ...(Array.isArray(d.schedule) ? { schedule: arr(d.schedule).map((r) => ({ date: day(r.date), time: String(r.time ?? '').trim(), place: String(r.place ?? '').trim() })) } : {}) };
 }
 /** 옛 캐시(v3)엔 이 칸이 없다 — 기본 기준 3명, 진행 없음으로 채운다. */
 export function normalizePlacing(v: unknown): Placing {
@@ -284,6 +285,16 @@ export async function saveMatch(date: string, lineup: MatchTeam[], video: string
   if (inflight) await inflight.catch(() => {});
   await refresh();
   return num(r.id);
+}
+export type CalendarState = { connected: boolean; note: string; count: number };
+const calendarOf = (r: Raw): CalendarState => ({ connected: r.connected === true, note: String(r.note ?? ''), count: num(r.count) });
+/** 구글 캘린더 연결 상태(관리자). 주소는 돌려주지 않는다. */
+export async function calendarState(): Promise<CalendarState> { return calendarOf(await rpc('calendar_state')); }
+export async function setCalendar(url: string): Promise<CalendarState> {
+  const s = calendarOf(await rpc('set_calendar', { p_url: url }));
+  if (inflight) await inflight.catch(() => {});
+  await refresh().catch(() => {});
+  return s;
 }
 /** 경기 시간과 구장(관리자). 빈 글자면 지운다. */
 export async function setMatchPlan(id: number, time: string, place: string): Promise<void> {
