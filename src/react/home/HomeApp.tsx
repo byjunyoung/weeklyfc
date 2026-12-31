@@ -87,11 +87,11 @@ function Home() {
         </section>
         <div className="stack">
           {mine && total > 0 && (
-            <Section title={`받은 피드백 ${total}`} aside={<a href={href('/matches/?mine=1')}>전체 피드백</a>}>
+            <Section title={`받은 피드백 ${total}개`} aside={<a href={href('/matches/?mine=1')}>전체 피드백</a>}>
               {notes && <div className="rows">
                 {notes.list.map((n) => (
-                  <a key={n.id} className="row note-row" href={href(`/matches/scenes/?id=${notes.match}&s=${n.id}`)}>
-                    <span className="sc-time">{n.start == null ? '시간 없음' : formatTime(n.start)}</span><span className="note-text">{n.body}</span>
+                  <a key={n.id} className="row sc-item note-row" href={href(`/matches/scenes/?id=${notes.match}&s=${n.id}`)}>
+                    <span className="note-text">{n.body}</span><span className="sc-meta">{n.start == null ? '시간 없음' : formatTime(n.start)}</span>
                   </a>
                 ))}
               </div>}

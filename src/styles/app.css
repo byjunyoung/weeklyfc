@@ -24,7 +24,7 @@ body {
 @layer reset {
   h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
   ul { padding: 0; list-style: none; }
-  h2 { font-size: 17px; line-height: 1.35; font-weight: 700; }
+  h2 { font-size: 18px; line-height: 1.35; font-weight: 700; }
   h3 { font-size: 15px; line-height: 1.4; font-weight: 700; }
   button { font: inherit; color: inherit; cursor: pointer; }
   button:disabled { cursor: default; }
@@ -48,7 +48,7 @@ input, select, textarea { font-size: 16px; }
 .page-title { font-size: 24px; line-height: 1.3; font-weight: 700; margin-block-end: 12px; }
 .load-err { padding: 12px 16px; margin-block-end: 16px; border-radius: var(--radius-container); background: var(--color-error-muted); }
 .load-err button { min-height: 44px; border: 0; background: none; text-decoration: underline; padding-inline: 8px; }
-.site-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; width: 100%; max-width: 960px; margin-inline: auto; box-sizing: border-box; padding: 16px 16px calc(24px + var(--tabbar-h)); color: var(--color-text-secondary); font-size: 13px; align-items: center; }
+.site-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; width: 100%; max-width: 960px; margin-inline: auto; box-sizing: border-box; padding: 16px 16px calc(24px + var(--tabbar-h)); color: var(--color-text-secondary); font-size: 14px; align-items: center; }
 .foot-links { display: flex; gap: 16px; }
 .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -167,7 +167,7 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .mi-acts { display: flex; align-items: center; gap: 8px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
 .mi-acts::-webkit-scrollbar { display: none; }
 .mi-acts > * { flex: none; }
-.pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mi-fill); color: inherit; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-element); background: var(--mi-fill); color: inherit; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pill.is-primary { background: var(--color-accent); color: var(--color-on-accent); }
 .mi-box { display: flex; flex-direction: column; border-radius: var(--radius-container); background: var(--mi-fill); }
 .mi-head { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 44px; padding: 12px 16px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -187,19 +187,19 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 @media (max-width: 899px) {
   .sc:not(.is-big) { display: contents; }
   .sc:not(.is-big) .sc-video { position: sticky; top: var(--topbar-h); z-index: 5; width: min(100vw, (100dvh - var(--topbar-h)) * 16 / 9); min-width: 0; margin-inline: calc(50% - min(50vw, (100dvh - var(--topbar-h)) * 8 / 9)); border-radius: 0; }
-  .sc:not(.is-big) .sc-now > .sc-text { font-size: 17px; line-height: 1.6; }
+  .sc:not(.is-big) .sc-now > .sc-text { font-size: 18px; line-height: 1.6; }
   .sc:not(.is-big) :is(.sc-now, .sc-bar) { scroll-margin-block-start: calc(var(--topbar-h) + 56.25vw + 8px); }
 }
 /* 크게 보기: 기본은 영상 아래 한 줄, 화면이 길쭉하면 영상은 높이를 꽉 채우고 남는 옆자리에 설명을 둔다. */
 .sc.is-big { position: fixed; inset: 0; z-index: 1000; gap: 0; background: #000; color: #fff; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 .is-big .sc-video { flex: 1; width: 100%; min-width: 0; min-height: 0; margin: 0; aspect-ratio: auto; border-radius: 0; }
-.is-big .sc-now { flex: none; flex-direction: row; align-items: center; gap: 12px; padding: 6px 12px; border: 0; border-radius: 0; background: #000; color: #fff; }
+.is-big .sc-now { flex: none; flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; border: 0; border-radius: 0; background: #000; color: #fff; }
 .is-big .sc-head { flex: 0 1 auto; max-width: 40%; }
 .is-big .sc-head h2 { font-size: 18px; line-height: 1.4; }
 .is-big .sc-head.is-cut { display: none; }   /* 제목이 본문 앞부분을 자른 것이면 본문만 크게 */
 .is-big .sc-head p { display: none; }
 .is-big .sc-text { flex: 1; min-width: 0; max-height: 4.5em; overflow-y: auto; font-size: 18px; line-height: 1.5; }
-.is-big .sc-ctl { display: flex; flex: none; margin-inline-start: auto; gap: 6px; }
+.is-big .sc-ctl { display: flex; flex: none; margin-inline-start: auto; gap: 8px; }
 @media (orientation: portrait) and (max-width: 899px) {
   .sc.is-big { inset: auto; top: 0; left: 100vw; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; padding: env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) env(safe-area-inset-top, 0px); }
 }
@@ -255,6 +255,8 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .sc-bar { display: flex; gap: 8px; }
 .sc-bar button { min-height: 44px; }
 .sc-tools { display: flex; gap: 8px; margin-inline-start: auto; }
+/* 고르는 것(사람·평가)은 둥근 알약, 누르면 일이 되는 것은 네모 */
+.sc-act .chip, .panel-head > .chip { border-radius: var(--radius-element); }
 .sc-act { align-items: center; }
 .sc-act:empty { display: none; }
 .sc:not(.is-big) > .sc-now { padding: 0; border: 0; background: none; }
@@ -273,13 +275,13 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .tier-board { display: flex; flex-direction: column; }
 .tier-row { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding-block: 16px; align-items: start; }
 .tier-row + .tier-row { border-block-start: 1px solid var(--color-border); }
-.tier-badge { font-size: 22px; line-height: 36px; }
+.tier-badge { font-size: 24px; line-height: 36px; }
 .tier-row .muted { line-height: 36px; }
 .tier-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 12px 4px; }
 .tier-p { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-decoration: none; }
-.tier-name { font-size: 13px; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tier-name { font-size: 12px; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .duel { align-items: center; text-align: center; padding-block: 20px; }
-.duel-q { font-size: 22px; }
+.duel-q { font-size: 24px; }
 .duel-arena { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 480px; }
 .duel-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 184px; padding: 16px 8px; border: 1px solid var(--color-border-emphasized); border-radius: var(--radius-container); background: var(--color-background-surface); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) { .duel-pick:not([aria-disabled="true"]):hover { border-color: var(--color-text-primary); } }
@@ -379,6 +381,7 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 /* 홈 */
 /* 나란한 상자는 끝을 맞춘다. 짧은 쪽을 늘린다 */
 .home-top, .home-pair { display: grid; gap: 24px; }
+.home-top > .stack { gap: 24px; }
 .home-top > .stack > :last-child { flex: 1; }
 .home-top > *, .home-pair > * { min-width: 0; }
 @media (min-width: 900px) { .home-top { grid-template-columns: 3fr 2fr; } .home-pair { grid-template-columns: 1fr 1fr; } }
@@ -387,7 +390,8 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .match-rail > * { flex: 0 0 min(64vw, 240px); scroll-snap-align: start; }
 @media (min-width: 900px) { .match-rail { display: grid; grid-template-columns: repeat(4, 1fr); margin-inline: 0; padding-inline: 0; } .match-rail > :nth-child(n+5) { display: none; } }
 .stack:has(> .home-top) { gap: 24px; }
-.note-row { align-items: baseline; padding-block: 12px; min-height: 0; }
+.note-row { padding-block: 12px; min-height: 0; }
+.note-row + .note-row { border-block-start: 1px solid var(--color-border); }
 .note-text { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .join-row { min-height: 44px; }
 .join-row > :first-child { flex: none; min-width: 1.5em; }

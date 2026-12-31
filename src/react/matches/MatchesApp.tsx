@@ -41,7 +41,7 @@ function Matches() {
       <div className="stack">
         <div className="panel-head"><h2>받은 피드백</h2><a href={href('/matches/')}>전체 경기</a></div>
         {list.length === 0 && <EmptyState title="받은 피드백이 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '나를 지정한 피드백이 등록되면 보입니다.'} />}
-        <div className="match-grid">{list.map((m) => <MatchItem key={m.id} m={m} year={year} note={`받은 피드백 ${got[m.id]}`} />)}</div>
+        <div className="match-grid">{list.map((m) => <MatchItem key={m.id} m={m} year={year} note={`받은 피드백 ${got[m.id]}개`} />)}</div>
       </div>
     );
   }
@@ -50,7 +50,7 @@ function Matches() {
       {admin && <div className="bar"><Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} /></div>}
       {rec.played > 0 && <p>상대팀 전적 <b>{rec.w}승 {rec.d}무 {rec.l}패</b> <span className="muted">득점 {rec.gf}, 실점 {rec.ga}</span></p>}
       {matches.length === 0 && <EmptyState title="아직 저장된 경기가 없습니다" description="관리자가 팀 짜기에서 저장하면 여기에 쌓입니다." />}
-      <div className="match-grid">{matches.map((m) => <MatchItem key={m.id} m={m} year={year} note={counts[m.id] ? `피드백 ${counts[m.id]}` : ''} />)}</div>
+      <div className="match-grid">{matches.map((m) => <MatchItem key={m.id} m={m} year={year} note={counts[m.id] ? `피드백 ${counts[m.id]}개` : ''} />)}</div>
     </div>
   );
 }
