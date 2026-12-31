@@ -16,15 +16,15 @@ const when = (r: Reply): string => {
 };
 const Who = ({ r, size }: { r: Reply; size: number }) => <Face p={{ pos: r.pos, jersey: r.jersey }} size={size} />;
 
-/** 피드백 아래 한 줄. 댓글이 없으면 등록 버튼. */
+/** 피드백 아래 버튼 하나. 댓글이 없으면 「댓글 등록」. */
 export function ThreadLine({ scene, canReply, open, onOpen }: { scene: Scene; canReply: boolean; open: boolean; onOpen: () => void }) {
   const list = scene.replies;
-  if (!list.length) return canReply ? <div className="bar"><Button label="댓글 등록" size="lg" aria-expanded={open} onClick={onOpen} /></div> : null;
+  if (!list.length && !canReply) return null;
   const faces = [...new Map(list.map((r) => [r.by, r])).values()].slice(-3);
   return (
-    <button type="button" className="th-line" aria-expanded={open} onClick={onOpen}>
-      <span className="th-faces">{faces.map((r) => <Who key={r.id} r={r} size={28} />)}</span>
-      <b>댓글 {list.length}개</b><span className="muted">{when(list[list.length - 1])}</span>
+    <button type="button" className="chip th-line" aria-expanded={open} onClick={onOpen}>
+      {faces.length > 0 && <span className="th-faces">{faces.map((r) => <Who key={r.id} r={r} size={28} />)}</span>}
+      {list.length ? `댓글 ${list.length}개` : '댓글 등록'}
     </button>
   );
 }

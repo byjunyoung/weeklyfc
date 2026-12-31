@@ -2,6 +2,8 @@
 // 볼 수 있는지는 서버가 정한다. 여기로 온 것은 전부 보여도 되는 것이다.
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../../lib/api';
@@ -60,18 +62,19 @@ function VideoOnly({ url }: { url: string }) {
     <div className={`sc${big ? ' is-big' : ''}`}>
       <VideoBox vid={vid} player={player} from={0} />
       {big ? <section className="panel sc-now"><div className="sc-ctl"><SpeedCycle player={player} /><Button label="닫기" size="lg" onClick={closeBig} /></div></section>
-        : <div className="sc-bar"><Speed player={player} /><div className="chips"><button type="button" className="chip" onClick={openBig}>전체 화면</button></div></div>}
+        : <div className="sc-bar"><PlayerTools player={player} openBig={openBig} /></div>}
     </div>
   );
 }
 // 유튜브가 되는 속도 가운데 다섯 — 느리게 둘은 동작을 뜯어보려고, 빠르게 둘은 넘겨 보려고.
 const RATES = [0.25, 0.5, 1, 1.5, 2];
 type Player = ReturnType<typeof useClip>;
-/** 재생 속도 — 한 번 눌러 고른다. */
-function Speed({ player }: { player: Player }) {
+/** 영상 바로 아래 오른쪽: 재생 속도와 전체 화면. */
+function PlayerTools({ player, openBig }: { player: Player; openBig: () => void }) {
   return (
-    <div className="sc-speed" role="group" aria-label="재생 속도">
-      {RATES.map((r) => <button key={r} type="button" className="chip" aria-label={`${r}배속`} aria-pressed={player.rate === r} disabled={player.state !== 'ready'} onClick={() => player.speed(r)}>{r}×</button>)}
+    <div className="sc-tools">
+      <DropdownMenu button={{ label: `${player.rate}×`, 'aria-label': `재생 속도 ${player.rate}배`, isDisabled: player.state !== 'ready' }} alignment="end" items={RATES.map((r) => ({ label: `${r}×`, onClick: () => player.speed(r) }))} />
+      <Button label="전체 화면" onClick={openBig} />
     </div>
   );
 }
@@ -132,7 +135,6 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   });
   const cur: Scene = res.scenes.find((s) => s.id === id) ?? res.scenes[0];
   const seen = useReads(cur);
-  const mineRead = seen(cur).myReads;
   const at = list.findIndex((s) => s.id === cur.id);
   const [chain, setChain] = useState(false);
   const [edit, setEdit] = useState<Scene | null>(null);
@@ -166,7 +168,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     return () => { root.classList.remove('has-thread'); window.scrollTo(0, y); };
   }, [shown]);
   const opener = useRef<HTMLDivElement>(null);
-  const closeThread = () => { setThread(false); requestAnimationFrame(() => opener.current?.querySelector('button')?.focus({ preventScroll: true })); };
+  const closeThread = () => { setThread(false); requestAnimationFrame(() => opener.current?.querySelector<HTMLElement>('.th-line')?.focus({ preventScroll: true })); };
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
   useEffect(() => { player.arm(clip?.from ?? 0, clip?.to ?? Infinity); }, [clip?.from, clip?.to, player.arm]);
 
@@ -183,6 +185,8 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     try { await likeScene(cur.id, !cur.liked); await reload(); } catch (e) { notify.error((e as Error).message); } finally { setSaving(false); }
   };
   const { title, text } = splitBody(cur.body);
+  // 모두 같은 사람 것이면(받은 피드백만 보이는 팀원) 줄마다 이름을 되풀이하지 않는다.
+  const named = new Set(list.map((s) => s.who.map((w) => w.num).join())).size > 1;
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
   return (
@@ -190,40 +194,44 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
       <div className="stack">
       <div className={`sc${big ? ' is-big' : ''}`} ref={top}>
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
-        {vid && !big && (
+        {!big && (vid || list.length > 1) && (
           <div className="sc-bar" ref={now}>
-            <Speed player={player} />
-            <div className="chips">
-              <button type="button" className="chip" onClick={openBig}>전체 화면</button>
-            </div>
+            {list.length > 1 && <Button label="이전" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />}
+            {list.length > 1 && <Button label="다음" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />}
+            {vid && <PlayerTools player={player} openBig={openBig} />}
           </div>
         )}
-        <section className="panel sc-now" aria-label="선택한 피드백" ref={vid ? undefined : now}>
+        <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
           <div className={`sc-head${text === cur.body ? ' is-cut' : ''}`}>
             {text !== cur.body && <h2><TimeText text={title} onTime={jump} /></h2>}
-            <p className="muted">{vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}{cur.by && `, ${cur.by}`}</p>
-            {cur.only && <p className="muted">{cur.who.length ? `${cur.who.map((w) => w.name).join(', ')}에게만 보입니다` : '관리자에게만 보입니다'}</p>}
-            {mineRead != null && <p className="muted">{readLabel(mineRead)}{cur.who.length > 0 && ', 쓴 사람에게도 보입니다'}</p>}
-            {cur.reads.length > 0 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
+            <p className="muted">
+              {vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}
+              {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur)), cur.mark && FACE[cur.mark]].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}
+            </p>
+            {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
+            {cur.mine && !big && <MoreMenu label="피드백 메뉴" isDisabled={saving} items={[
+              { label: '수정', onClick: () => setEdit(cur) },
+              ...MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } })),
+            ]} />}
           </div>
           {text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>}
-          <div className="sc-ctl">
-            <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
-            <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
-            <Button label="다음" size="lg" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />
-            {big && <SpeedCycle player={player} />}
-            {big && <Button label="닫기" size="lg" onClick={closeBig} />}
-          </div>
-          {!big && (cur.canLike || cur.liked
-            ? <div className="chips"><button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button></div>
-            : cur.likes > 0 && <p className="muted">좋아요 {cur.likes}</p>)}
-          {cur.mine && !big && (
-            <div className="bar sc-own">
-              <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(t) => label({ mark: t })} />
-              <Button label="수정" onClick={() => setEdit(cur)} />
+          {big && (
+            <div className="sc-ctl">
+              <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
+              <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
+              <Button label="다음" size="lg" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />
+              <SpeedCycle player={player} />
+              <Button label="닫기" size="lg" onClick={closeBig} />
             </div>
           )}
-          {!big && (res.canReply || cur.replies.length > 0) && <div className="th-open" ref={opener}><ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} /></div>}
+          {!big && (
+            <div className="chips sc-act" ref={opener}>
+              {cur.canLike || cur.liked
+                ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
+                : cur.likes > 0 && <span className="muted">좋아요 {cur.likes}</span>}
+              <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />
+            </div>
+          )}
         </section>
       </div>
 
@@ -240,7 +248,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); if (matchMedia('(max-width: 899px)').matches) now.current?.scrollIntoView({ block: 'start' }); else toTop(); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {(s.only || s.mark || s.replies.length > 0 || readNote(seen(s))) && <span className="row-end muted">{[readNote(seen(s)), s.replies.length > 0 && `댓글 ${s.replies.length}`, s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' · ')}</span>}
+                {((named && s.only) || s.mark || s.replies.length > 0 || readNote(seen(s))) && <span className="row-end muted">{[readNote(seen(s)), s.replies.length > 0 && `댓글 ${s.replies.length}`, named && s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' · ')}</span>}
               </button>
             </li>
           ))}
@@ -268,7 +276,9 @@ function Scenes() {
     try { const r = await fetchMatchScenes(mid); if (n === seq.current) { setRes(r); setErr(false); } }
     catch { if (n === seq.current) setErr(true); }
   }, [mid]);
-  useEffect(() => { setRes(null); load(); }, [load, me.login, me.num, me.admin]);
+  // 로그아웃하거나 계정이 바뀌면 먼저 비운다. 처음 뜰 때 로그인 정보가 늦게 읽힌 것뿐이면 그대로 두고 새로 받는다(비우면 재생기가 두 번 만들어진다).
+  const wasIn = useRef(false);
+  useEffect(() => { if (wasIn.current) setRes(null); wasIn.current = me.login; load(); }, [load, me.login, me.num, me.admin]);
 
   const m = data?.matches.find((x) => x.id === mid);
   const back = <a className="back" href={href('/matches/')}>지난 경기</a>;
