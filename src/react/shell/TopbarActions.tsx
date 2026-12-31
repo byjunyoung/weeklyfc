@@ -18,6 +18,7 @@ import KakaoButton from './KakaoButton';
 import NoticeBell from './NoticeBell';
 import { guessPlayer, meLabel, pickOrder } from './labels';
 import { href } from '../../lib/url';
+import { pushOff } from '../../lib/push';
 
 type Step = 'login' | 'claim' | 'account' | 'change';
 
@@ -102,7 +103,7 @@ function Actions() {
     setErr(null); setPick(null); setStep('change');
     claimedNums().then(setTaken).catch(() => {});
   };
-  const onLogout = () => run(async () => { await logout(); setOpen(false); await reload(); });
+  const onLogout = () => run(async () => { await pushOff().catch(() => {}); await logout(); setOpen(false); await reload(); });
 
   const label = !me.login ? '로그인' : me.num ? meLabel(players, me.num) : '이름 선택';
   const adminMenu = [
