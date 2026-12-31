@@ -20,7 +20,3 @@ content_path = "./supabase/templates/code.html"
 [auth.email.template.magic_link]
 subject = "WEEKLY FC 로그인 코드"
 content_path = "./supabase/templates/code.html"
-
-# 폰 푸시. DB 가 PUSH_KEY 로 부르므로 로그인 토큰은 보지 않는다.
-[functions.push]
-verify_jwt = false

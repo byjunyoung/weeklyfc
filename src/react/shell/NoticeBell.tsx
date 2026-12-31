@@ -7,7 +7,6 @@ import { seoulToday } from '../../lib/html';
 import { matchLabel } from '../../lib/matches';
 import { href } from '../../lib/url';
 import { Sheet } from '../ui';
-import PushRow from './PushRow';
 import { useNotices } from '../useNotices';
 
 const Bell = () => (
@@ -42,7 +41,6 @@ export default function NoticeBell() {
             </a></li>
           ))}
         </ul>}
-        <PushRow />
       </Sheet>
     </>
   );
