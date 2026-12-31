@@ -4,13 +4,14 @@ import { Button } from '@astryxdesign/core/Button';
 import { guestLabel, matchLabel, peopleOf, planText, vestOf } from '../../lib/matches';
 import type { Match, Plan } from '../../lib/types';
 import { href } from '../../lib/url';
+import SubscribeLink from '../calendar/SubscribeLink';
 import { messageLink } from '../kakao/messages';
 import { Section } from '../ui';
 
 export default function NextMatch({ m, plan, me, today, admin }: { m: Match | null; plan: Plan | null; me: number | null; today: string; admin: boolean }) {
   // 캘린더에만 있는 경기 — 팀은 아직 없다
   if (plan) return (
-    <Section title={plan.date === today ? '오늘 경기' : '다음 경기'}>
+    <Section title={plan.date === today ? '오늘 경기' : '다음 경기'} aside={<SubscribeLink />}>
       <div>
         <p><b>{matchLabel(plan.date, Number(today.slice(0, 4)))}</b></p>
         <p className="muted">{planText(plan)}</p>

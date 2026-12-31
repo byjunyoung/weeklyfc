@@ -1,0 +1,7 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import SubscribePage from '../../react/calendar/SubscribePage.tsx';
+---
+<Shell title="캘린더 구독" description="WEEKLY FC 경기 일정을 내 캘린더에서 봅니다.">
+  <SubscribePage client:only="react" />
+</Shell>

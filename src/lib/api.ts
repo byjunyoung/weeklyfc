@@ -290,6 +290,8 @@ export type CalendarState = { connected: boolean; note: string; count: number };
 const calendarOf = (r: Raw): CalendarState => ({ connected: r.connected === true, note: String(r.note ?? ''), count: num(r.count) });
 /** 구글 캘린더 연결 상태(관리자). 주소는 돌려주지 않는다. */
 export async function calendarState(): Promise<CalendarState> { return calendarOf(await rpc('calendar_state')); }
+/** 내 캘린더 구독 키. 이름을 안 골랐으면 null. */
+export async function myCalendarKey(): Promise<string | null> { const k = (await rpc('my_calendar')).key; return typeof k === 'string' ? k : null; }
 export async function setCalendar(url: string): Promise<CalendarState> {
   const s = calendarOf(await rpc('set_calendar', { p_url: url }));
   if (inflight) await inflight.catch(() => {});
