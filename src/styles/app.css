@@ -177,9 +177,10 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .is-big .sc-video { flex: 1; width: 100%; min-width: 0; min-height: 0; margin: 0; aspect-ratio: auto; border-radius: 0; }
 .is-big .sc-now { flex: none; flex-direction: row; align-items: center; gap: 12px; padding: 6px 12px; border: 0; border-radius: 0; background: #000; color: #fff; }
 .is-big .sc-head { flex: 0 1 auto; max-width: 40%; }
-.is-big .sc-head h2 { font-size: 15px; }
+.is-big .sc-head h2 { font-size: 18px; line-height: 1.4; }
+.is-big .sc-head.is-cut { display: none; }   /* 제목이 본문 앞부분을 자른 것이면 본문만 크게 */
 .is-big .sc-head p { display: none; }
-.is-big .sc-text { flex: 1; min-width: 0; max-height: 3em; overflow-y: auto; font-size: 13px; line-height: 1.5; }
+.is-big .sc-text { flex: 1; min-width: 0; max-height: 4.5em; overflow-y: auto; font-size: 18px; line-height: 1.5; }
 .is-big .sc-ctl { display: flex; flex: none; margin-inline-start: auto; gap: 6px; }
 @media (orientation: portrait) and (max-width: 899px) {
   .sc.is-big { inset: auto; top: 0; left: 100vw; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; padding: env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) env(safe-area-inset-top, 0px); }
@@ -192,6 +193,9 @@ button.team-head[aria-disabled="true"] { cursor: default; }
   .is-big .sc-ctl { display: grid; grid-template-columns: 1fr 1fr; margin: auto 0 0; }
   .is-big .sc-ctl > * { padding-inline: 4px; }
   .is-big .sc-ctl > :nth-child(2):not(:last-child) { grid-column: 1 / -1; order: -1; }
+  /* 피드백이 있으면 읽을 수 있게 옆 칸을 넓힌다. 버튼은 두 줄로 줄여 글에 자리를 준다. */
+  .is-big .sc-now:has(.sc-head) { flex-basis: 30%; }
+  .is-big .sc-now:has(.sc-head) .sc-ctl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .sc-frame, .sc-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .sc-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; background: #000; color: #fff; text-align: center; }

@@ -174,12 +174,12 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
           </div>
         )}
         <section className="panel sc-now" aria-label="선택한 피드백" ref={vid ? undefined : now}>
-          <div className="sc-head">
+          <div className={`sc-head${text === cur.body ? ' is-cut' : ''}`}>
             <h2>{title}</h2>
             <p className="muted">{cur.start == null ? '시간 확인 필요' : `${formatTime(cur.start)}${cur.end == null ? '' : `-${formatTime(cur.end)}`}`}{cur.by && `, ${cur.by}`}</p>
             {cur.only && <p className="muted">{cur.who.length ? `${cur.who.map((w) => w.name).join(', ')}에게만 보입니다` : '관리자에게만 보입니다'}</p>}
           </div>
-          {text && <p className="sc-text">{text}</p>}
+          {text && <p key={cur.id} className="sc-text">{text}</p>}
           <div className="sc-ctl">
             <Button label="이전" size="lg" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />
             <Button label="구간 재생" size="lg" variant="primary" isDisabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)} />
