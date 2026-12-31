@@ -374,7 +374,7 @@ export async function setMatchScore(id: number, us: number | null, them: number 
 // ── 멤버십 · 장면 노트 (2026-12-30) ───────────────────────────
 // 장면(화면에서는 「피드백」)은 볼 수 있는 사람에게만 온다. 남지 않게 브라우저에 저장하지 않는다.
 export type Membership = { paid: boolean; canWrite: boolean; until: string | null };
-export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; total: number; scenes: Scene[] };
+export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; canReply: boolean; total: number; scenes: Scene[] };
 const asMembership = (r: Raw): Membership => ({ paid: r.paid === true, canWrite: r.canWrite === true, until: typeof r.until === 'string' && r.until ? r.until : null });
 /** 경기별 장면 개수. 누구나 본다. */
 export async function fetchSceneCounts(): Promise<Record<number, number>> {
@@ -388,8 +388,9 @@ export async function fetchMyMembership(): Promise<Membership> { return asMember
 export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
   const r = await rpc('match_scenes', { p_match: matchId });
   const list = Array.isArray(r.scenes) ? (r.scenes as Raw[]) : [];
-  return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, total: num(r.total),
+  return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, canReply: r.canReply === true, total: num(r.total),
     scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, only: s.only === true,
+      replies: (Array.isArray(s.replies) ? (s.replies as Raw[]) : []).map((x) => ({ id: num(x.id), parent: numOrNull(x.parent), by: String(x.by ?? ''), body: String(x.body ?? ''), date: String(x.date ?? ''), mine: x.mine === true, gone: x.gone === true })),
       who: (Array.isArray(s.who) ? (s.who as Raw[]) : []).map((w) => ({ num: num(w.num), name: String(w.name ?? '') })) })) };
 }
 export async function addScenes(matchId: number, rows: Draft[], who: number[]): Promise<void> { await rpc('add_scenes', { p_match: matchId, p_rows: rows, p_who: who }); }
@@ -397,6 +398,9 @@ export async function updateScene(s: Pick<Scene, 'id' | 'start' | 'end' | 'body'
   await rpc('update_scene', { p_id: s.id, p_start: s.start, p_end: s.end, p_body: s.body, p_tag: s.tag, p_mark: s.mark, ...(who ? { p_who: who } : {}) });
 }
 export async function deleteScene(id: number): Promise<void> { await rpc('delete_scene', { p_id: id }); }
+/** 피드백에 댓글을 단다. parent 를 주면 그 댓글의 답글. */
+export async function addReply(sceneId: number, body: string, parent: number | null): Promise<void> { await rpc('add_reply', { p_scene: sceneId, p_body: body, p_parent: parent }); }
+export async function deleteReply(id: number): Promise<void> { await rpc('delete_reply', { p_id: id }); }
 /** 관리자: 한 선수의 멤버십 기한과 올리기 허락. */
 export async function adminMembership(playerNum: number): Promise<Membership> { return asMembership(await rpc('admin_membership', { p_num: playerNum })); }
 export async function setMembership(playerNum: number, until: string | null, canWrite: boolean): Promise<void> {

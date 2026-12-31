@@ -199,6 +199,12 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .sc-head h2 { overflow-wrap: anywhere; }
 .sc-text { white-space: pre-line; overflow-wrap: anywhere; }
 .sc-ctl { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; }
+.rp { display: flex; flex-direction: column; gap: 12px; padding-block-start: 12px; border-block-start: 1px solid var(--color-border); }
+.rp h3 { font-size: inherit; }
+.rp ul { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rp li > ul { margin-block-start: 8px; padding-inline-start: 12px; border-inline-start: 2px solid var(--color-border-emphasized); }
+.rp-act { display: flex; margin-inline-start: -12px; }
+.rp-form { display: flex; flex-direction: column; gap: 8px; }
 .sc-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .sc-speed { display: grid; flex: 0 1 420px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .sc-speed .chip { justify-content: center; padding-inline: 0; font-variant-numeric: tabular-nums; }

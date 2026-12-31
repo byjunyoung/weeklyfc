@@ -8,7 +8,7 @@ import { fetchMatchScenes, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
-import { MARKS, clipOf, formatTime, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
+import { MARKS, clipOf, formatTime, replyCount, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import MemberOnly from '../MemberOnly';
@@ -19,6 +19,7 @@ import { useMeInfo } from '../useMe';
 import MatchInfo from '../matches/MatchInfo';
 import { RESULT_BADGE } from '../matches/MatchItem';
 import AddSheet from './AddSheet';
+import Replies, { type ReplyDraft } from './Replies';
 import SceneSheet from './SceneSheet';
 import { useClip } from './useClip';
 
@@ -131,6 +132,8 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const at = list.findIndex((s) => s.id === cur.id);
   const [chain, setChain] = useState(false);
   const [edit, setEdit] = useState<Scene | null>(null);
+  const [drafts, setDrafts] = useState<Record<number, ReplyDraft>>({});
+  const draft = drafts[cur.id] ?? { body: '', to: null };
   const [saving, setSaving] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const now = useRef<HTMLDivElement & HTMLElement>(null);
@@ -144,7 +147,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     if (c) player.play(c.from, c.to); else player.pause();
   };
   const player = useClip(vid, clip?.from ?? 0, () => {
-    const next = chain ? list.slice(at + 1).find((s) => s.start != null) : undefined;
+    const next = chain && !draft.body ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
   });
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
@@ -190,6 +193,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <Button label="수정" onClick={() => setEdit(cur)} />
             </div>
           )}
+          {!big && <Replies key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(d) => setDrafts((all) => ({ ...all, [cur.id]: d }))} reload={reload} />}
         </section>
       </div>
 
@@ -203,7 +207,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               <button type="button" className="row sc-row" aria-current={s.id === cur.id} onClick={() => { go(s); (matchMedia('(max-width: 899px)').matches ? now : top).current?.scrollIntoView({ block: 'start' }); }}>
                 <span className="sc-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                {(s.only || s.mark) && <span className="row-end muted">{[s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' ')}</span>}
+                {(s.only || s.mark || replyCount(s.replies) > 0) && <span className="row-end muted">{[replyCount(s.replies) > 0 && `댓글 ${replyCount(s.replies)}`, s.only && s.who.map((w) => w.name).join(', '), s.mark && FACE[s.mark]].filter(Boolean).join(' ')}</span>}
               </button>
             </li>
           ))}

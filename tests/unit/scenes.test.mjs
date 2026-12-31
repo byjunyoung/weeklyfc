@@ -58,3 +58,11 @@ test('첫 줄이 길면 제목은 짧게, 글은 빠짐없이', () => {
   assert.deepEqual(splitBody(`일단 나오는 거 굿. ${long}\n둘째`), { title: '일단 나오는 거 굿.', text: `${long}\n둘째` });
   assert.deepEqual(splitBody(`${long}\n둘째`), { title: `${'가'.repeat(36)}…`, text: `${long}\n둘째` });
 });
+
+test('댓글 — 답글을 묶고, 지운 자리는 세지 않는다', async () => {
+  const { threads, replyCount } = await import('../../src/lib/scenes.ts');
+  const r = (id, parent, gone = false) => ({ id, parent, gone, by: '', body: '', date: '', mine: false });
+  const list = [r(1, null, true), r(2, null), r(3, 1), r(4, 2), r(5, 1)];
+  assert.deepEqual(threads(list).map((t) => [t.top.id, t.under.map((x) => x.id)]), [[1, [3, 5]], [2, [4]]]);
+  assert.equal(replyCount(list), 4);
+});
