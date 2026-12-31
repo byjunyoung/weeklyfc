@@ -1,12 +1,13 @@
 // 상단바 알림. 누르면 목록이 열리고, 열면 읽은 것으로 남긴다.
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
+import { Switch } from '@astryxdesign/core/Switch';
 import { useState } from 'react';
-import { readNotices } from '../../lib/api';
+import { readNotices, setMail } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { matchLabel } from '../../lib/matches';
 import { href } from '../../lib/url';
-import { Sheet } from '../ui';
+import { Sheet, useNotify } from '../ui';
 import { useNotices } from '../useNotices';
 
 const Bell = () => (
@@ -16,7 +17,13 @@ const Bell = () => (
 );
 
 export default function NoticeBell() {
-  const { list } = useNotices();
+  const { list, mail } = useNotices();
+  const notify = useNotify();
+  const [mailOn, setMailOn] = useState<boolean | null>(null);
+  const onMail = (on: boolean) => {
+    setMailOn(on);
+    setMail(on).catch(() => { setMailOn(!on); notify.error('메일 설정을 바꾸지 못했습니다'); });
+  };
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState(false);
   const fresh = read ? 0 : list.filter((n) => n.fresh).length;
@@ -41,6 +48,7 @@ export default function NoticeBell() {
             </a></li>
           ))}
         </ul>}
+        <Switch label="메일로 받기" description="받은 피드백과 댓글만 보냅니다." value={mailOn ?? mail} onChange={onMail} />
       </Sheet>
     </>
   );
