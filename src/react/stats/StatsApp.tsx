@@ -79,7 +79,7 @@ function Stats() {
   const people = [...s.people].sort((a, b) => (Date.parse(lastActive(b) ?? '0') || 0) - (Date.parse(lastActive(a) ?? '0') || 0) || a.num - b.num);
   const cols: TableColumn<StatPerson & Record<string, unknown>>[] = [
     { key: 'name', header: '선수', renderCell: (p) => <a href={href(`/squad/${p.num}/`)}>{p.name}</a> },
-    { key: 'act', header: '최근 활동', renderCell: (p) => (lastActive(p) ? ago(lastActive(p), now) : ACTIVITY_KO.none) },
+    { key: 'act', header: '최근', renderCell: (p) => (lastActive(p) ? ago(lastActive(p), now) : ACTIVITY_KO.none) },
     { key: 'claimedAt', header: '계정', renderCell: (p) => (p.claimedAt ? '연결' : <span className="muted">미연결</span>) },
     { key: 'visitDays', header: '방문일', align: 'end' },
     { key: 'duels', header: '대결', align: 'end' },

@@ -32,6 +32,7 @@ export default function Pitch({ st, players, selected, land, onTapSlot, onSwap, 
       pendingFocusRef.current = null;
     }
 
+    let dragged = false;   // 끈 직후 따라오는 click 은 누르기로 치지 않는다
     function startDrag(e: PointerEvent, el: HTMLElement): void {
       if (e.button !== 0) return;
       const idx = Number(el.dataset.slot);
@@ -49,7 +50,8 @@ export default function Pitch({ st, players, selected, land, onTapSlot, onSwap, 
       const cancel = () => { off(); el.classList.remove('is-dragging'); el.style.translate = ''; };
       const up = (ev: PointerEvent) => {
         off();
-        if (!dragging) { onTapSlot(idx); return; }
+        if (!dragging) return;   // 누르기만 했으면 click 이 받는다. 여기서 바로 그리면 요소가 바뀌어, 열려 있던 선택 목록이 닫히지 않는다.
+        dragged = true; setTimeout(() => { dragged = false; });
         el.style.visibility = 'hidden';
         const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-slot]');
         el.style.visibility = '';
@@ -70,9 +72,11 @@ export default function Pitch({ st, players, selected, land, onTapSlot, onSwap, 
 
     pitch.querySelectorAll<HTMLElement>('[data-slot]').forEach((el) => {
       el.onpointerdown = (e) => startDrag(e, el);
-      // 키보드(Enter·Space)는 pointer 이벤트가 없다 — detail 0 인 click 으로만 들어온다.
       el.onclick = (e) => {
-        if (e.detail === 0) { pendingFocusRef.current = Number(el.dataset.slot); onTapSlot(Number(el.dataset.slot)); }
+        if (dragged) return;
+        // 키보드(Enter·Space)는 detail 0 인 click 으로 들어온다.
+        if (e.detail === 0) pendingFocusRef.current = Number(el.dataset.slot);
+        onTapSlot(Number(el.dataset.slot));
       };
     });
     const onBg = (e: MouseEvent) => { if (!(e.target as Element).closest('[data-slot]') && selected !== null) onDeselect(); };

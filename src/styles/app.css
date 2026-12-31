@@ -78,6 +78,8 @@ input, select, textarea { font-size: 16px; }
 .stack > *, .panel > * { min-width: 0; }
 .panel { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--color-background-card); border: 1px solid var(--color-border); border-radius: var(--radius-container); box-sizing: border-box; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-head > a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+.astryx-collapsible-trigger { min-height: 44px; margin-block: -12px; }
 .panel-aside { flex: none; }
 .panel-aside a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

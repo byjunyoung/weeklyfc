@@ -43,7 +43,7 @@ export function Sheet({ title, isOpen, onClose, children, footer, locked = false
   );
   return wide
     ? <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={520} maxHeight="86dvh" padding={0} purpose="form" aria-label={title}>{isOpen && body}</Dialog>
-    : <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange} label={title} padding={0} height="capped" purpose="form">{body}</BottomSheet>;
+    : <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange} label={title} padding={0} height="hug" purpose="form">{body}</BottomSheet>;
 }
 
 type Ask = { title: string; description: string; action: string; danger?: boolean; run: () => Promise<void> | void };
