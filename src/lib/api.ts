@@ -188,6 +188,11 @@ export async function refreshMe(): Promise<Me> {
 function proofOk(r: Raw): void { if (r.ok === false) throw new Error(String(r.error ?? '본인 확인에 실패했습니다')); }
 /** 명단 번호 차지 — 그 선수의 등록 전화번호 뒤 4자리로 본인 확인(2026-11-13). 먼저 고른 사람이 차지한다(관리자가 풀어 준다). */
 export async function claim(num: number, last4: string): Promise<Me> { proofOk(await rpc('claim', { p_num: num, p_last4: last4 })); return refreshMe(); }
+/** 새 팀원이 스스로 등록한다. 초대 코드가 맞으면 바로 팀원이 된다. */
+export async function joinTeam(v: { code: string; name: string; phone: string; pos: string; foot: string; birth: number | null }): Promise<void> {
+  await rpc('join_team', { p_code: v.code, p_name: v.name, p_phone: v.phone, p_pos: v.pos, p_foot: v.foot, p_birth: v.birth });
+  await Promise.all([refresh(), refreshMe()]);
+}
 /** 이미 차지된 번호들(누가인지는 안 알려 준다). */
 export async function claimedNums(): Promise<number[]> { const r = await rpc('claimed_nums'); return Array.isArray(r) ? (r as unknown[]).map(Number) : []; }
 export type MemberRow = { num: number; email: string; claimed_at: string };
@@ -215,12 +220,11 @@ export async function placePlayer(num: number, stats: Record<StatKey, number>): 
   if (inflight) await inflight.catch(() => {});
   await refresh();
 }
-/** 팀원 배치 판정 하나(2026-11-02) — 기준 인원이 모이면 서버가 중앙값으로 확정한다. 로그인·이름 고르기가 필요하다. */
-export async function submitPlacement(num: number, stats: Record<StatKey, number>): Promise<{ count: number; need: number; done: boolean }> {
-  const r = await rpc('submit_placement', { p_num: num, p_stats: stats });
+/** 내 처음 능력치. 능력치가 하나도 없을 때 한 번만 된다. */
+export async function setFirstStats(stats: Record<StatKey, number>): Promise<void> {
+  await rpc('set_first_stats', { p_stats: stats });
   if (inflight) await inflight.catch(() => {});
-  await Promise.all([refresh(), refreshMe()]);
-  return { count: Number(r.count) || 0, need: Number(r.need) || 3, done: r.done === true };
+  await refresh();
 }
 /** 등번호 고르기(2026-11-06 "이미 차지한 번호면 티어가 높으면 뺏을 수 있게"). num 을 주면 관리자가 그 선수의 번호를 정한다.
  *  주인 있는 번호는 서버가 티어를 보고 맞바꾸거나 거절한다 — 거절 문구(한국어)는 그대로 throw 되니 호출부가 보여 준다.

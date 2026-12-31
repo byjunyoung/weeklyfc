@@ -31,7 +31,7 @@ function Body({ onClose, players, num, admin }: Omit<Props, 'open'>) {
       : `${c.n}번 ${c.holder} ${c.state === 'steal' ? '가져올 수 있음' : '못 가져옴'}`,
   }));
   const picked = pick == null ? null : cells.find((c) => c.n === pick) ?? null;
-  const tierText = (t: string | null) => (t ? `(${t})` : '(배치 전)');
+  const tierText = (t: string | null) => (t ? `(${t})` : '(능력치 없음)');
 
   const onTap = (n: number) => {
     const c = cells.find((x) => x.n === n);

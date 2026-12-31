@@ -14,6 +14,7 @@ import ThemeRoot from '../ThemeRoot';
 import { Sheet, useNotify } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
+import KakaoButton from './KakaoButton';
 import { guessPlayer, meLabel, pickOrder } from './labels';
 import { href } from '../../lib/url';
 
@@ -85,6 +86,7 @@ function Actions() {
   const signedIn = async (m: { num?: number | null; name?: string | null }) => {
     await reload();
     if (m.num) { setOpen(false); notify.ok(`${m.name ?? ''} 로그인`); return; }
+    if (location.pathname.startsWith(href('/join/'))) { setOpen(false); return; }   // 새로 온 사람은 명단에 없다. 그 화면에서 이어서 등록한다
     setTaken(await claimedNums().catch(() => [])); setStep('claim'); setGuess(true); setOpen(true);
   };
   const onKakao = () => run(async () => { location.assign(await kakaoUrl(location.href)); });
@@ -130,10 +132,7 @@ function Actions() {
         {step === 'login' && (
           <>
             <p className="muted">팀 명단과 티어는 로그인하고 이름을 골라야 보입니다.</p>
-            <button type="button" className="kakao-btn" id="kakao-login" disabled={busy} onClick={onKakao}>
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.2 4.7 6.6l-1 3.6c-.1.4.3.7.6.5l4.3-2.8c.5 0 .9.1 1.4.1 5.5 0 10-3.5 10-8S17.5 3 12 3z" /></svg>
-              카카오 로그인
-            </button>
+            <KakaoButton id="kakao-login" busy={busy} onClick={onKakao} />
           </>
         )}
         {choosing && picked && (

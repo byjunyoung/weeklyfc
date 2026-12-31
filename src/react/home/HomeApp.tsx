@@ -95,7 +95,7 @@ function Home() {
                 <b>{mine.name}</b>
                 <span className="row-end">{ovr(mine) > 0
                   ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
-                  : '능력치 배치 전'}</span>
+                  : '능력치 없음'}</span>
               </a>
               {join && <dl className="kv"><div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div></dl>}
             </>) : (

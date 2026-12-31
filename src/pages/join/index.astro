@@ -1,0 +1,7 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import JoinPage from '../../react/join/JoinPage.tsx';
+---
+<Shell title="선수 등록" description="WEEKLY FC에 새로 온 팀원이 선수로 등록합니다.">
+  <JoinPage client:only="react" />
+</Shell>

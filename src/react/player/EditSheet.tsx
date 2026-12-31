@@ -28,9 +28,7 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
   useEffect(() => {
     if (!full) return;
     setV(playerFormDefaults(full.num, full)); setMoveTo(null); setMembers(null);
-    let live = true;
     adminMembers().then(setMembers).catch(() => {});
-    return () => { live = false; };
   }, [full]);
 
   const num = full?.num ?? 0;
@@ -98,7 +96,7 @@ export default function EditSheet({ full, onClose, players, isMine }: { full: Pl
               </div>
             )}
             <Collapsible trigger="능력치 직접 수정" defaultIsOpen={false}>
-              <p className="muted">평소에는 배치 대결과 티어 대결로 정합니다. 잘못 들어간 숫자를 바로잡을 때만 쓰세요.</p>
+              <p className="muted">처음은 본인이 정하고, 그 뒤로는 티어 대결로 움직입니다. 잘못 들어간 숫자를 바로잡을 때만 쓰세요.</p>
               <div className="two">
                 {STAT_KEYS.map((k) => <NumberInput key={k} label={STAT_KO[k]} size="lg" min={0} max={99} isIntegerOnly value={v[k]} onChange={(x: number | null) => { if (x != null) set(k, x); }} />)}
               </div>

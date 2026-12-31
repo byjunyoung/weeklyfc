@@ -5,9 +5,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { useEffect, useRef, useState } from 'react';
 import { vote } from '../../lib/api';
-import { ovr, STAT_KO } from '../../lib/stats';
+import { STAT_KO } from '../../lib/stats';
 import { pairKey, pickPair, QUESTION, rivalPairs, tierRows, tierRules, type TierKey } from '../../lib/tier';
-import { STAT_KEYS, type Placing, type Player, type StatKey } from '../../lib/types';
+import { STAT_KEYS, type Player, type StatKey } from '../../lib/types';
 import { href } from '../../lib/url';
 import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
@@ -37,30 +37,6 @@ function Board({ players, tierKey }: { players: Player[]; tierKey: TierKey }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/** 배치 중(2026-11-02) — 능력치가 아직 없는 선수. 팀원 판정이 기준 인원만큼 모여야 티어표에 들어온다. */
-function Pending({ players, placing, me, placed }: { players: Player[]; placing: Placing; me: number | null; placed: number[] }) {
-  const pending = players.filter((p) => ovr(p) === 0);
-  if (!pending.length) return null;
-  return (
-    <Section title="배치가 필요한 선수">
-      <p className="muted">능력치가 아직 없는 선수입니다. 팀원 {placing.need}명이 판정하면 항목마다 가운데 값으로 정해지고 티어표에 들어옵니다.</p>
-      <ul className="rows">
-        {pending.map((p) => {
-          const n = placing.count[p.num] ?? 0;
-          const note = p.num === me ? '본인' : placed.includes(p.num) ? '판정함' : '배치';
-          return (
-            <li key={p.num}>
-              <a className="row" href={href(p.num === me ? `/squad/${p.num}/` : `/squad/place/?num=${p.num}`)}>
-                <Face p={p} /><b>{p.name}</b><span className="muted">{n}/{placing.need}명</span><span className="row-end">{note}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
   );
 }
 
@@ -196,11 +172,10 @@ function Tier() {
         <Seg label="티어 기준" value={tierKey} onChange={setTierKey} options={KEYS} />
         <Board players={players} tierKey={tierKey} />
       </Section>
-      <Pending players={players} placing={data.placing ?? { need: 3, count: {} }} me={me.num ?? null} placed={me.placed ?? []} />
       <section className="panel">
         <Collapsible trigger="티어 대결 기준" defaultIsOpen={false}>
           <dl className="kv">
-            {tierRules({ daily: DAILY, perPlayer: PER_PLAYER, placeNeed: data.placing?.need ?? 3 }).map((r) => (
+            {tierRules({ daily: DAILY, perPlayer: PER_PLAYER }).map((r) => (
               <div key={r.label}><dt>{r.label}</dt><dd>{r.text}</dd></div>
             ))}
           </dl>

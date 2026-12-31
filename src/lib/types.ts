@@ -7,6 +7,7 @@ export type RotationRow = { year: number; month: number; p1: string; p2: string;
 /** 능력치를 누가 언제 어떻게 고쳤는지. 고친 사람(by)은 홈에서 고른 번호라 자칭이다 —
  *  막는 장치가 아니라 서로 보면서 조절되라고 남기는 기록이다(2026-09-22). */
 /** via: '' = 직접 고친 줄(옛 스텝퍼·관리자), 'game' = 티어 게임 대결(2026-09-24), 'place' = 새 선수 배치 대결,
+ *  'self' = 본인이 정한 처음 능력치(2026-12-31),
  *  'potm' = POTM 보상 +1(2026-09-28, 서버 예약 작업 private.settle_potm 이 매치 다음 날 0시 5분에). */
 /** opp·oppName: 티어 게임 대결 상대(2026-09-29) — 서버 stat_history 만 붙여 준다(get_all 의 8줄엔 없다). 못 찾으면 없음. */
 export type StatLogRow = { ts: string; by: number | null; byName: string; num: number; field: StatKey; before: number; after: number; via: string;

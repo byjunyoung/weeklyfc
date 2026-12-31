@@ -9,6 +9,7 @@ import { rivalPairs } from '../../lib/tier';
 import { titleCatalog, titleDetail } from '../../lib/titles';
 import { STAT_KEYS, type Player } from '../../lib/types';
 import { href } from '../../lib/url';
+import FirstStats from './FirstStats';
 import JerseyModal from '../JerseyModal';
 import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
@@ -52,8 +53,7 @@ function Detail({ num }: { num: number }) {
   };
 
   const isMine = me.num === num;
-  const placed = ovr(player) > 0;   // 능력치 0 = 배치 전
-  const need = data.placing?.need ?? 3, count = data.placing?.count[num] ?? 0;
+  const placed = ovr(player) > 0;   // 능력치 0 = 아직 안 정함
   const tier = tierByNum(data.players).get(num);
   const title = titleDetail(player, data.players);
   const rival = data.players.find((p) => p.num === rivalPairs(data.players).get(num));
@@ -99,9 +99,9 @@ function Detail({ num }: { num: number }) {
             </div>
           </>
         ) : (
-          <>
-            <p className="muted">아직 능력치 배치 전입니다. 팀원 {need}명 중 {count}명이 판정했고, 다 모이면 항목마다 가운데 값으로 정해집니다.</p>
-            {!isMine && <Button label={me.placed?.includes(num) ? '재판정' : '배치 대결 시작'} variant="primary" size="lg" href={place} />}
+          isMine ? <FirstStats players={data.players} /> : <>
+            <p className="muted">{player.name} 선수가 아직 능력치를 정하지 않았습니다.</p>
+            {admin && <Button label="능력치 입력" size="lg" href={place} />}
           </>
         )}
       </Section>

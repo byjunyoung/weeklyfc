@@ -52,7 +52,7 @@ function Squad() {
                 <a className="row" href={href(`/squad/${p.num}/`)}>
                   <Face p={p} /><b>{p.name}</b>
                   <span className="muted">{[p.pos || '포지션 미정', wide && p.detail, title].filter(Boolean).join(' · ')}</span>
-                  <span className="row-end">{ovr(p) ? <><b>{ovr(p)}</b> <span className="muted">{tiers.get(p.num)}</span></> : <span className="muted">배치 전</span>}</span>
+                  <span className="row-end">{ovr(p) ? <><b>{ovr(p)}</b> <span className="muted">{tiers.get(p.num)}</span></> : <span className="muted">능력치 없음</span>}</span>
                 </a>
               </li>
             );

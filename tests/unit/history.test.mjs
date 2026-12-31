@@ -30,6 +30,15 @@ test('series — 0(배치 전) 점은 뺀다', () => {
   assert.deepEqual(series(placed, { ...P, pace: 85 }, 'pace').map((p) => p.value), [85]);
 });
 
+test('series — 처음 능력치를 정하는 동안의 종합은 점이 아니다', () => {
+  const keys = ['pace', 'dribble', 'pass', 'shoot', 'defend', 'stamina'];
+  const self = keys.map((k, i) => R(`2026-12-31T01:00:0${i}Z`, k, 0, i ? 70 : 88, 2, 'self'));
+  const p = { ...P, ...Object.fromEntries(keys.map((k, i) => [k, i ? 70 : 88])) };
+  const pts = series(self, p, 'ovr');
+  assert.deepEqual(pts.map((x) => x.value), [73]);
+  assert.equal(change(pts, Date.parse('2026-12-31T02:00:00Z')), 0);
+});
+
 test('byDay — 최신 날짜부터, 서울 날짜로 묶는다', () => {
   assert.equal(seoulDay('2026-09-26T16:00:00Z'), '2026-09-27');
   const d = byDay(rows);

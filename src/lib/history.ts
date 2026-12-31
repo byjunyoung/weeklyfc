@@ -11,7 +11,9 @@ export type Point = { ts: string; value: number; row: StatLogRow | null };
 export function series(rows: StatLogRow[], now: Player, key: HistKey): Point[] {
   const cur = {} as Record<StatKey, number>;
   for (const k of STAT_KEYS) cur[k] = rows.find((r) => r.field === k)?.before ?? now[k];
-  const val = (): number => (key === 'ovr' ? ovr({ ...now, ...cur }) : cur[key]);
+  // 처음 정하는 동안(0이던 항목이 하나씩 차는 중)은 종합이 아니다 — 점으로 찍으면 첫날부터 오르내린 것처럼 보인다.
+  const filling = (): boolean => STAT_KEYS.some((k) => cur[k] <= 0 && now[k] > 0);
+  const val = (): number => (key !== 'ovr' ? cur[key] : filling() ? 0 : ovr({ ...now, ...cur }));
   const pts: Point[] = [{ ts: rows[0]?.ts ?? '', value: val(), row: null }];
   for (const r of rows) {
     cur[r.field] = r.after;
