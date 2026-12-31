@@ -1,7 +1,7 @@
 // 본인인증(2026-09-24) — 세션 토큰이 서버 호출에 실리는지, 만료 직전엔 갱신하는지, 오류 문구.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accessToken, authMessage, finishKakao, kakaoReady, kakaoReturn, kakaoUrl, maskEmail, logout } from '../../src/lib/auth.ts';
+import { accessToken, authMessage, finishKakao, kakaoReturn, kakaoUrl, maskEmail, logout } from '../../src/lib/auth.ts';
 import { rpc } from '../../src/lib/api.ts';
 
 function withStorage(run) {
@@ -65,10 +65,8 @@ test('로그아웃하면 세션·me 를 지운다(서버 호출이 실패해도)
   finally { globalThis.fetch = orig; }
 }));
 
-test('authMessage — 코드 만료·틀림, 보내기 제한, 이메일 형식', () => {
-  assert.match(authMessage(403, { error_code: 'otp_expired', msg: 'Token has expired or is invalid' }), /코드가 틀렸거나 만료/);
+test('authMessage — 횟수 제한, 모르는 오류는 원문', () => {
   assert.match(authMessage(429, { error_code: 'over_email_send_rate_limit' }), /잠시 뒤/);
-  assert.match(authMessage(400, { error_code: 'email_address_invalid' }), /이메일 주소/);
   assert.equal(authMessage(500, { msg: 'boom' }), 'boom');
 });
 
@@ -98,15 +96,9 @@ test('카카오 — 떠날 때 적어 둔 값이 있어야 돌아온 code 를 �
     assert.equal(await finishKakao(), false);
   } finally { g.fetch = orig; g.location = loc; g.history = hist; }
 }));
-test('카카오 — 취소·이메일 미동의 문구, 서버가 꺼져 있거나 못 물어보면 버튼 없음', async () => {
+test('카카오 — 취소·이메일 미동의 문구', async () => {
   assert.match(kakaoReturn('https://x.io/?error=access_denied#error=access_denied&sb=').error, /취소/);
   assert.match(kakaoReturn('https://x.io/?error=access_denied&error_code=provider_email_needs_verification').error, /이메일 제공/);
   assert.match(kakaoReturn('https://x.io/?error=server_error').error, /실패/);
   assert.equal(kakaoReturn('https://x.io/a/?id=1&error=x&error_description=y#error=x&sb=').clean, 'https://x.io/a/?id=1');
-  const orig = globalThis.fetch;
-  try {
-    globalThis.fetch = async () => ({ ok: true, json: async () => ({ external: { kakao: true } }) }); assert.equal(await kakaoReady(), true);
-    globalThis.fetch = async () => ({ ok: true, json: async () => ({ external: { kakao: false } }) }); assert.equal(await kakaoReady(), false);
-    globalThis.fetch = async () => { throw new TypeError('x'); }; assert.equal(await kakaoReady(), false);
-  } finally { globalThis.fetch = orig; }
 });

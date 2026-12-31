@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startView } from '../../src/react/guide/model.ts';
 test('startView: 로그인 전', () => assert.deepEqual(startView({ login: false }),
-  { kind: 'cta', button: '로그인 및 이름 선택', hint: '카카오나 이메일로 로그인합니다' }));
+  { kind: 'cta', button: '로그인 및 이름 선택', hint: '카카오로 로그인합니다' }));
 test('startView: 로그인만 함', () => assert.deepEqual(startView({ login: true, num: null }),
   { kind: 'cta', button: '이름 선택', hint: '명단에 이름이 없으면 단톡방에 알려 주세요' }));
 test('startView: 이름까지 고름', () => assert.deepEqual(startView({ login: true, num: 37, name: '송유림' }),
