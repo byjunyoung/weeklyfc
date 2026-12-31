@@ -95,6 +95,8 @@ function BigBar({ player, info, nav, end, onClose }: { player: Player; info?: st
   );
 }
 /** 전체 화면 오른쪽의 피드백 칸. 대화처럼 쌓아 두고, 고른 것만 다 펼친다. */
+const isNew = (s: Scene) => s.only && s.myReads === 0;   // 나를 골라 준 것 가운데 아직 안 읽은 것
+
 function BigPanel({ list, cur, onPick, onTime, onFold }: { list: Scene[]; cur: Scene; onPick: (s: Scene) => void; onTime?: (sec: number) => void; onFold: () => void }) {
   const box = useRef<HTMLOListElement>(null);
   useLayoutEffect(() => {
@@ -287,7 +289,7 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             <li key={s.id}>
               <button type="button" className="row sc-row sc-item" aria-current={s.id === cur.id} onClick={() => { go(s); if (matchMedia('(max-width: 899px)').matches) now.current?.scrollIntoView({ block: 'start' }); else toTop(); }}>
                 <span className="sc-title">{splitBody(s.body).title}</span>
-                <span className="sc-meta">{[s.start == null ? '시간 없음' : formatTime(s.start), named && s.only && s.who.map((w) => w.name).join(', '), s.replies.length > 0 && `댓글 ${s.replies.length}`, readNote(seen(s)), s.mark && FACE[s.mark]].filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}</span>
+                <span className="sc-meta">{[s.start == null ? '시간 없음' : formatTime(s.start), named && s.only && s.who.map((w) => w.name).join(', '), s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]].filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}</span>
               </button>
             </li>
           ))}

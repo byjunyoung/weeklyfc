@@ -388,6 +388,18 @@ export async function fetchSceneCounts(): Promise<Record<number, number>> {
 export async function fetchMyFeedback(): Promise<Record<number, number>> {
   return Object.fromEntries(Object.entries(await rpc('my_feedback')).map(([k, v]) => [Number(k), num(v)]));
 }
+export type Notice = { id: number; kind: string; title: string; url: string; fresh: boolean; date: string };
+/** list 는 내 알림, fresh 는 경기마다 내가 아직 안 읽은 받은 피드백 수. */
+export type Notices = { list: Notice[]; fresh: Record<number, number> };
+export async function fetchNotices(): Promise<Notices> {
+  const r = await rpc('my_notices');
+  const list = Array.isArray(r.list) ? (r.list as Raw[]) : [];
+  return {
+    list: list.map((x) => ({ id: num(x.id), kind: String(x.kind ?? ''), title: String(x.title ?? ''), url: String(x.url ?? '/'), fresh: x.fresh === true, date: String(x.date ?? '') })),
+    fresh: Object.fromEntries(Object.entries((r.fresh ?? {}) as Raw).map(([k, v]) => [Number(k), num(v)])),
+  };
+}
+export async function readNotices(): Promise<void> { await rpc('read_notices'); }
 export async function fetchMyMembership(): Promise<Membership> { return asMembership(await rpc('my_membership')); }
 export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
   const r = await rpc('match_scenes', { p_match: matchId });

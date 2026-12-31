@@ -1,4 +1,5 @@
 // 홈(2026-12-30 다시 설계). 최근 경기 영상, 나에게 온 피드백, 내 선수를 먼저 보인다. 봉사와 티어 대결은 맨 아래에 작게 둔다.
+import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
 import { fetchFeedbackRank, fetchMatchScenes, fetchMyFeedback, fetchStatHistory, type RankRow } from '../../lib/api';
@@ -14,6 +15,7 @@ import ThemeRoot from '../ThemeRoot';
 import { Face, Loading, Section, Sheet } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
+import { useNotices } from '../useNotices';
 import { MatchItem } from '../matches/MatchItem';
 import { useAdmin } from '../useAdmin';
 import { nextMatch, nextPlan } from '../../lib/adminTodo';
@@ -33,6 +35,7 @@ function Home() {
   const { data } = useData();
   const me = useMeInfo();
   const admin = useAdmin();
+  const { fresh } = useNotices();
   const [hist, setHist] = useState<StatLogRow[] | null>(null);
   const [got, setGot] = useState<Record<number, number>>({});
   useEffect(() => {
@@ -83,7 +86,7 @@ function Home() {
       <div className="home-top">
         <section className="stack-sm">
           <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
-          {last ? <MatchItem m={last} year={year} note="" /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
+          {last ? <MatchItem m={last} year={year} note="" fresh={fresh[last.id]} /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
         </section>
         <div className="stack">
           {mine && total > 0 && (
@@ -91,7 +94,7 @@ function Home() {
               {notes && <div className="rows">
                 {notes.list.map((n) => (
                   <a key={n.id} className="row sc-item note-row" href={href(`/matches/scenes/?id=${notes.match}&s=${n.id}`)}>
-                    <span className="note-text">{n.body}</span><span className="sc-meta">{n.start == null ? '시간 없음' : formatTime(n.start)}</span>
+                    <span className="note-text">{n.body}</span><span className="sc-meta">{n.start == null ? '시간 없음' : formatTime(n.start)}{n.myReads === 0 && <> <Badge variant="info" label="NEW" /></>}</span>
                   </a>
                 ))}
               </div>}
@@ -120,7 +123,7 @@ function Home() {
       {past.length > 0 && (
         <section className="stack-sm">
           <div className="panel-head"><h2>지난 경기</h2></div>
-          <div className="match-rail">{past.slice(0, 6).map((m) => <MatchItem key={m.id} m={m} year={year} note="" />)}</div>
+          <div className="match-rail">{past.slice(0, 6).map((m) => <MatchItem key={m.id} m={m} year={year} note="" fresh={fresh[m.id]} />)}</div>
         </section>
       )}
 

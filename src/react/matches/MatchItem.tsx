@@ -1,4 +1,4 @@
-// 경기 목록 한 칸 — 유튜브 썸네일과 날짜. 누르면 경기 화면으로 간다.
+// 경기 목록 한 칸 — 유튜브 썸네일과 날짜. 누르면 경기 화면으로 간다. fresh 는 내가 아직 안 읽은 받은 피드백 수.
 import { Badge } from '@astryxdesign/core/Badge';
 import { useState } from 'react';
 import * as M from '../../lib/matches';
@@ -26,14 +26,14 @@ export function Thumb({ url }: { url: string }) {
   );
 }
 
-export function MatchItem({ m, year, note }: { m: Match; year: number; note: string }) {
+export function MatchItem({ m, year, note, fresh = 0 }: { m: Match; year: number; note: string; fresh?: number }) {
   const res = M.resultOf(m);
   const people = M.peopleOf(m);
   const meta = [m.opponent ? (res ? `${m.scoreUs} : ${m.scoreThem}` : '결과 입력 전') : '자체전', people > 0 && `${people}명`, !M.isVideoUrl(m.video) && '영상 없음', note].filter(Boolean).join(' · ');
   return (
     <a className="match-item" href={href(`/matches/scenes/?id=${m.id}`)}>
       <Thumb url={m.video} />
-      <span className="panel-head"><b>{M.matchLabel(m.date, year)}{m.opponent ? ` ${m.opponent}전` : ''}</b>{res && <Badge variant={RESULT_BADGE[res]} label={M.RESULT_KO[res]} />}</span>
+      <span className="panel-head"><b>{M.matchLabel(m.date, year)}{m.opponent ? ` ${m.opponent}전` : ''}</b>{res && <Badge variant={RESULT_BADGE[res]} label={M.RESULT_KO[res]} />}{fresh > 0 && <Badge variant="info" label="NEW" />}</span>
       <span className="muted">{meta}</span>
     </a>
   );
