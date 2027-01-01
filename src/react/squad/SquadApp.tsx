@@ -38,6 +38,7 @@ function Squad() {
     <div className="stack">
       <div className="with-btn is-wrap">
         <TextInput label="이름 찾기" isLabelHidden placeholder="이름 찾기" size="lg" type="search" hasClear value={q} onChange={setQ} />
+        {admin && <AdminButton label="등록 링크" size="lg" href={href('/join/')} />}
         {admin && <AdminButton label="선수 추가" size="lg" onClick={() => setAdding(true)} />}
       </div>
       <div className="bar">
