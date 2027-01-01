@@ -1,13 +1,17 @@
 // 장면 하나 고치기·지우기. 올린 사람과 관리자만 연다(서버도 다시 확인한다).
 import { Button } from '@astryxdesign/core/Button';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
 import { deleteScene, updateScene } from '../../lib/api';
 import { BODY_MAX, formatTime, overLength, parseTime, type Scene } from '../../lib/scenes';
-import type { Match } from '../../lib/types';
+import type { Match, Player } from '../../lib/types';
 import { Sheet, useConfirm, useNotify } from '../ui';
+import { useData } from '../useData';
+import TagArea from './TagArea';
+import { TAG_HELP, useTagged } from './useTagged';
 import WhoPick from './WhoPick';
+
+const NONE: Player[] = [];
 
 export default function SceneSheet({ scene, match, length, onClose, onSaved }: { scene: Scene | null; match: Match; length: () => number; onClose: () => void; onSaved: () => Promise<void> }) {
   const notify = useNotify();
@@ -18,6 +22,8 @@ export default function SceneSheet({ scene, match, length, onClose, onSaved }: {
   const [who, setWho] = useState<number[]>([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const players = useData().data?.players ?? NONE;
+  const tagged = useTagged(body, setBody, who, setWho, players);
   useEffect(() => {
     if (!scene) return;
     setStart(scene.start == null ? '' : formatTime(scene.start)); setEnd(scene.end == null ? '' : formatTime(scene.end)); setBody(scene.body); setWho(scene.who.map((w) => w.num)); setErr('');
@@ -31,7 +37,7 @@ export default function SceneSheet({ scene, match, length, onClose, onSaved }: {
     if (long) { setErr(long); return; }
     if (!body.trim()) { setErr('설명을 넣어 주세요'); return; }
     setErr(''); setBusy(true);
-    try { await updateScene({ ...scene, start: s, end: e, body }, who); onClose(); notify.ok('저장했습니다'); await onSaved(); }
+    try { await updateScene({ ...scene, start: s, end: e, body }, tagged.value); onClose(); notify.ok('저장했습니다'); await onSaved(); }
     catch (x) { notify.error((x as Error).message); } finally { setBusy(false); }
   };
   const del = async () => {
@@ -49,8 +55,8 @@ export default function SceneSheet({ scene, match, length, onClose, onSaved }: {
           <TextInput label="끝" size="lg" placeholder="비우면 15초" value={end} onChange={setEnd} />
         </div>
         {err && <p className="err" role="alert">{err}</p>}
-        <TextArea label="설명" description="첫 줄이 제목이 됩니다." rows={6} htmlMaxLength={BODY_MAX} value={body} onChange={setBody} />
-        <WhoPick match={match} value={who} onChange={setWho} disabled={busy} />
+        <TagArea match={match} players={players} label="설명" description={`첫 줄이 제목이 됩니다. ${TAG_HELP}`} rows={6} htmlMaxLength={BODY_MAX} value={body} onChange={setBody} />
+        <WhoPick match={match} value={tagged.value} onChange={tagged.set} disabled={busy} />
       </Sheet>
       {confirmEl}
     </>

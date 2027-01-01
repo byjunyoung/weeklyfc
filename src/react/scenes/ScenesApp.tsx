@@ -323,7 +323,7 @@ function Viewer({ m, res, reload, info, add, hold, wrote: made }: { wrote: numbe
   useEffect(() => { if (wrote) claimedNums().then((r) => setJoined(r.length ? new Set(r) : null)).catch(() => {}); }, [wrote]);
   const [inviting, setInviting] = useState(false);
   const away = cur.mine && cur.only && joined ? cur.who.filter((w) => !joined.has(w.num)) : [];
-  const body = text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>;
+  const body = text && <p key={cur.id} className="sc-text"><TimeText text={text} who={cur.who} onTime={jump} /></p>;
   const acts = (<>
     {away.length > 0 && <p className="muted">{away.map((w) => w.name).join(', ')} 선수는 로그인 전이라 아직 못 봅니다.</p>}
     <div className="chips sc-act" ref={opener}>
@@ -339,7 +339,7 @@ function Viewer({ m, res, reload, info, add, hold, wrote: made }: { wrote: numbe
   // PC와 전체 화면: 고른 피드백은 목록 안에서 펼친다. 글과 좋아요, 댓글이 한자리에 있다.
   const opened = inList && (
     <div className="pl-open">
-      {text !== cur.body && <p><b><TimeText text={title} onTime={jump} /></b></p>}
+      {text !== cur.body && <p><b><TimeText text={title} who={cur.who} onTime={jump} /></b></p>}
       {body}
       {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
       {acts}
@@ -399,7 +399,7 @@ function Viewer({ m, res, reload, info, add, hold, wrote: made }: { wrote: numbe
             </>
           ) : (<>
           <div className="sc-head">
-            {text !== cur.body && <h2><TimeText text={title} onTime={jump} /></h2>}
+            {text !== cur.body && <h2><TimeText text={title} who={cur.who} onTime={jump} /></h2>}
             <p className="muted">
               {vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}
               {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur))].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}{cur.mark && <> · <MarkFace mark={cur.mark} /></>}

@@ -71,8 +71,8 @@ export default function Thread({ scene, canReply, draft, onDraft, reload, onTime
       {inline ? scene.replies.length > 0 && <h2>댓글 {scene.replies.length}개</h2> : <div className="panel-head th-head"><h2>댓글</h2><Button label="닫기" variant="ghost" onClick={onClose} /></div>}
       <div className="th-list" ref={list}>
         {!inline && <><div className="th-root">
-          {text !== scene.body && <p><b><TimeText text={title} onTime={onTime} /></b></p>}
-          {text && <p className="sc-text"><TimeText text={text} onTime={onTime} /></p>}
+          {text !== scene.body && <p><b><TimeText text={title} who={scene.who} onTime={onTime} /></b></p>}
+          {text && <p className="sc-text"><TimeText text={text} who={scene.who} onTime={onTime} /></p>}
           {scene.by && <p className="muted">{scene.by}</p>}
         </div>
         <p className="th-count">{scene.replies.length ? `댓글 ${scene.replies.length}개` : '아직 댓글이 없습니다'}</p></>}

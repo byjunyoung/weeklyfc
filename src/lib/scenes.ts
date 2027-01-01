@@ -1,4 +1,4 @@
-import type { Player } from './types.ts';
+import type { Match, Player } from './types.ts';
 // 장면 노트(2026-12-30) — 메모를 시간과 글로 나누고, 영상의 어느 구간을 틀지 정한다. 화면을 모르는 순수 모듈이다.
 // 글은 원문 그대로 둔다. 떼는 것은 줄 앞의 시간과 목록 기호뿐이다.
 export const MARKS = ['잘한 점', '아쉬운 점', '질문', '참고'] as const;
@@ -23,7 +23,9 @@ export function readNote(s: Pick<Scene, 'myReads' | 'reads'>): string {
 }
 /** 피드백에 달린 댓글. 등록한 순서 그대로 한 줄기다. */
 export type Reply = { id: number; by: string; jersey: number; pos: Player['pos']; body: string; date: string; time: string; mine: boolean };
-export type Draft = { start: number | null; end: number | null; body: string; mark?: Mark };
+export type Draft = { start: number | null; end: number | null; body: string; mark?: Mark; who?: number[] };
+/** 그 경기 명단에 있는 번호. */
+export const playedIn = (m: Pick<Match, 'lineup'>): Set<number | null> => new Set(m.lineup.flatMap((t) => t.members.map((x) => x.num)));
 export const LEAD = 3;      // 장면 몇 초 전부터 트나
 export const LENGTH = 15;   // 끝 시간이 없을 때 시작 뒤로 몇 초까지
 export const BODY_MAX = 1000;
