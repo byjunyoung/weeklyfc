@@ -6,7 +6,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useCallback, useEffect, useState } from 'react';
 import { deletePost, fetchPosts, readPost, savePost, type Post } from '../../lib/api';
-import { linkParts, seoulToday } from '../../lib/html';
+import { linkParts, postParts, seoulToday } from '../../lib/html';
 import { matchLabel } from '../../lib/matches';
 import { href } from '../../lib/url';
 import { AdminButton } from '../admin';
@@ -96,11 +96,13 @@ function Posts() {
       </>}>
         {post && <>
           <p className="muted">{matchLabel(post.date, year)}{post.edited && ' · 수정됨'}</p>
-          <p className="post-body">{linkParts(post.body).map((x, i) => (x.url ? <a key={i} href={x.url} target="_blank" rel="noopener noreferrer">{x.text}</a> : x.text))}</p>
+          {postParts(post.body).map((part, n) => ('images' in part
+            ? <div key={n} className="post-images" role="group" aria-label={`이미지 ${part.images.length}장`} tabIndex={0}>{part.images.map((src, i) => <img key={src} src={src} alt={`${post.title} ${i + 1}`} decoding="async" />)}</div>
+            : <p key={n} className="post-body">{linkParts(part.text).map((x, i) => (x.url ? <a key={i} href={x.url} target="_blank" rel="noopener noreferrer">{x.text}</a> : x.text))}</p>))}
         </>}
       </Sheet>
       {admin && <Editor post={post} open={mode === 'edit'} onClose={() => setMode(post ? 'read' : null)} onSaved={async (id) => { await load(); setNow(id); setMode('read'); notify.ok(post ? '저장했습니다' : '등록했습니다'); }} />}
-      {admin && post && <CopySheet title="단톡방 글" open={mode === 'copy'} onClose={() => setMode('read')} text={`[공지] ${post.title}\n\n${post.body}\n\n${location.origin}${href(`/posts/?id=${post.id}`)}`} />}
+      {admin && post && <CopySheet title="단톡방 글" open={mode === 'copy'} onClose={() => setMode('read')} text={`[공지] ${post.title}\n\n${postParts(post.body).flatMap((x) => ('text' in x ? [x.text] : [])).join('\n\n')}\n\n${location.origin}${href(`/posts/?id=${post.id}`)}`} />}
       {confirmBox}
     </div>
   );
