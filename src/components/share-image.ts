@@ -93,5 +93,5 @@ export function drawLineupImage(c: HTMLCanvasElement, s: LineupState, players: P
   });
   ctx.restore();
   ctx.textAlign = 'left';
-  ctx.fillStyle = INK.muted; ctx.font = font(24); ctx.fillText('byjunyoung.github.io/weekly-fc', M, 1300);
+  ctx.fillStyle = INK.muted; ctx.font = font(24); ctx.fillText('byjunyoung.github.io/weeklyfc', M, 1300);
 }

@@ -4,7 +4,7 @@
 project_id = "weekly-fc"
 
 [auth]
-site_url = "https://byjunyoung.github.io/weekly-fc/"
+site_url = "https://byjunyoung.github.io/weeklyfc/"
 
 [auth.email]
 otp_length = 6

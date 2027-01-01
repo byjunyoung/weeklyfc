@@ -49,10 +49,10 @@ test('모든 페이지는 noindex', () => {
     assert.equal(html.includes('name="robots" content="noindex"'), should, p);
   }
 });
-test('내부 링크는 전부 /weekly-fc/ 로 시작한다', () => {
+test('내부 링크는 전부 /weeklyfc/ 로 시작한다', () => {
   for (const p of PAGES) {
     const hrefs = [...read(p).matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
-    for (const h of hrefs) assert.ok(h.startsWith('/weekly-fc/'), `${p}: ${h}`);
+    for (const h of hrefs) assert.ok(h.startsWith('/weeklyfc/'), `${p}: ${h}`);
   }
 });
 const nav = (html, cls) => html.match(new RegExp(`<nav class="${cls}"[\\s\\S]*?</nav>`))?.[0] ?? '';
@@ -84,7 +84,7 @@ test('푸터 — 셸 페이지마다 인스타·오픈카톡·유튜브 링크(2
   }
 });
 test('옛 /teams/ 는 /matches/new/ 로 넘긴다(카톡에 남은 링크)', () => {
-  assert.ok(read('teams/index.html').includes('url=/weekly-fc/matches/new/'));
+  assert.ok(read('teams/index.html').includes('url=/weeklyfc/matches/new/'));
   // [팀 짜기] 버튼은 React 섬이 브라우저에서 그리므로 정적 HTML 엔 없다 — 페이지 존재는 PAGES 가 본다.
 });
 test('검색 허용 페이지가 없으니 sitemap 도 없다', () => {
@@ -94,11 +94,11 @@ test('검색 허용 페이지가 없으니 sitemap 도 없다', () => {
 });
 test('옛 주소는 새 주소로 넘긴다', () => {
   const cases = {
-    'about/index.html': '/weekly-fc/guide/',
-    'rules/index.html': '/weekly-fc/guide/',
-    'record/index.html': '/weekly-fc/guide/#fees',
-    'record/fines/index.html': '/weekly-fc/guide/#fees',
-    'record/duty/index.html': '/weekly-fc/guide/#duty',
+    'about/index.html': '/weeklyfc/guide/',
+    'rules/index.html': '/weeklyfc/guide/',
+    'record/index.html': '/weeklyfc/guide/#fees',
+    'record/fines/index.html': '/weeklyfc/guide/#fees',
+    'record/duty/index.html': '/weeklyfc/guide/#duty',
   };
   for (const [p, to] of Object.entries(cases)) assert.ok(read(p).includes(`url=${to}"`), `${p} → ${to}`);
 });
@@ -114,7 +114,7 @@ test('테마 표시는 html 태그에 있다 — 섬이 붙기 전에도 색 토
 test('상단바 로그인 버튼은 React 섬으로 그려지고, 관리자 버튼은 빌드 때 없다(관리자 계정일 때만), 옛 모달·토스트는 없다', () => {
   for (const p of SHELL_PAGES) {
     const html = read(p);
-    const island = html.match(/<astro-island[^>]*component-url="\/weekly-fc\/_astro\/TopbarActions\.[^"]+\.js"[^>]*>/);
+    const island = html.match(/<astro-island[^>]*component-url="\/weeklyfc\/_astro\/TopbarActions\.[^"]+\.js"[^>]*>/);
     assert.ok(island, `${p}: TopbarActions 섬 없음`);
     assert.ok(island[0].includes('client="load"'), `${p}: client:load 아님`);
     assert.ok(html.includes('id="me-btn"'), `${p}: 로그인 버튼이 빌드 때 안 그려짐`);
@@ -124,13 +124,13 @@ test('상단바 로그인 버튼은 React 섬으로 그려지고, 관리자 버�
   }
 });
 test('자료는 내렸다(2026-12-30) — 주소는 안내로 넘기고 로고 파일은 남긴다', () => {
-  assert.ok(read('kit/index.html').includes('url=/weekly-fc/guide/"'));
+  assert.ok(read('kit/index.html').includes('url=/weeklyfc/guide/"'));
   assert.ok(existsSync('dist/brand/weeklyfc-logo-word.png'));
 });
 test('운영 탭 봉사 — 봉사표는 DutyLive 섬, 이 페이지엔 옛 페이지 스크립트·Web Awesome 대화상자가 없다', () => {
   const html = read('guide/index.html');
   const duty = html.slice(html.indexOf('<section class="panel" id="duty"'), html.indexOf('<section class="panel" id="manner"'));
-  const island = duty.match(/<astro-island[^>]*component-url="\/weekly-fc\/_astro\/DutyLive\.[^"]+\.js"[^>]*>/);
+  const island = duty.match(/<astro-island[^>]*component-url="\/weeklyfc\/_astro\/DutyLive\.[^"]+\.js"[^>]*>/);
   assert.ok(island, 'DutyLive 섬 없음');
   assert.ok(island[0].includes('client="load"'), 'DutyLive 가 client:load 아님');
   assert.ok(!html.includes('<wa-dialog'), 'wa-dialog 가 남음');
@@ -139,7 +139,7 @@ test('운영 탭 봉사 — 봉사표는 DutyLive 섬, 이 페이지엔 옛 페�
 test('선수 상세는 PlayerDetail 섬 하나, 옛 페이지 스크립트·편집 모달 없음', () => {
   for (const p of ['squad/9/index.html', 'squad/99/index.html']) {
     const html = read(p);
-    const island = html.match(/<astro-island[^>]*component-url="\/weekly-fc\/_astro\/PlayerDetail\.[^"]+\.js"[^>]*>/);
+    const island = html.match(/<astro-island[^>]*component-url="\/weeklyfc\/_astro\/PlayerDetail\.[^"]+\.js"[^>]*>/);
     assert.ok(island, `${p}: PlayerDetail 섬 없음`);
     assert.ok(island[0].includes('client="load"'), `${p}: client:load 아님`);
     assert.ok(!html.includes('id="edit-modal"'), `${p}: 옛 편집 모달이 남음`);
@@ -148,14 +148,14 @@ test('선수 상세는 PlayerDetail 섬 하나, 옛 페이지 스크립트·편�
 });
 test('홈 — HomeApp 섬 하나, client:load, 옛 페이지 스크립트 없음', () => {
   const html = read('index.html');
-  const island = html.match(/<astro-island[^>]*component-url="\/weekly-fc\/_astro\/HomeApp\.[^"]+\.js"[^>]*>/);
+  const island = html.match(/<astro-island[^>]*component-url="\/weeklyfc\/_astro\/HomeApp\.[^"]+\.js"[^>]*>/);
   assert.ok(island, 'HomeApp 섬 없음');
   assert.ok(island[0].includes('client="load"'), 'client:load 아님');
   assert.ok(!/index\.astro_astro_type_script/.test(html), '옛 페이지 스크립트가 남음');
 });
 test('스쿼드 — SquadApp 섬 하나, client:load, 옛 페이지 스크립트·wa-dialog 없음', () => {
   const html = read('squad/index.html');
-  const island = html.match(/<astro-island[^>]*component-url="\/weekly-fc\/_astro\/SquadApp\.[^"]+\.js"[^>]*>/);
+  const island = html.match(/<astro-island[^>]*component-url="\/weeklyfc\/_astro\/SquadApp\.[^"]+\.js"[^>]*>/);
   assert.ok(island, 'SquadApp 섬 없음');
   assert.ok(island[0].includes('client="load"'), 'client:load 아님');
   assert.ok(!html.includes('<wa-dialog'), 'wa-dialog 가 남음');
@@ -187,12 +187,12 @@ test('전술 페이지 — 법칙 34개가 빌드 때 그려지고(JS 섬 없음
 test('링크 미리보기 — 셸 페이지마다 og:image 가 절대 주소로 있고, 그 파일이 dist 에 있다(2026-09-26)', () => {
   for (const p of SHELL_PAGES) {
     const html = read(p);
-    const m = /property="og:image" content="(https:\/\/byjunyoung\.github\.io\/weekly-fc\/[^"]+)"/.exec(html);
+    const m = /property="og:image" content="(https:\/\/byjunyoung\.github\.io\/weeklyfc\/[^"]+)"/.exec(html);
     assert.ok(m, `${p}: og:image 절대 주소`);
-    assert.ok(existsSync(`dist/${m[1].replace('https://byjunyoung.github.io/weekly-fc/', '')}`), `${p}: ${m[1]} 파일`);
+    assert.ok(existsSync(`dist/${m[1].replace('https://byjunyoung.github.io/weeklyfc/', '')}`), `${p}: ${m[1]} 파일`);
     assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:card"'), `${p}: og:title/twitter:card`);
   }
-  assert.ok(read('tactics/index.html').includes('/weekly-fc/preview-tactics.png'), '전술은 자기 그림');
+  assert.ok(read('tactics/index.html').includes('/weeklyfc/preview-tactics.png'), '전술은 자기 그림');
   assert.ok(read('teams/index.html').includes('property="og:image"'), '넘김 페이지도 미리보기');
   for (const f of ['og.png', 'og-tactics.png']) assert.ok(!existsSync(`dist/${f}`), `${f}: 카톡이 옛 도트 그림을 저장해 둔 주소라 되살리지 않는다`);
 });
@@ -210,7 +210,7 @@ test('방명록은 화면·코드에서 뺐다(2026-11-06) — src 어디에도 
 
 test('POTM 은 뺐다(2026-11-06) — 옛 투표 주소는 매치 목록으로 넘긴다, 코드엔 기록 표기 하나만 남는다', () => {
   const html = read('matches/potm/index.html');
-  assert.ok(html.includes('/weekly-fc/matches/'), '넘김 목적지');
+  assert.ok(html.includes('/weeklyfc/matches/'), '넘김 목적지');
   assert.ok(!html.includes('og-potm.png'));
   assert.ok(!existsSync('dist/og-potm.png'));
   // 남는 건 둘: 능력치 기록의 「POTM 보상」 줄(why, model.ts)과 StatLogRow.via 의 'potm'(types.ts).
@@ -234,11 +234,11 @@ test('안내 > 가이드(2026-11-06) — 시작하기와 규칙을 한 페이지
   for (const s of ['30,000원', '50,000원', '미리 공지하면 면제', '카카오뱅크']) assert.ok(fees.includes(s), s);
   const duty = main.slice(main.indexOf('<section class="panel" id="duty"'), main.indexOf('<section class="panel" id="manner"'));
   assert.ok(duty.includes('매월 2명'), '봉사 인원');
-  assert.ok(html.includes('/weekly-fc/preview-portal.png'));
+  assert.ok(html.includes('/weeklyfc/preview-portal.png'));
   assert.ok(!html.includes('자기소개 양식'), '양식은 봇이 보낸다');
 });
 
 test('게임은 뺐다(2026-12-30) — 퍼진 주소는 홈으로 넘기고 코드는 남지 않는다', () => {
-  for (const p of ['game/index.html', 'game3d/index.html', 'games/index.html', 'games/3d/index.html']) assert.ok(read(p).includes('url=/weekly-fc/"'), p);
+  for (const p of ['game/index.html', 'game3d/index.html', 'games/index.html', 'games/3d/index.html']) assert.ok(read(p).includes('url=/weeklyfc/"'), p);
   assert.deepEqual(grepSrc('lib/games|from .three|antd'), []);
 });

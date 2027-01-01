@@ -14,7 +14,7 @@ const UA = {
   instaAos: 'Mozilla/5.0 (Linux; Android 14; SM-S911N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 Instagram 302.0.0.23.113',
   naver: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 NAVER(inapp; search; 2000; 12.5.1)',
 };
-const URL_ = 'https://byjunyoung.github.io/weekly-fc/';
+const URL_ = 'https://byjunyoung.github.io/weeklyfc/';
 
 test('보통 브라우저는 인앱으로 보지 않는다', () => {
   for (const k of ['safari', 'chromeMac', 'chromeAos']) {
@@ -34,7 +34,7 @@ test('iOS 카톡은 카톡 전용 스킴으로 빠져나간다', () => {
 
 test('안드로이드는 intent 스킴 — 특정 브라우저를 박지 않고 되돌아갈 주소를 남긴다', () => {
   const u = escapeUrl(detectInApp(UA.kakaoAos), URL_);
-  assert.ok(u.startsWith('intent://byjunyoung.github.io/weekly-fc/#Intent;'), `앞머리가 다르다: ${u}`);
+  assert.ok(u.startsWith('intent://byjunyoung.github.io/weeklyfc/#Intent;'), `앞머리가 다르다: ${u}`);
   assert.ok(u.includes('scheme=https;'), 'scheme 이 빠지면 안 열린다');
   assert.ok(!u.includes('package='), '특정 브라우저를 박으면 그게 없는 기기에서 실패한다');
   assert.ok(u.includes(`S.browser_fallback_url=${encodeURIComponent(URL_)}`), '받을 앱이 없을 때 돌아갈 주소가 없다');
@@ -44,7 +44,7 @@ test('안드로이드는 intent 스킴 — 특정 브라우저를 박지 않고 
 test('주소의 조각(#)은 intent 의 #Intent 와 섞이지 않게 버린다', () => {
   const u = escapeUrl(detectInApp(UA.kakaoAos), `${URL_}squad/#top`);
   assert.equal(u.match(/#/g).length, 1, `# 가 둘 이상이면 안드로이드가 파싱을 못 한다: ${u}`);
-  assert.ok(u.startsWith('intent://byjunyoung.github.io/weekly-fc/squad/#Intent;'));
+  assert.ok(u.startsWith('intent://byjunyoung.github.io/weeklyfc/squad/#Intent;'));
 });
 
 test('iOS 의 카톡 아닌 인앱은 빠져나갈 길이 없다 — 안내만 가능', () => {

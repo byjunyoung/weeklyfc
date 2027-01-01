@@ -1,6 +1,6 @@
 # WEEKLY FC 포탈
 
-매주 토요일 모이는 풋살 팀의 포탈. https://byjunyoung.github.io/weekly-fc/
+매주 토요일 모이는 풋살 팀의 포탈. https://byjunyoung.github.io/weeklyfc/
 
 - 스택: Astro 정적 사이트(React 섬 + Astryx, 메타의 디자인 시스템) + Supabase(Postgres). 2026-09-24 에 구글시트·Apps Script 에서 옮겼다 — `docs/superpowers/specs/2026-09-24-supabase-migration-design.md`.
 - 설계: `docs/superpowers/specs/2026-09-10-weekly-fc-portal-design.md`. 결정을 바꾸면 그 문서부터.
@@ -11,7 +11,7 @@
 
 ```bash
 npm install        # ~/Documents는 iCloud라 node_modules는 .nosync 심링크 구조 (memory 참고)
-npm run dev        # http://localhost:4321/weekly-fc/
+npm run dev        # http://localhost:4321/weeklyfc/
 npm test           # 단위 테스트 + 빌드 + dist 검사
 ```
 

@@ -6,7 +6,7 @@ import react from '@astrojs/react';
 
 export default defineConfig({
   site: 'https://byjunyoung.github.io',
-  base: '/weekly-fc',
+  base: '/weeklyfc',
   trailingSlash: 'always',
   integrations: [react()],
 });
