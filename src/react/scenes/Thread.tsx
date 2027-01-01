@@ -3,6 +3,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAdminOver } from '../admin';
 import { addReply, deleteReply } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { matchLabel } from '../../lib/matches';
@@ -62,6 +63,7 @@ export default function Thread({ scene, canReply, draft, onDraft, reload, onTime
     try { await addReply(scene.id, draft); onDraft(''); await reload(); requestAnimationFrame(() => { if (inline) input.current?.scrollIntoView({ block: 'nearest' }); else list.current?.scrollTo({ top: list.current.scrollHeight }); }); }
     catch (e) { notify.error((e as Error).message); } finally { setBusy(false); }
   };
+  const adminOver = useAdminOver();
   const del = async (r: Reply) => { try { await deleteReply(r.id); await reload(); } catch (e) { notify.error((e as Error).message); } };
 
   return (
@@ -82,7 +84,7 @@ export default function Thread({ scene, canReply, draft, onDraft, reload, onTime
                 <p><b>{r.by || '탈퇴한 선수'}</b> <span className="muted">{when(r)}</span></p>
                 <p className="sc-text"><TimeText text={r.body} onTime={onTime} /></p>
               </div>
-              {r.mine && <MoreMenu label={`${r.by} 댓글 메뉴`} items={[{ label: '삭제', onClick: () => confirm({ title: '댓글을 삭제할까요?', description: '되돌릴 수 없습니다.', action: '삭제', danger: true, run: () => del(r) }) }]} />}
+              {r.mine && <span className={adminOver(r.by) ? 'adm-more' : undefined}><MoreMenu label={`${r.by} 댓글 메뉴`} items={[{ label: '삭제', onClick: () => confirm({ title: '댓글을 삭제할까요?', description: '되돌릴 수 없습니다.', action: '삭제', danger: true, run: () => del(r) }) }]} /></span>}
             </li>
           ))}
         </ul>

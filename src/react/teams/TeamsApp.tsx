@@ -189,7 +189,7 @@ function Teams() {
       )}
 
       {admin ? (
-        <Section title="경기로 저장">
+        <Section title="경기로 저장" admin>
           <div className="two">
             <label className="field"><span>날짜</span><input type="date" value={date} max="2099-12-31" onChange={(e) => setDate(e.target.value)} /></label>
             {external && <TextInput label="상대팀" size="lg" placeholder="예: FC 강남" value={opponent} onChange={(v) => setOpponent(v.slice(0, 30))} />}

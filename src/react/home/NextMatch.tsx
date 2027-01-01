@@ -1,6 +1,7 @@
 // 홈의 「다음 경기」 — 저장된 경기 가운데 오늘이거나 앞으로 치를 것. 내 팀을 먼저 알려 준다.
 // 관리자에게는 경기가 없을 때 등록, 있을 때 공지 버튼이 붙는다.
 import { Button } from '@astryxdesign/core/Button';
+import { AdminButton } from '../admin';
 import { guestLabel, matchLabel, peopleOf, planText, vestOf } from '../../lib/matches';
 import type { Match, Plan } from '../../lib/types';
 import { href } from '../../lib/url';
@@ -16,13 +17,13 @@ export default function NextMatch({ m, plan, me, today, admin }: { m: Match | nu
         <p><b>{matchLabel(plan.date, Number(today.slice(0, 4)))}</b></p>
         <p className="muted">{planText(plan)}</p>
       </div>
-      {admin && <Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} />}
+      {admin && <AdminButton label="경기 등록" size="lg" href={href('/matches/new/')} />}
     </Section>
   );
   if (!m) return admin ? (
     <Section title="다음 경기">
       <p className="muted">등록된 경기가 없습니다.</p>
-      <Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} />
+      <AdminButton label="경기 등록" size="lg" href={href('/matches/new/')} />
     </Section>
   ) : null;
   const mine = me == null ? null : m.lineup.find((t) => t.members.some((x) => x.num === me));
@@ -37,7 +38,7 @@ export default function NextMatch({ m, plan, me, today, admin }: { m: Match | nu
         <p className="team-head">{!m.opponent && <span className="vest" style={{ background: vestOf(mine.vest).color }} aria-hidden="true" />}<b>{m.opponent ? '참가 명단에 있습니다' : `내 팀은 ${vestOf(mine.vest).label}`}</b></p>
         {!m.opponent && <p className="team-names">{mine.members.map((x) => (x.num == null ? guestLabel(x.name) : x.name)).join(', ')}</p>}
       </div>}
-      {admin && <Button label="경기 공지" variant="primary" size="lg" href={href(messageLink(m.id, 'notice'))} />}
+      {admin && <AdminButton label="경기 공지" size="lg" href={href(messageLink(m.id, 'notice'))} />}
     </Section>
   );
 }

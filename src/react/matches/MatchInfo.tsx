@@ -4,6 +4,7 @@ import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { useEffect, useState } from 'react';
+import { AdmIcon } from '../admin';
 import { deleteMatch, setMatchScore, setMatchVideo } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
@@ -73,9 +74,9 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
     <section className="mi" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
       {(says.length > 0 || canShare || edits.length > 0) && (
         <div className="mi-acts">
-          {says.map((x) => <button key={x.key} type="button" className={`pill${x.primary ? ' is-primary' : ''}`} onClick={() => setTalk(x.key)}>{x.label}</button>)}
+          {says.map((x) => <button key={x.key} type="button" className={x.admin ? 'pill adm' : 'pill'} onClick={() => setTalk(x.key)}>{x.admin && <AdmIcon />}{x.label}</button>)}
           {canShare && <button type="button" className="pill" onClick={() => setShare(true)}>이미지 공유</button>}
-          {edits.length > 0 && <MoreMenu label="경기 관리" items={edits} />}
+          {edits.length > 0 && <span className="adm-more"><MoreMenu label="경기 관리" items={edits} /></span>}
         </div>
       )}
       {m.lineup.length > 0 && (

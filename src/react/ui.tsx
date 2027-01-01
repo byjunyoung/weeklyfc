@@ -7,6 +7,7 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AdminTag } from './admin';
 import { faceKind } from '../components/face';
 import type { Player } from '../lib/types';
 
@@ -83,10 +84,10 @@ export function Face({ p, size = 36 }: { p: Pick<Player, 'pos' | 'jersey'>; size
 }
 
 /** 이름이 붙은 구역 하나. */
-export function Section({ title, aside, children, id }: { title: string; aside?: ReactNode; children: ReactNode; id?: string }) {
+export function Section({ title, aside, children, id, admin }: { title: string; aside?: ReactNode; children: ReactNode; id?: string; admin?: boolean }) {
   return (
-    <section className="panel" id={id}>
-      <div className="panel-head"><h2>{title}</h2>{aside && <div className="panel-aside">{aside}</div>}</div>
+    <section className={admin ? 'panel is-adm' : 'panel'} id={id}>
+      <div className="panel-head"><h2>{title}</h2>{admin && <AdminTag />}{aside && <div className="panel-aside">{aside}</div>}</div>
       {children}
     </section>
   );

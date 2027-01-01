@@ -32,7 +32,7 @@ export default function AdminTodo({ data }: { data: Data }) {
   if (!list.length && !got.left && !cal) return null;
   const close = () => setOpen(null);
   return (
-    <Section title="관리자 할 일">
+    <Section title="할 일" admin>
       <ul className="rows">
         {list.map((t) => (
           <li key={t.key}>{t.items.length === 1

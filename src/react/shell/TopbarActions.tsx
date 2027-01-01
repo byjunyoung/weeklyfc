@@ -8,6 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AdmIcon } from '../admin';
 import { changeClaim, claim, claimedNums, refreshMe, reload } from '../../lib/api';
 import { cachedMe, finishKakao, kakaoUrl, logout, session } from '../../lib/auth';
 import ThemeRoot from '../ThemeRoot';
@@ -106,7 +107,7 @@ function Actions() {
 
   const label = !me.login ? '로그인' : me.num ? meLabel(players, me.num) : '이름 선택';
   const adminMenu = [
-    { label: '통계', onClick: () => { location.href = href('/stats/'); } },
+    { label: '통계', icon: <AdmIcon />, onClick: () => { location.href = href('/stats/'); } },
     { label: '내 계정', onClick: openFlow },
     { label: '로그아웃', onClick: onLogout },
   ];

@@ -9,13 +9,13 @@ import NoticeSheet from './NoticeSheet';
 import SettleSheet from './SettleSheet';
 
 export type SheetProps = { open: boolean; onClose: () => void; m: Match; data: Data };
-export type Message = { key: string; label: string; primary?: boolean; show: (x: { m: Match; admin: boolean; today: string }) => boolean; Sheet: ComponentType<SheetProps> };
+export type Message = { key: string; label: string; admin?: boolean; show: (x: { m: Match; admin: boolean; today: string }) => boolean; Sheet: ComponentType<SheetProps> };
 
 const VideoSheet = ({ open, onClose, m }: SheetProps) =>
   <CopySheet title="영상 공유" open={open} onClose={onClose} text={open ? videoText(m, location.origin + href(`/matches/scenes/?id=${m.id}`)) : ''} />;
 
 export const MESSAGES: Message[] = [
-  { key: 'notice', label: '경기 공지', primary: true, show: ({ m, admin, today }) => admin && m.date >= today, Sheet: NoticeSheet },
+  { key: 'notice', label: '경기 공지', admin: true, show: ({ m, admin, today }) => admin && m.date >= today, Sheet: NoticeSheet },
   { key: 'settle', label: '정산', show: ({ m, today }) => m.date <= today && m.lineup.length > 0, Sheet: SettleSheet },
   { key: 'video', label: '영상 공유', show: ({ m }) => isVideoUrl(m.video), Sheet: VideoSheet },
 ];

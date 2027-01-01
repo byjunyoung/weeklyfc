@@ -7,6 +7,7 @@ import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
+import { AdmIcon, useAdminOver } from '../admin';
 import { claimedNums, fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { sceneInviteText } from '../../lib/kakao';
@@ -212,6 +213,7 @@ function Pick({ label, options, value, onPick, disabled = false }: { label: stri
 
 function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void }) {
   const notify = useNotify();
+  const adminOver = useAdminOver();
   const vid = videoId(m.video);
   const [mark, setMark] = useState<Mark>('');
   const list = useMemo(() => res.scenes.filter((s) => !mark || s.mark === mark), [res, mark]);
@@ -278,7 +280,8 @@ function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; rel
   // 모두 같은 사람 것이면(받은 피드백만 보이는 팀원) 줄마다 이름을 되풀이하지 않는다.
   const named = new Set(list.map((s) => s.who.map((w) => w.num).join())).size > 1;
   const inList = big || wide, inThread = big ? roomy : wide;
-  const more = cur.mine && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>;
+  const over = cur.mine && adminOver(cur.by);   // 남의 글을 관리자로서 고치는 것
+  const more = cur.mine && <span className={over ? 'sc-more adm-more' : 'sc-more'}><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>;
   // 내가 남긴 피드백의 상대가 아직 로그인하지 않았으면 그 글로 초대한다. 못 읽었으면 묻지 않는다.
   const [joined, setJoined] = useState<Set<number> | null>(null);
   const wrote = res.scenes.some((s) => s.mine && s.only);
@@ -293,7 +296,7 @@ function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; rel
         ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
         : cur.likes > 0 && <span className="muted">좋아요 {cur.likes}</span>}
       {!inThread && <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => { if (big) closeBig(); setThread(true); }} />}
-      {cur.mine && <button type="button" className="chip" disabled={saving} onClick={() => setEdit(cur)}>수정</button>}
+      {cur.mine && <button type="button" className={over ? 'chip adm' : 'chip'} disabled={saving} onClick={() => setEdit(cur)}>{over && <AdmIcon />}수정</button>}
       {away.length > 0 && <button type="button" className="chip" onClick={() => setInviting(true)}>초대 글 복사</button>}
       {inList && (inThread ? more : cur.mine && <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(v) => { label({ mark: v }); }} />)}
     </div>

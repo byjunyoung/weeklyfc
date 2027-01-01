@@ -4,6 +4,7 @@
 // 2026-12-31: 처음 능력치는 본인이 정한다. 이 화면은 관리자가 로그인하지 않는 선수를 정하거나 다시 정할 때만 쓴다.
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useMemo, useState } from 'react';
+import { AdminTag } from '../admin';
 import { placePlayer } from '../../lib/api';
 import { tierByNum } from '../../lib/card';
 import { answer, expectedSteps, ladder, pickOpponent, startSearch, type Answer, type Rung, type Search } from '../../lib/placement';
@@ -53,7 +54,7 @@ function Place({ num }: { num: number }) {
   if (!data) return <Loading />;
   if (data.limited) return <MemberOnly />;
   const back = href(player ? `/squad/${num}/` : '/squad/');
-  const head = <h1 className="page-title">{player ? `${player.name} 능력치 배치` : '능력치 배치'}</h1>;
+  const head = <h1 className="page-title">{player ? `${player.name} 능력치 배치` : '능력치 배치'}{admin && <> <AdminTag /></>}</h1>;
   if (!player) return <>{head}<div className="panel"><p>이 선수를 찾지 못했습니다.</p><Button label="명단" size="lg" href={href('/squad/')} /></div></>;
   if (!admin) return <>{head}<div className="panel"><p>능력치 입력은 관리자만 할 수 있습니다. 처음 능력치는 본인이 선수 페이지에서 정합니다.</p><Button label="이전" size="lg" href={back} /></div></>;
   if (!run) return <Loading />;

@@ -2,6 +2,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useEffect, useState } from 'react';
+import { AdminButton } from '../admin';
 import { fetchMyFeedback, fetchSceneCounts } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
@@ -49,7 +50,7 @@ function Matches() {
   }
   return (
     <div className="stack">
-      {admin && <div className="bar"><Button label="경기 등록" variant="primary" size="lg" href={href('/matches/new/')} /></div>}
+      {admin && <div className="bar"><AdminButton label="경기 등록" size="lg" href={href('/matches/new/')} /></div>}
       {rec.played > 0 && <p>상대팀 전적 <b>{rec.w}승 {rec.d}무 {rec.l}패</b> <span className="muted">득점 {rec.gf}, 실점 {rec.ga}</span></p>}
       {matches.length === 0 && <EmptyState title="아직 저장된 경기가 없습니다" description="관리자가 팀 짜기에서 저장하면 여기에 쌓입니다." />}
       <div className="match-grid">{matches.map((m) => <MatchItem key={m.id} m={m} year={year} note={counts[m.id] ? `피드백 ${counts[m.id]}개` : ''} fresh={fresh[m.id]} />)}</div>

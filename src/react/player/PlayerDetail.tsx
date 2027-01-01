@@ -2,6 +2,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useEffect, useState } from 'react';
+import { AdminButton } from '../admin';
 import { fetchFull, fetchPhones } from '../../lib/api';
 import { tierByNum } from '../../lib/card';
 import { ovr, STAT_KO } from '../../lib/stats';
@@ -73,7 +74,7 @@ function Detail({ num }: { num: number }) {
         <div className="bar">
           {phone && <Button label="전화" size="lg" href={`tel:${phone.replace(/[^\d+]/g, '')}`} />}
           {isMine && <Button label="등번호 변경" size="lg" onClick={() => setJerseyOpen(true)} />}
-          {admin && <Button label="편집" size="lg" isLoading={opening} onClick={openEdit} />}
+          {admin && <AdminButton label="편집" size="lg" isLoading={opening} onClick={openEdit} />}
         </div>
       )}
       {player.note && <p className="muted">{player.note}</p>}
@@ -95,13 +96,13 @@ function Detail({ num }: { num: number }) {
             {rival && <p>라이벌 <a href={href(`/squad/${rival.num}/`)}>{rival.name}</a></p>}
             <div className="bar">
               <Button label="이 선수로 티어 대결" size="lg" href={href(`/tier/?num=${num}`)} />
-              {admin && <Button label="재배치" size="lg" href={place} />}
+              {admin && <AdminButton label="재배치" size="lg" href={place} />}
             </div>
           </>
         ) : (
           isMine ? <FirstStats players={data.players} /> : <>
             <p className="muted">{player.name} 선수가 아직 능력치를 정하지 않았습니다.</p>
-            {admin && <Button label="능력치 입력" size="lg" href={place} />}
+            {admin && <AdminButton label="능력치 입력" size="lg" href={place} />}
           </>
         )}
       </Section>

@@ -4,6 +4,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { AdmIcon } from '../admin';
 import { fetchStatHistory } from '../../lib/api';
 import { byDay, change, series, type HistKey, type Point } from '../../lib/history';
 import { STAT_KO } from '../../lib/stats';
@@ -111,7 +112,7 @@ export default function StatHistory({ player }: { player: Player }) {
               return (
                 <li key={`${r.ts}-${r.field}-${i}`}>
                   <b className={d > 0 ? 'up' : 'down'}>{signed(d)}</b><span>{STAT_KO[r.field]}</span>
-                  <span className="muted">{why(r, admin)}</span><span className="row-end muted">{r.before} → {r.after}</span>
+                  <span className="muted">{why(r, admin)}{admin && why(r, true) !== why(r, false) && <AdmIcon />}</span><span className="row-end muted">{r.before} → {r.after}</span>
                 </li>
               );
             })}

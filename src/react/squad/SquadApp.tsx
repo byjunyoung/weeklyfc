@@ -3,6 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState } from 'react';
+import { AdminButton } from '../admin';
 import { tierByNum } from '../../lib/card';
 import { ovr } from '../../lib/stats';
 import { titleOf } from '../../lib/titles';
@@ -35,9 +36,9 @@ function Squad() {
 
   return (
     <div className="stack">
-      <div className="with-btn">
+      <div className="with-btn is-wrap">
         <TextInput label="이름 찾기" isLabelHidden placeholder="이름 찾기" size="lg" type="search" hasClear value={q} onChange={setQ} />
-        {admin && <Button label="선수 추가" variant="primary" size="lg" onClick={() => setAdding(true)} />}
+        {admin && <AdminButton label="선수 추가" size="lg" onClick={() => setAdding(true)} />}
       </div>
       <div className="bar">
         <Seg label="포지션" value={pos} onChange={setPos} options={POS_FILTER} />

@@ -11,6 +11,7 @@
 ## 부품
 
 - 공용 부품은 `src/react/ui.tsx`: `Sheet`(폰은 아래 시트, 641px 부터 창), `Seg`(하나 고르기), `Face`(선수), `Section`, `useNotify`, `useConfirm`.
+- 관리자에게만 보이는 것은 `src/react/admin.tsx` 로 표시한다: 버튼은 `AdminButton`(노란 바탕과 방패), 칸은 `Section` 의 `admin`, 그 밖은 `AdminTag`. 노란 바탕은 다른 뜻으로 쓰지 않는다.
 - 되돌릴 수 없는 일은 `useConfirm` 으로 한 번 묻는다.
 - 티어 대결을 대표 버튼으로 두는 곳은 티어 화면뿐이다.
 - 화면에서 가장 중요한 행동 하나만 `primary` 로 둔다. 시트의 저장·공유 버튼은 늘 바닥에 붙어 있다.

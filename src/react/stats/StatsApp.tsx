@@ -7,6 +7,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Table, type TableColumn } from '@astryxdesign/core/Table';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { AdminTag } from '../admin';
 import { fetchAdminStats, type AdminStats, type StatDay, type StatPerson } from '../../lib/api';
 import { ACTIVITY_KO, ago, kpis, lastActive, PERIODS } from '../../lib/adminStats';
 import { href } from '../../lib/url';
@@ -87,6 +88,7 @@ function Stats() {
 
   return (
     <div className="stack">
+      <AdminTag />
       <Seg label="기간" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.label, label: p.label }))} />
       <dl className="kpis panel">
         <div><dt>방문 기기</dt><dd>{k.devices}</dd></div>

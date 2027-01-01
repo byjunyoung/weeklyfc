@@ -3,6 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useState } from 'react';
+import { AdminTag } from '../admin';
 import { serializeRotation, write } from '../../lib/api';
 import { upcomingRows, yearRows } from '../../lib/rotation';
 import type { RotationRow } from '../../lib/types';
@@ -39,6 +40,7 @@ function Duty() {
 
   return (
     <div className="stack-sm">
+      {admin && <p><AdminTag /> <span className="muted">당번과 완료 수정</span></p>}
       <ul className="rows">
         {rows.map((r) => {
           const id = rowId(r), shown = pending[id] ?? r, busy = id in pending;
