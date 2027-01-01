@@ -7,6 +7,8 @@ project_id = "weekly-fc"
 site_url = "https://byjunyoung.github.io/weeklyfc/"
 
 [auth.email]
+# 로그인은 카카오 하나(2027-01-01 이메일 가입과 코드 로그인을 끔). 이미 이메일로 들어와 있는 사람은 로그아웃할 때까지 그대로다.
+enabled = false
 otp_length = 6
 otp_expiry = 600          # 10분
 max_frequency = "60s"     # 같은 주소로 코드 다시 받기는 1분 뒤부터
