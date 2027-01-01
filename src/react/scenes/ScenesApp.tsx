@@ -211,6 +211,18 @@ function Pick({ label, options, value, onPick, disabled = false }: { label: stri
   );
 }
 
+/** 내가 받지 않은 피드백. 내용은 서버가 보내지 않고 시간과 누가 누구에게 남겼는지만 보인다. */
+function Others({ rows }: { rows: MatchScenes['others'] }) {
+  if (!rows.length) return null;
+  return (
+    <div className="pl-others">
+      <h3>다른 팀원의 피드백 <span className="pl-count">{rows.length}개</span></h3>
+      <p className="muted">내용은 받은 사람, 등록한 사람, 관리자에게만 보입니다.</p>
+      <ul>{rows.map((r, i) => <li key={i}><span className="muted">{r.start == null ? '시간 없음' : formatTime(r.start)}</span><span>{r.by || '탈퇴한 선수'} → {r.to.join(', ')}</span></li>)}</ul>
+    </div>
+  );
+}
+
 function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void }) {
   const notify = useNotify();
   const adminOver = useAdminOver();
@@ -327,6 +339,7 @@ function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; rel
             </span>}>{s.id === cur.id && opened}</PlayRow>
           ))}
         </ol>}
+        {!mark && <Others rows={res.others} />}
   </>);
 
   return (<>
@@ -423,6 +436,7 @@ function Scenes() {
       <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{result && <Badge variant={RESULT_BADGE[result]} label={`${M.RESULT_KO[result]} ${m.scoreUs} : ${m.scoreThem}`} />}{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
       {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} add={add} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
+        : res.scenes.length === 0 && res.others.length > 0 ? <section className="panel" aria-label="다른 팀원의 피드백"><Others rows={res.others} /></section>
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
         : <Viewer m={m} res={res} reload={load} info={info} add={add} />}
       {(res.locked || res.scenes.length === 0) && info}

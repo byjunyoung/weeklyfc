@@ -382,7 +382,7 @@ export async function setMatchScore(id: number, us: number | null, them: number 
 // ── 멤버십 · 장면 노트 (2026-12-30) ───────────────────────────
 // 장면(화면에서는 「피드백」)은 볼 수 있는 사람에게만 온다. 남지 않게 브라우저에 저장하지 않는다.
 export type Membership = { paid: boolean; canWrite: boolean; until: string | null };
-export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; canReply: boolean; total: number; scenes: Scene[] };
+export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; canReply: boolean; others: { start: number | null; by: string; to: string[] }[]; total: number; scenes: Scene[] };
 const asMembership = (r: Raw): Membership => ({ paid: r.paid === true, canWrite: r.canWrite === true, until: typeof r.until === 'string' && r.until ? r.until : null });
 /** 경기별 장면 개수. 누구나 본다. */
 export async function fetchSceneCounts(): Promise<Record<number, number>> {
@@ -413,6 +413,7 @@ export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
   const r = await rpc('match_scenes', { p_match: matchId });
   const list = Array.isArray(r.scenes) ? (r.scenes as Raw[]) : [];
   return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, canReply: r.canReply === true, total: num(r.total),
+    others: (Array.isArray(r.others) ? (r.others as Raw[]) : []).map((x) => ({ start: numOrNull(x.start), by: String(x.by ?? ''), to: (Array.isArray(x.to) ? x.to : []).map(String) })),
     scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, only: s.only === true,
       likes: num(s.likes), liked: s.liked === true, canLike: s.canLike === true, myReads: numOrNull(s.myReads),
       reads: (Array.isArray(s.reads) ? (s.reads as Raw[]) : []).map((x) => ({ num: num(x.num), name: String(x.name ?? ''), n: num(x.n) })),

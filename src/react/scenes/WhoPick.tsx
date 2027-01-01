@@ -20,7 +20,7 @@ export default function WhoPick({ match, value, onChange, disabled = false }: { 
         ))}
         {!open && <button type="button" className="chip" onClick={() => setAll(true)}>전체 선수</button>}
       </div>
-      <p className="muted">{value.length ? '선택한 사람, 등록한 사람, 관리자에게만 공개됩니다.' : '선택하지 않으면 로그인한 팀원 전체에게 공개됩니다.'}</p>
+      <p className="muted">{value.length ? '내용은 선택한 사람, 등록한 사람, 관리자에게만 공개됩니다. 누가 누구에게 남겼는지는 팀원 모두에게 보입니다.' : '선택하지 않으면 로그인한 팀원 전체에게 공개됩니다.'}</p>
     </div>
   );
 }
