@@ -131,10 +131,10 @@ export function teamsText(lineup: MatchTeam[]): string {
   return lineup.map((t) => `[${VESTS.find((v) => v.key === t.vest)?.label ?? '팀'}] ${t.members.length}명\n${line(t)}`).join('\n\n');
 }
 
-/** 당번 가운데 그날 명단에 없는 사람. */
-export const absentDuty = (m: Pick<Match, 'lineup'>, duty: string[]): string[] => {
+/** 당번 가운데 그날 명단에 있는 사람. */
+export const comingDuty = (m: Pick<Match, 'lineup'>, duty: string[]): string[] => {
   const come = new Set(m.lineup.flatMap((t) => t.members.map((x) => x.name)));
-  return duty.filter((n) => n && n !== '-' && !come.has(n));
+  return duty.filter((n) => n && n !== '-' && come.has(n));
 };
 
 export type Notice = { m: Match; today: string; duty: string[]; memo: string; link: string };
@@ -142,9 +142,10 @@ export type Notice = { m: Match; today: string; duty: string[]; memo: string; li
 export function noticeText({ m, today, duty, memo, link }: Notice): string {
   const days = Math.round((Date.parse(m.date) - Date.parse(today)) / 864e5);
   const when = days === 0 ? `오늘(${md(m.date)})` : days === 1 ? `내일(${md(m.date)})` : md(m.date);
-  const who = duty.filter((n) => n && n !== '-'), out = absentDuty(m, who);
+  const who = duty.filter((n) => n && n !== '-'), come = comingDuty(m, who);
   const lines = [`*${[when, m.time, m.place].filter(Boolean).join(' ')}입니다${m.time || m.place ? '. 시간과 구장을 확인해 주세요' : ''}`];
-  if (who.length) lines.push(`*${Number(m.date.slice(5, 7))}월 음료 당번은 ${who.map((n) => `@${n}`).join(' ')} 입니다${out.length ? `. ${out.length === who.length && who.length > 1 ? '모두' : out.join(', ')} 불참이라 대신해 주실 분을 찾습니다` : ''}`);
+  // 당번은 둘 중 한 명만 오면 된다. 오는 사람만 적고, 아무도 못 올 때만 대신할 분을 찾는다.
+  if (who.length) lines.push(`*${Number(m.date.slice(5, 7))}월 음료 당번은 ${(come.length ? come : who).map((n) => `@${n}`).join(' ')} 입니다${come.length ? '' : `. ${who.length > 1 ? '모두' : who[0]} 불참이라 대신해 주실 분을 찾습니다`}`);
   for (const l of memo.split('\n').map((x) => x.trim()).filter(Boolean)) lines.push(`*${l.replace(/^\*\s*/, '')}`);
   return [m.opponent ? `[${md(m.date)} ${m.opponent}전]` : `[${md(m.date)} 매치 공지]`, m.lineup.length ? teamsText(m.lineup) : '', lines.join('\n'), link].filter(Boolean).join('\n\n');
 }
