@@ -16,7 +16,7 @@ import type { Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import MemberOnly from '../MemberOnly';
 import ThemeRoot from '../ThemeRoot';
-import { Loading, useNotify } from '../ui';
+import { Loading, useMedia, useNotify } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import MatchInfo from '../matches/MatchInfo';
@@ -98,21 +98,40 @@ function BigBar({ player, info, nav, end, onClose }: { player: Player; info?: st
 /** 전체 화면 오른쪽의 피드백 칸. 대화처럼 쌓아 두고, 고른 것만 다 펼친다. */
 const isNew = (s: Scene) => s.only && s.myReads === 0;   // 나를 골라 준 것 가운데 아직 안 읽은 것
 
-function BigPanel({ list, cur, onPick, onTime, onFold }: { list: Scene[]; cur: Scene; onPick: (s: Scene) => void; onTime?: (sec: number) => void; onFold: () => void }) {
+/** 재생목록 한 줄(유튜브 영상 옆 목록처럼): 번호나 ▶, 시간, 글 두 줄, 아래에 이름과 표시. */
+function PlayRow({ s, i, on, note, children, onPick }: { s: Scene; i: number; on: boolean; note?: React.ReactNode; children?: React.ReactNode; onPick: () => void }) {
+  return (
+    <li className="pl-item" aria-current={on || undefined}>
+      <button type="button" className="pl-row" onClick={onPick}>
+        <span className="pl-no" aria-hidden="true">{on ? '▶\uFE0E' : i + 1}</span>
+        <span className="pl-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
+        <span className="pl-main"><span className="pl-title">{splitBody(s.body).title}</span>{note}</span>
+      </button>
+      {children}
+    </li>
+  );
+}
+/** 고른 줄이 목록 칸 밖에 있으면 그 줄까지만 굴린다. 화면은 움직이지 않는다. */
+function useFollow(id: number) {
   const box = useRef<HTMLOListElement>(null);
   useLayoutEffect(() => {
     const ol = box.current, li = ol?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (ol && li) ol.scrollTop = li.offsetTop - 8;
-  }, [cur.id]);
+    if (ol && li && (li.offsetTop < ol.scrollTop || li.offsetTop + li.offsetHeight > ol.scrollTop + ol.clientHeight)) ol.scrollTop = li.offsetTop - 8;
+  }, [id]);
+  return box;
+}
+
+/** 전체 화면 오른쪽의 목록. 여기서는 글을 볼 자리가 따로 없어 고른 것만 다 펼친다. */
+function BigPanel({ list, cur, onPick, onTime, onFold }: { list: Scene[]; cur: Scene; onPick: (s: Scene) => void; onTime?: (sec: number) => void; onFold: () => void }) {
+  const box = useFollow(cur.id);
   return (
     <section className="fs-panel" aria-label="피드백 목록">
-      <div className="fs-head"><h2>피드백 {list.length}개</h2><button type="button" className="fs-b" aria-label="피드백 접기" title="접기" onClick={onFold}><Icon icon="close" size="md" color="inherit" /></button></div>
-      <ol className="fs-list" ref={box}>
-        {list.map((s) => (
-          <li key={s.id} className="fs-item" aria-current={s.id === cur.id} onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) onPick(s); }}>
-            <p className="fs-meta"><button type="button" className="sc-jump" onClick={() => onPick(s)}>{s.start == null ? '시간 없음' : formatTime(s.start)}</button>{s.by && ` · ${s.by}`}</p>
-            <p className="fs-text">{s.id === cur.id ? <TimeText text={s.body} onTime={onTime} /> : s.body}</p>
-          </li>
+      <div className="fs-head"><h2>피드백 <span className="pl-count">{list.findIndex((s) => s.id === cur.id) + 1} / {list.length}</span></h2><button type="button" className="fs-b" aria-label="피드백 접기" title="접기" onClick={onFold}><Icon icon="close" size="md" color="inherit" /></button></div>
+      <ol className="pl-list" ref={box}>
+        {list.map((s, i) => (
+          <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => onPick(s)} note={s.by && <span className="sc-meta">{s.by}</span>}>
+            {s.id === cur.id && <p className="fs-text"><TimeText text={s.body} onTime={onTime} /></p>}
+          </PlayRow>
         ))}
       </ol>
     </section>
@@ -200,16 +219,17 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     return () => document.removeEventListener('keydown', on);
   }, [big]);
   const player = useClip(vid, clip?.from ?? 0, () => {
-    const next = chain && !thread && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
+    const next = chain && !(thread && !wide) && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
   }, cur.start != null && new URLSearchParams(location.search).get('s') === String(cur.id));
-  // 폰에서는 스레드가 화면을 덮으니 뒤 화면을 멈추고, PC는 영상과 스레드가 같이 보이게 올린다. 닫으면 보던 자리로 돌린다.
-  const shown = thread && !big;
+  // 폰에서는 댓글이 화면을 덮으니 뒤 화면을 멈춘다. 닫으면 보던 자리로 돌린다.
+  const wide = useMedia('(min-width: 900px)');
+  const shown = thread && !big && !wide;
+  const box = useFollow(cur.id);
   useEffect(() => {
     if (!shown) return;
     const y = scrollY, root = document.documentElement;
-    if (matchMedia('(max-width: 899px)').matches) root.classList.add('has-thread');
-    else toTop();
+    root.classList.add('has-thread');
     return () => { root.classList.remove('has-thread'); window.scrollTo(0, y); };
   }, [shown]);
   const opener = useRef<HTMLDivElement>(null);
@@ -236,7 +256,6 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
 
   return (
     <div className={`sc-wrap${shown ? ' is-thread' : ''}${vid ? '' : ' no-video'}`}>
-      <div className="stack">
       <div className={`sc${big ? ` is-big${side ? ' has-side' : ''}` : ''}`} ref={top}>
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
         {!big && (vid || list.length > 1) && (
@@ -271,32 +290,29 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               {cur.canLike || cur.liked
                 ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
                 : cur.likes > 0 && <span className="muted">좋아요 {cur.likes}</span>}
-              <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />
+              {!wide && <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />}
               {cur.mine && <button type="button" className="chip" disabled={saving} onClick={() => setEdit(cur)}>수정</button>}
             </div>
+            {wide && (res.canReply || cur.replies.length > 0) && <Thread key={`th${cur.id}`} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
           </>)}
         </section>
       </div>
 
-      <section className="stack-sm" aria-label="피드백 목록">
+      <section className="pl" aria-label="피드백 목록">
         <div className="panel-head">
-          <h2>피드백 {list.length}개</h2>
+          <h2>피드백 <span className="pl-count">{at >= 0 && list.length > 1 ? `${at + 1} / ${list.length}` : `${list.length}개`}</span></h2>
           {vid && list.length > 1 && <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>}
         </div>
         {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
         {list.length === 0 && <p className="muted">이 평가의 피드백이 없습니다.</p>}
-        {list.length > 0 && <ol className="rows panel">
-          {list.map((s) => (
-            <li key={s.id}>
-              <button type="button" className="row sc-row sc-item" aria-current={s.id === cur.id} onClick={() => { go(s); if (matchMedia('(max-width: 899px)').matches) now.current?.scrollIntoView({ block: 'start' }); else toTop(); }}>
-                <span className="sc-title">{splitBody(s.body).title}</span>
-                <span className="sc-meta">{[s.start == null ? '시간 없음' : formatTime(s.start), named && s.only && s.who.map((w) => w.name).join(', '), s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]].filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}</span>
-              </button>
-            </li>
+        {list.length > 0 && <ol className="pl-list" ref={box}>
+          {list.map((s, i) => (
+            <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => { go(s); if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
+              {[named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]].filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
+            </span>} />
           ))}
         </ol>}
       </section>
-      </div>
       {shown && <Thread key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
       <SceneSheet scene={edit} match={m} onClose={() => setEdit(null)} onSaved={reload} />
     </div>
