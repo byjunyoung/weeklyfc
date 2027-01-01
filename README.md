@@ -40,4 +40,4 @@ npx supabase db query --linked --project-ref irltzwgijbbodkgzmnrc -f 파일.sql
 
 ## 규칙 상수
 
-벌금·시간·장소·통장은 `src/lib/rules.ts` 한 곳. 안내(`/guide/`)가 이 값을 읽는다.
+벌금·시간·장소는 `src/lib/rules.ts` 한 곳. 모임 통장 번호는 `settings.team_account`에만 있고 팀원에게만 보낸다. 안내(`/guide/`)가 이 값을 읽는다.

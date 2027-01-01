@@ -2,9 +2,10 @@
 import Shell from '../../layouts/Shell.astro';
 import GuideStart from '../../react/guide/GuideStart.tsx';
 import { fmtWon } from '../../lib/html.ts';
+import GuideBank from '../../react/guide/GuideBank.tsx';
 import GuideSubscribe from '../../react/calendar/GuideSubscribe.tsx';
 import DutyLive from '../../react/rules/DutyLive.tsx';
-import { FINE_AMOUNT, FINE_EXEMPT, FINE_NOTE, FINE_TYPES, MATCH_TIME, MATCH_MIN, PLACES, BANK, LINKS, DUTY_PER_MONTH } from '../../lib/rules.ts';
+import { FINE_AMOUNT, FINE_EXEMPT, FINE_NOTE, FINE_TYPES, MATCH_TIME, MATCH_MIN, PLACES, LINKS, DUTY_PER_MONTH } from '../../lib/rules.ts';
 ---
 <Shell title="가이드" heading="안내" description="WEEKLY FC 가이드 — 매주 토요일 풋살. 시간·장소, 벌금, 음료 봉사, 경기 영상.">
   {/* 시작하기와 규칙을 한 페이지로(2026-11-06 "가이드에 규칙이랑 시작하기 하나로 퉁치자 별로 내용 차이도 없구먼").
@@ -17,7 +18,8 @@ import { FINE_AMOUNT, FINE_EXEMPT, FINE_NOTE, FINE_TYPES, MATCH_TIME, MATCH_MIN,
     <section class="panel" id="fees"><h2>벌금과 비용</h2>
       <dl class="kv">{FINE_TYPES.map((t) => <div><dt>{t}</dt><dd><b>{fmtWon(FINE_AMOUNT[t])}</b> <span class="muted">{FINE_NOTE[t]}</span></dd></div>)}</dl>
       <p class="muted">{FINE_EXEMPT}</p>
-      <ul><li>대관비·음료비는 그날 참석자(용병 포함)끼리 당일 정산</li><li>모임 통장: {BANK.name} {BANK.number} ({BANK.holder}) · 초대 문의: {BANK.contact}</li></ul>
+      <ul><li>대관비·음료비는 그날 참석자(용병 포함)끼리 당일 정산</li></ul>
+      <GuideBank client:load />
     </section>
     <section class="panel" id="duty"><h2>음료 봉사</h2>
       <ul><li>매월 {DUTY_PER_MONTH}명씩 돌아가며 맡습니다</li><li>대관비·음료비 선납, 음료 구매, 조끼 대여·반납, 경기 뒤 정산 진행</li></ul>

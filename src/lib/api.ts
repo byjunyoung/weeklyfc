@@ -200,6 +200,8 @@ export async function claimedNums(): Promise<number[]> { const r = await rpc('cl
 export type MemberRow = { num: number; email: string; claimed_at: string };
 export async function adminMembers(): Promise<MemberRow[]> { const r = await rpc('admin_members'); return Array.isArray(r) ? (r as MemberRow[]) : []; }
 /** 선수 등록 초대 코드. 관리자만. */
+/** 모임 통장 한 줄. 팀원이 아니면 빈 글자. */
+export async function teamAccount(): Promise<string> { return String(await rpc('team_account') ?? ''); }
 export async function adminJoinCode(): Promise<string> { return String(await rpc('admin_join_code') ?? ''); }
 export async function adminRelease(num: number): Promise<void> { await rpc('admin_release', { p_num: num }); }
 /** 잘못 고른 이름 바꾸기 — 본인은 한 번만, 고를 때처럼 번호 뒤 4자리 확인. 그 계정이 옛 이름으로 한 판정도 따라 옮겨진다. */

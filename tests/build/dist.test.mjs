@@ -231,7 +231,8 @@ test('안내 > 가이드(2026-11-06) — 시작하기와 규칙을 한 페이지
   for (const s of ['토요일 오전 10–12시', '필수는 아니고', 'youtube.com/@WEEKLYFC2020', 'instagram.com/weeklyfootballclub']) assert.ok(main.includes(s), s);
   // 벌금·음료 봉사는 새 멤버가 먼저 보게 위쪽에("벌금이랑 음료 봉사 강조해야지")
   const fees = main.slice(main.indexOf('<section class="panel" id="fees"'), main.indexOf('<section class="panel" id="duty"'));
-  for (const s of ['30,000원', '50,000원', '미리 공지하면 면제', '카카오뱅크']) assert.ok(fees.includes(s), s);
+  for (const s of ['30,000원', '50,000원', '미리 공지하면 면제', '모임 통장']) assert.ok(fees.includes(s), s);
+  assert.ok(!html.includes('카카오뱅크'), '통장 번호는 서버가 팀원에게만 보낸다');
   const duty = main.slice(main.indexOf('<section class="panel" id="duty"'), main.indexOf('<section class="panel" id="manner"'));
   assert.ok(duty.includes('매월 2명'), '봉사 인원');
   assert.ok(html.includes('/weeklyfc/preview-portal.png'));
