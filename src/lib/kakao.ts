@@ -144,8 +144,8 @@ export function noticeText({ m, today, duty, memo, link }: Notice): string {
   const when = days === 0 ? `오늘(${md(m.date)})` : days === 1 ? `내일(${md(m.date)})` : md(m.date);
   const who = duty.filter((n) => n && n !== '-'), come = comingDuty(m, who);
   const lines = [`*${[when, m.time, m.place].filter(Boolean).join(' ')}입니다${m.time || m.place ? '. 시간과 구장을 확인해 주세요' : ''}`];
-  // 당번은 둘 중 한 명만 오면 된다. 오는 사람만 적고, 아무도 못 올 때만 대신할 분을 찾는다.
-  if (who.length) lines.push(`*${Number(m.date.slice(5, 7))}월 음료 당번은 ${(come.length ? come : who).map((n) => `@${n}`).join(' ')} 입니다${come.length ? '' : `. ${who.length > 1 ? '모두' : who[0]} 불참이라 대신해 주실 분을 찾습니다`}`);
+  // 당번은 둘 중 한 명만 오면 된다. 오는 사람만 적고, 아무도 못 오면 당번에게 대신할 분을 구해 달라고 한다(대타는 당번 책임).
+  if (who.length) lines.push(`*${Number(m.date.slice(5, 7))}월 음료 당번은 ${(come.length ? come : who).map((n) => `@${n}`).join(' ')} 입니다${come.length ? '' : `. ${who.length > 1 ? '두 분 다 ' : ''}불참이라 대신할 분을 구해 주세요`}`);
   for (const l of memo.split('\n').map((x) => x.trim()).filter(Boolean)) lines.push(`*${l.replace(/^\*\s*/, '')}`);
   return [m.opponent ? `[${md(m.date)} ${m.opponent}전]` : `[${md(m.date)} 매치 공지]`, m.lineup.length ? teamsText(m.lineup) : '', lines.join('\n'), link].filter(Boolean).join('\n\n');
 }

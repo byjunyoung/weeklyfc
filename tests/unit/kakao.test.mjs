@@ -66,9 +66,9 @@ test('공지: 내일·당번 불참·링크', () => {
   assert.ok(t.includes('*내일(1/2) 08시 가나공원입니다.')); assert.ok(t.includes('*1월 음료 당번은 @김가람 입니다\n')); // 둘 중 한 명만 오면 된다 — 오는 사람만 적고 대신할 분을 찾지 않는다
   assert.ok(!t.includes('이나무') && !t.includes('불참'));
   assert.ok(noticeText({ m, today: '2027-01-01', duty: ['김가람', '강바다'], memo: '', link: '' }).endsWith('@김가람 @강바다 입니다'));
-  assert.ok(noticeText({ m, today: '2027-01-01', duty: ['이나무', '-'], memo: '', link: '' }).endsWith('@이나무 입니다. 이나무 불참이라 대신해 주실 분을 찾습니다'));
+  assert.ok(noticeText({ m, today: '2027-01-01', duty: ['이나무', '-'], memo: '', link: '' }).endsWith('@이나무 입니다. 불참이라 대신할 분을 구해 주세요'));
   assert.ok(t.includes('*따뜻하게 입고 오세요\n\nhttps://x'));
-  assert.ok(noticeText({ m, today: '2027-01-02', duty: ['박다온', '이나무'], memo: '', link: '' }).includes('모두 불참'));
+  assert.ok(noticeText({ m, today: '2027-01-02', duty: ['박다온', '이나무'], memo: '', link: '' }).endsWith('@박다온 @이나무 입니다. 두 분 다 불참이라 대신할 분을 구해 주세요'));
 });
 test('공지 글을 다시 붙여 넣으면 같은 팀이 된다', () => {
   const r = parseRoster(noticeText({ m, today: '2027-01-01', duty: ['이나무', '박다온'], memo: '', link: 'https://x' }), R);
