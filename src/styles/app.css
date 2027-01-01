@@ -548,7 +548,7 @@ a.pl-row { text-decoration: none; }
 .home-top > .stack { gap: 24px; }
 .home-top > .stack > :last-child { flex: 1; }
 .home-top > *, .home-pair > * { min-width: 0; }
-@media (min-width: 900px) { .home-top { grid-template-columns: 3fr 2fr; } .home-top > .panel { order: 1; } .home-pair { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) { .home-top { grid-template-columns: 3fr 2fr; } .home-top > .stack { order: 1; align-content: start; } .home-pair { grid-template-columns: 1fr 1fr; } }
 .match-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; scrollbar-width: none; }
 .match-rail::-webkit-scrollbar { display: none; }
 .match-rail > * { flex: 0 0 min(64vw, 240px); scroll-snap-align: start; }
@@ -558,6 +558,8 @@ a.pl-row { text-decoration: none; }
 .note-row + .note-row { border-block-start: 1px solid var(--color-border); }
 .note-text { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .join-row { min-height: 44px; }
+.act-row { min-height: 48px; padding-block: 4px; gap: 8px; }
+.act-row > :nth-child(2) { min-width: 0; }
 .join-row > :first-child { flex: none; min-width: 1.5em; }
 /* 카카오 로그인 — 색·모서리는 카카오 디자인 가이드 값이라 테마를 따르지 않는다 */
 .kakao-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / .85); font: inherit; font-weight: 600; cursor: pointer; }

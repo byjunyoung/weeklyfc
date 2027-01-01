@@ -452,6 +452,14 @@ export async function fetchFeedbackRank(): Promise<RankRow[]> {
   const r = await rpc('feedback_rank');
   return (Array.isArray(r.rows) ? (r.rows as Raw[]) : []).map((x) => ({ rank: num(x.rank), num: num(x.num), name: String(x.name ?? ''), score: num(x.score) }));
 }
+/** 팀의 최근 활동 한 줄. 같은 사람이 같은 날 같은 경기에 남긴 것은 n 으로 묶여 온다. */
+export type Act = { kind: 'feedback' | 'reply' | 'join'; num: number; match: number | null; date: string; n: number; at: string };
+export type Activity = { list: Act[]; week: { n: number; people: number } };
+export async function fetchActivity(): Promise<Activity> {
+  const r = await rpc('team_activity'), w = (r.week ?? {}) as Raw;
+  return { week: { n: num(w.n), people: num(w.people) },
+    list: (Array.isArray(r.list) ? (r.list as Raw[]) : []).map((x) => ({ kind: String(x.kind) as Act['kind'], num: num(x.num), match: numOrNull(x.match), date: String(x.date ?? ''), n: num(x.n), at: String(x.at ?? '') })) };
+}
 export async function deleteScene(id: number): Promise<void> { await rpc('delete_scene', { p_id: id }); }
 /** 피드백에 댓글을 단다. */
 export async function addReply(sceneId: number, body: string): Promise<void> { await rpc('add_reply', { p_scene: sceneId, p_body: body }); }

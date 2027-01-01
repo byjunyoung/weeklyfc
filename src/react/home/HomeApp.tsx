@@ -21,6 +21,7 @@ import { MatchItem } from '../matches/MatchItem';
 import { MarkFace, SAY } from '../scenes/MarkPick';
 import { useAdmin } from '../useAdmin';
 import { nextMatch, nextPlan } from '../../lib/adminTodo';
+import ActivityPanel from './Activity';
 import AdminTodo from './AdminTodo';
 import { attendance, dutyMonths, myDuty, type Attendance } from './model';
 import NextMatch from './NextMatch';
@@ -89,6 +90,7 @@ function Home() {
       <NextMatch m={next} plan={nextPlan(data, today)} me={me.num ?? null} today={today} admin={admin} />
       {admin && <AdminTodo data={data} />}
       <div className="home-top">
+        <div className="stack">
         <Section title="내 선수">
           {mine ? (<>
             <a className="row" href={href(`/squad/${mine.num}/`)}>
@@ -111,6 +113,8 @@ function Home() {
             </div>
           )}
         </Section>
+        {(me.num != null || admin) && <ActivityPanel players={data.players} />}
+        </div>
         <section className="stack-sm">
           <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
           {last ? <MatchItem m={last} year={year} note="" fresh={fresh[last.id]} /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
