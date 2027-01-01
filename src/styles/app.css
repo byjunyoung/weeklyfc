@@ -201,6 +201,19 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .mi-acts > .adm-more { margin-inline-start: auto; }
 .pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-element); background: var(--mi-fill); color: inherit; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pill.is-primary { background: var(--color-accent); color: var(--color-on-accent); }
+/* 아직 안 치른 경기: 언제 어디서, 내 팀부터 */
+.bf-when { flex-direction: row; align-items: center; justify-content: space-between; }
+.bf-when p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 20px; }
+.bf-when .pill { --mi-fill: color-mix(in srgb, var(--color-text-primary) 9%, transparent); display: inline-flex; align-items: center; flex: none; text-decoration: none; }
+.bf-teams { display: flex; flex-wrap: wrap; gap: 16px; }
+.bf-teams > * { flex: 1 1 260px; min-width: 0; }
+.bf-teams > .is-mine { flex-basis: 100%; border-color: var(--color-border-emphasized); }
+.bf-men { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px 8px; }
+.bf-men li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bf-men li > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.bf-men .is-me { font-weight: 700; }
+.bf-guest { inline-size: 36px; block-size: 36px; }
+.bf-duty { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; }
 .mi-box { display: flex; flex-direction: column; border-radius: var(--radius-container); background: var(--mi-fill); }
 .mi-head { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 44px; padding: 12px 16px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .mi-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; width: 100%; }

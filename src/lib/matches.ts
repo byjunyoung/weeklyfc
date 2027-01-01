@@ -113,3 +113,13 @@ export function byMonth<T extends Pick<Match, 'date'>>(matches: T[], min = Infin
   }
   return { months, left: matches.length - n };
 }
+/** 경기까지 남은 날. 「오늘」 「내일」 「3일 뒤」. */
+export function daysLeft(date: string, today: string): string {
+  const n = Math.round((Date.parse(date) - Date.parse(today)) / 864e5);
+  return n <= 0 ? '오늘' : n === 1 ? '내일' : `${n}일 뒤`;
+}
+/** 가장 최근 경기의 것만, 장면 순서대로. */
+export function latestOf<T extends { date: string; start: number | null }>(list: T[]): T[] {
+  const last = list.reduce((d, x) => (x.date > d ? x.date : d), '');
+  return list.filter((x) => x.date === last).sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+}

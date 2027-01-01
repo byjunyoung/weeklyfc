@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byMonth, isPast, fromMatch, isVideoUrl, matchLabel, snapshot, vestOf, peopleOf } from '../../src/lib/matches.ts';
+import { byMonth, daysLeft, latestOf, isPast, fromMatch, isVideoUrl, matchLabel, snapshot, vestOf, peopleOf } from '../../src/lib/matches.ts';
 import { addGuest, initialTeams, moveTo, playerKey, guestKey, togglePicked } from '../../src/lib/teams.ts';
 import { normalizeMatch, normalizeData, EMPTY } from '../../src/lib/api.ts';
 
@@ -127,4 +127,12 @@ test('달마다 묶기: 한 달이 끊기지 않고 남은 수를 센다', () =>
   assert.equal(r.left, 1);
   assert.equal(byMonth(list).left, 0);
   assert.deepEqual(byMonth([], 3), { months: [], left: 0 });
+});
+
+test('경기까지 남은 날과 가장 최근 경기의 피드백', () => {
+  assert.deepEqual(['2027-01-01', '2027-01-02', '2027-01-09'].map((d) => daysLeft(d, '2027-01-01')), ['오늘', '내일', '8일 뒤']);
+  assert.equal(daysLeft('2027-01-01', '2026-12-31'), '내일');
+  const r = latestOf([{ date: '2026-12-19', start: 1 }, { date: '2026-12-26', start: null }, { date: '2026-12-26', start: 30 }]);
+  assert.deepEqual(r.map((x) => x.start), [30, null]);
+  assert.deepEqual(latestOf([]), []);
 });

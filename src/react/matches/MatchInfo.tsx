@@ -15,8 +15,8 @@ import TeamsShareModal from '../teams/TeamsShareModal';
 import { Sheet, useConfirm, useNotify } from '../ui';
 import { useAdmin } from '../useAdmin';
 
-/** 경기 화면 아래쪽의 팀 명단과 관리 버튼. 유튜브 영상 설명처럼 접어 두고 누르면 펼친다(2026-12-31). 스코어는 경기 뒤 관리자가 여기서 넣는다. */
-export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
+/** 경기 화면 아래쪽의 팀 명단과 관리 버튼. 유튜브 영상 설명처럼 접어 두고 누르면 펼친다(2026-12-31). 스코어는 경기 뒤 관리자가 여기서 넣는다. bare = 명단을 따로 그리는 화면(BeforeMatch)에서 버튼만. */
+export default function MatchInfo({ m, data, bare = false }: { m: Match; data: Data; bare?: boolean }) {
   const admin = useAdmin();
   const today = seoulToday();
   const [share, setShare] = useState(false);
@@ -72,7 +72,7 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
   const nameOf = (x: Match['lineup'][number]['members'][number]) => (x.num == null ? M.guestLabel(x.name) : x.name);
   return (
     <section className="mi" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
-      {m.lineup.length > 0 && (
+      {!bare && m.lineup.length > 0 && (
         <div className="mi-box">
           <button type="button" className="mi-head" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span className="mi-line"><b>참가 선수 {M.peopleOf(m)}명</b>{M.planText(m) && <span className="muted">{M.planText(m)}</span>}<b className="mi-more">{open ? '간략히' : '더보기'}</b></span>

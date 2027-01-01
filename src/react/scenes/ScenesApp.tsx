@@ -1,5 +1,6 @@
 // 장면 보기(2026-12-30) — 위에 영상, 아래에 그 장면의 설명. 주소는 /matches/scenes/?id=경기번호.
 // 볼 수 있는지는 서버가 정한다. 여기로 온 것은 전부 보여도 되는 것이다.
+import BeforeMatch from '../matches/BeforeMatch';
 import { useBackClose } from '../backClose';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
@@ -452,7 +453,7 @@ function Scenes() {
   if (data && mid !== null && !m) return <div className="stack">{back}<EmptyState title="경기를 찾을 수 없습니다" description="지난 경기에서 다시 골라 주세요." /></div>;
   const info = m && data && <MatchInfo m={m} data={data} />;
   // 아직 안 치른 경기 — 공지 링크로 온 팀원에게 팀부터 보인다
-  if (m && m.date >= seoulToday() && !m.video && !res?.scenes.length) return <div className="stack">{back}<h1 className="page-title sc-page">{M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}{m.opponent ? ` ${m.opponent}전` : ''}</h1>{data?.limited ? <MemberOnly /> : info}</div>;
+  if (m && m.date >= seoulToday() && !m.video && !res?.scenes.length) return <div className="stack">{back}<div className="panel-head"><h1 className="page-title sc-page">{M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}{m.opponent ? ` ${m.opponent}전` : ''}</h1><Badge variant="info" label={M.daysLeft(m.date, seoulToday())} /></div>{data && (data.limited ? <MemberOnly /> : <BeforeMatch m={m} data={data} />)}</div>;
   if (err && !res) return <div className="stack">{back}<EmptyState title="피드백을 불러오지 못했습니다" description="인터넷 연결을 확인해 주세요." actions={<Button label="다시 시도" onClick={load} />} />{info}</div>;
   if (!m || !res) return <Loading />;
   const name = `${M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}${m.opponent ? ` ${m.opponent}전` : ''}`;
