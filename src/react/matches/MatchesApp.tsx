@@ -9,7 +9,7 @@ import * as M from '../../lib/matches';
 import { href } from '../../lib/url';
 import ThemeRoot from '../ThemeRoot';
 import { playedBy } from '../home/model';
-import { Loading, Section } from '../ui';
+import { Loading, Section, Seg } from '../ui';
 import { useAdmin } from '../useAdmin';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
@@ -55,11 +55,15 @@ function Matches() {
       </div>
     );
   }
+  // 이름을 고른 사람에게만 보인다. 주소도 같이 바꿔 새로고침하거나 경기를 보고 돌아와도 그대로다.
+  const pickView = (v: 'all' | 'played') => { setView(v); history.replaceState(history.state, '', href(v === 'played' ? '/matches/?played=1' : '/matches/')); };
+  const filter = me.num != null && matches.length > 0 && <Seg label="경기 보기" value={view} onChange={pickView} options={[{ value: 'all', label: '전체' }, { value: 'played', label: '내가 뛴 경기' }]} />;
   if (view === 'played') {
     const list = me.num == null ? [] : playedBy(matches, me.num);
     return (
       <div className="stack">
-        <div className="panel-head"><h2>내가 뛴 경기{list.length > 0 && ` ${list.length}개`}</h2><a href={href('/matches/')}>전체 경기</a></div>
+        {filter || <div className="panel-head"><h2>내가 뛴 경기</h2><a href={href('/matches/')}>전체 경기</a></div>}
+        {list.length > 0 && <p className="muted">{list.length}경기</p>}
         {list.length === 0 && <EmptyState title="뛴 경기가 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '라인업에 이름이 있는 경기가 보입니다.'} />}
         <div className="match-grid">{list.map((m) => <MatchItem key={m.id} m={m} year={year} note={counts[m.id] ? `피드백 ${counts[m.id]}개` : ''} fresh={fresh[m.id]} />)}</div>
       </div>
@@ -68,6 +72,7 @@ function Matches() {
   return (
     <div className="stack">
       {admin && <div className="bar"><AdminButton label="경기 등록" size="lg" href={href('/matches/new/')} /></div>}
+      {filter}
       {rec.played > 0 && <p>상대팀 전적 <b>{rec.w}승 {rec.d}무 {rec.l}패</b> <span className="muted">득점 {rec.gf}, 실점 {rec.ga}</span></p>}
       {matches.length === 0 && <EmptyState title="아직 저장된 경기가 없습니다" description="관리자가 팀 짜기에서 저장하면 여기에 쌓입니다." />}
       <div className="match-grid">{matches.map((m) => <MatchItem key={m.id} m={m} year={year} note={counts[m.id] ? `피드백 ${counts[m.id]}개` : ''} fresh={fresh[m.id]} />)}</div>

@@ -17,6 +17,7 @@ import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import KakaoButton from './KakaoButton';
 import NoticeBell from './NoticeBell';
+import SuggestBox from './SuggestBox';
 import { guessPlayer, meLabel, pickOrder } from './labels';
 import { href } from '../../lib/url';
 
@@ -125,6 +126,7 @@ function Actions() {
 
   return (
     <>
+      {(me.num != null || me.admin) && <SuggestBox />}
       {me.num != null && <NoticeBell />}
       {/* 관리자는 이름을 누르면 작은 메뉴(통계·내 계정·로그아웃). 팀원은 바로 내 계정 창. */}
       {me.admin
