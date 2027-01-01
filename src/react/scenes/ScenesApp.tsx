@@ -25,6 +25,7 @@ import CopySheet from '../kakao/CopySheet';
 import MatchInfo from '../matches/MatchInfo';
 import { RESULT_BADGE } from '../matches/MatchItem';
 import AddSheet from './AddSheet';
+import { FACE, MarkFace, Pick, SAY } from './MarkPick';
 import SceneSheet from './SceneSheet';
 import Thread, { ThreadLine } from './Thread';
 import TimeText from './TimeText';
@@ -203,18 +204,6 @@ function Locked({ login, total }: { login: boolean; total: number }) {
   );
 }
 
-/** 하나만 켜지고 다시 누르면 꺼지는 칩 줄. */
-// 화면에는 👍 👎, 저장은 처음 만든 값 그대로(서버가 이 두 값만 받는다).
-const FACE: Record<Exclude<Mark, ''>, string> = { '잘한 점': '👍', '아쉬운 점': '👎' };
-const SAY: Record<Exclude<Mark, ''>, string> = { '잘한 점': '긍정', '아쉬운 점': '부정' };
-function Pick({ label, options, value, onPick, disabled = false }: { label: string; options: readonly Exclude<Mark, ''>[]; value: string; onPick: (v: Mark) => void; disabled?: boolean }) {
-  return (
-    <div className="chips" role="group" aria-label={label}>
-      {options.map((o) => <button key={o} type="button" className="chip" aria-pressed={value === o} disabled={disabled} aria-label={SAY[o]} onClick={() => onPick(value === o ? '' : o)}>{FACE[o]}</button>)}
-    </div>
-  );
-}
-
 /** 내가 받지 않은 피드백. 내용은 서버가 보내지 않고 시간과 누가 누구에게 남겼는지만 보인다. */
 function Others({ rows }: { rows: MatchScenes['others'] }) {
   if (!rows.length) return null;
@@ -328,7 +317,7 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
       {inThread && (res.canReply || cur.replies.length > 0) && <Thread key={`th${cur.id}`} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
     </div>
   );
-  const facts = (s: Scene) => [s.end != null && s.start != null && `${formatTime(s.start)}-${formatTime(s.end)}`, s.by, s.only && `${s.who.map((w) => w.name).join(', ') || '관리자'}에게만`, s.reads.length < 2 && readNote(seen(s)), s.mark && FACE[s.mark]];
+  const facts = (s: Scene) => [s.end != null && s.start != null && `${formatTime(s.start)}-${formatTime(s.end)}`, s.by, s.only && `${s.who.map((w) => w.name).join(', ') || '관리자'}에게만`, s.reads.length < 2 && readNote(seen(s))];
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
   const head = <h2>피드백 <span className="pl-count">{at >= 0 && list.length > 1 ? `${at + 1} / ${list.length}` : `${list.length}개`}</span></h2>;
@@ -340,7 +329,7 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
         {list.length > 0 && <ol className="pl-list">
           {list.map((s, i) => (
             <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => { go(s); if (big) return; if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
-              {(opened && s.id === cur.id ? facts(s) : [named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]]).filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{!(opened && s.id === cur.id) && isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
+              {(opened && s.id === cur.id ? facts(s) : [named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s))]).filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{s.mark && <> · <MarkFace mark={s.mark} /></>}{!(opened && s.id === cur.id) && isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
             </span>}>{s.id === cur.id && opened}</PlayRow>
           ))}
         </ol>}
@@ -381,7 +370,7 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
             {text !== cur.body && <h2><TimeText text={title} onTime={jump} /></h2>}
             <p className="muted">
               {vid && cur.start != null ? <button type="button" className="sc-jump" aria-label={`${span} 재생`} onClick={() => go(cur)}>{span}</button> : span}
-              {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur)), cur.mark && FACE[cur.mark]].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}
+              {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur))].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}{cur.mark && <> · <MarkFace mark={cur.mark} /></>}
             </p>
             {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
             {more}

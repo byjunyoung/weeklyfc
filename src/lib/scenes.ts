@@ -1,7 +1,7 @@
 import type { Player } from './types.ts';
 // 장면 노트(2026-12-30) — 메모를 시간과 글로 나누고, 영상의 어느 구간을 틀지 정한다. 화면을 모르는 순수 모듈이다.
 // 글은 원문 그대로 둔다. 떼는 것은 줄 앞의 시간과 목록 기호뿐이다.
-export const MARKS = ['잘한 점', '아쉬운 점'] as const;
+export const MARKS = ['잘한 점', '아쉬운 점', '질문'] as const;
 export type Tag = '공격' | '수비' | '패스' | '';   // 화면에서는 안 쓴다(2026-12-30). 저장된 값은 그대로 싣는다
 export type Mark = (typeof MARKS)[number] | '';
 export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[];
@@ -53,18 +53,6 @@ export function formatTime(s: number): string {
 /** 보다가 누르면 장면은 이미 지나갔다. 보던 곳에서 조금 앞을 시작으로 삼는다. 아직 안 틀었으면 null. */
 export const BACK = 5;
 export const momentOf = (now: number): number | null => (now >= 1 ? Math.max(0, Math.floor(now) - BACK) : null);
-/** 한 장면 등록의 종류. 잘한·아쉬운 장면은 평가로, 질문은 글 앞에 적어 남긴다. */
-export const KINDS = [
-  { id: 'good', label: '잘한 장면', hint: '왼쪽으로 열어 준 패스가 좋았습니다' },
-  { id: 'bad', label: '아쉬운 장면', hint: '뒷공간을 놓쳤습니다' },
-  { id: 'ask', label: '질문', hint: '여기서는 누가 막아야 하나요?' },
-] as const;
-export type Kind = (typeof KINDS)[number]['id'] | null;
-export function oneDraft(start: number, kind: Kind, body: string): Draft {
-  const text = body.trim();
-  return { start, end: null, body: kind === 'ask' ? `질문: ${text}` : text, mark: kind === 'good' ? '잘한 점' : kind === 'bad' ? '아쉬운 점' : '' };
-}
-
 /** 글을 시간과 나머지로 나눈다. '3분' 처럼 길이로도 읽히는 것은 두고, 초까지 적은 것만 시간으로 본다. 이어 붙이면 원문 그대로다. */
 export function timeParts(text: string): { text: string; at: number | null }[] {
   const re = /(?<![\d:])(?:(?:\d{1,2}:)?\d{1,3}:\d{2}(?![\d:])|(?:\d{1,2}\s*시간\s*)?\d{1,3}\s*분\s*\d{1,2}\s*초)/g;

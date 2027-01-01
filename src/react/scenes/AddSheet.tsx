@@ -4,9 +4,10 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useMemo, useState } from 'react';
 import { addScenes } from '../../lib/api';
-import { BACK, BODY_MAX, KINDS, formatTime, momentOf, oneDraft, parseMemo, parseTime, splitBody, videoId, type Kind } from '../../lib/scenes';
+import { BACK, BODY_MAX, MARKS, formatTime, momentOf, parseMemo, parseTime, splitBody, videoId, type Mark } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { Seg, Sheet, useNotify } from '../ui';
+import { Pick } from './MarkPick';
 import WhoPick from './WhoPick';
 
 type Mode = 'one' | 'memo';
@@ -19,7 +20,7 @@ export default function AddSheet({ open, match, now, onClose, onSaved }: { open:
   const hasVideo = !!videoId(match.video);
   const [picked, setPicked] = useState<Mode>('one');
   const mode: Mode = hasVideo ? picked : 'memo';
-  const [kind, setKind] = useState<Kind>(null);
+  const [mark, setMark] = useState<Mark>('');
   const [body, setBody] = useState('');
   const [time, setTime] = useState('');
   const [err, setErr] = useState('');
@@ -38,11 +39,11 @@ export default function AddSheet({ open, match, now, onClose, onSaved }: { open:
   const save = async () => {
     const at = parseTime(time);
     if (one && at == null) { setErr('시간을 15:40처럼 적어 주세요'); return; }
-    const list = one ? [oneDraft(at ?? 0, kind, body)] : rows;
+    const list = one ? [{ start: at, end: null, body: body.trim(), mark }] : rows;
     setBusy(true);
     try {
       await addScenes(match.id, list, who);
-      if (one) { setBody(''); setKind(null); } else setMemo('');
+      if (one) { setBody(''); setMark(''); } else setMemo('');
       setWho([]); onClose(); notify.ok(one ? '피드백을 등록했습니다' : `피드백 ${list.length}개를 등록했습니다`); await onSaved();
     } catch (e) { notify.error((e as Error).message); } finally { setBusy(false); }
   };
@@ -51,10 +52,8 @@ export default function AddSheet({ open, match, now, onClose, onSaved }: { open:
       footer={<Button label={who.length ? `${who.length}명에게 등록` : '전체 공개로 등록'} variant="primary" size="lg" isDisabled={one ? !body.trim() : !rows.length} isLoading={busy} onClick={save} />}>
       {hasVideo && <Seg label="등록 방법" fill value={mode} onChange={pickMode} options={[{ value: 'one', label: '한 장면' }, { value: 'memo', label: '메모 붙여 넣기' }]} />}
       {one ? (<>
-        <div className="chips" role="group" aria-label="종류">
-          {KINDS.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} disabled={busy} onClick={() => setKind(kind === k.id ? null : k.id)}>{k.label}</button>)}
-        </div>
-        <TextArea label="내용" rows={3} htmlMaxLength={BODY_MAX - 4} value={body} onChange={setBody} isDisabled={busy} placeholder={KINDS.find((k) => k.id === kind)?.hint ?? '한 줄이면 됩니다'} />
+        <Pick label="종류" words options={MARKS} value={mark} disabled={busy} onPick={setMark} />
+        <TextArea label="내용" rows={3} htmlMaxLength={BODY_MAX} value={body} onChange={setBody} isDisabled={busy} placeholder="한 줄이면 됩니다" />
         <TextInput label="시간" size="lg" placeholder="15:40" value={time} onChange={(v) => { setTime(v); setErr(''); }} isDisabled={busy}
           description={momentOf(now) == null ? '영상을 보다가 등록을 누르면 저절로 들어갑니다.' : `보던 곳의 ${BACK}초 전입니다.`} status={err ? { type: 'error', message: err } : undefined} />
       </>) : (

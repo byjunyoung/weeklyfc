@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipOf, formatTime, momentOf, oneDraft, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
+import { clipOf, formatTime, momentOf, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -82,10 +82,4 @@ test('한 장면 등록 — 보던 곳의 5초 전을 시작으로, 아직 안 �
   assert.equal(momentOf(0.4), null);
   assert.equal(momentOf(3.2), 0);
   assert.equal(momentOf(752.9), 747);
-});
-test('한 장면 등록 — 잘한·아쉬운 장면은 평가로, 질문은 글 앞에', () => {
-  assert.deepEqual(oneDraft(10, 'good', ' 패스 '), { start: 10, end: null, body: '패스', mark: '잘한 점' });
-  assert.equal(oneDraft(10, 'bad', 'x').mark, '아쉬운 점');
-  assert.deepEqual(oneDraft(10, 'ask', '누가 막나요?'), { start: 10, end: null, body: '질문: 누가 막나요?', mark: '' });
-  assert.equal(oneDraft(10, null, 'x').mark, '');
 });
