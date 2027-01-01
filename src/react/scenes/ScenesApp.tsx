@@ -54,8 +54,8 @@ function useBig() {
 }
 
 /** 영상만. 장면이 없거나 아직 로그인하지 않았을 때도 경기는 여기서 바로 본다. */
-function VideoOnly({ url }: { url: string }) {
-  const vid = videoId(url);
+function VideoOnly({ m }: { m: Match }) {
+  const vid = videoId(m.video);
   const player = useClip(vid, 0, () => {});
   const { big, openBig, closeBig } = useBig();
   if (!vid) return null;
@@ -63,17 +63,18 @@ function VideoOnly({ url }: { url: string }) {
     <div className={`sc${big ? ' is-big' : ''}`}>
       <VideoBox vid={vid} player={player} from={0} />
       {big ? <section className="panel sc-now"><BigBar player={player} onClose={closeBig} /></section>
-        : <div className="sc-bar"><PlayerTools player={player} openBig={openBig} /></div>}
+        : <div className="sc-bar"><PlayerTools player={player} quarters={m.quarters} onTime={(s) => player.play(s, Infinity)} openBig={openBig} /></div>}
     </div>
   );
 }
 // 유튜브가 되는 속도 가운데 다섯 — 느리게 둘은 동작을 뜯어보려고, 빠르게 둘은 넘겨 보려고.
 const RATES = [0.25, 0.5, 1, 1.5, 2];
 type Player = ReturnType<typeof useClip>;
-/** 영상 바로 아래 오른쪽: 재생 속도와 전체 화면. */
-function PlayerTools({ player, openBig }: { player: Player; openBig: () => void }) {
+/** 영상 바로 아래 오른쪽: 쿼터, 재생 속도, 전체 화면. */
+function PlayerTools({ player, quarters, onTime, openBig }: { player: Player; quarters?: number[]; onTime?: (sec: number) => void; openBig: () => void }) {
   return (
     <div className="sc-tools">
+      {quarters && onTime && <DropdownMenu button={{ label: '쿼터', isDisabled: player.state !== 'ready' }} alignment="end" items={quarters.map((s, i) => ({ label: `${i + 1}쿼터 ${formatTime(s)}`, onClick: () => onTime(s) }))} />}
       <DropdownMenu button={{ label: `${player.rate}×`, 'aria-label': `재생 속도 ${player.rate}배`, isDisabled: player.state !== 'ready' }} alignment="end" items={RATES.map((r) => ({ label: `${r}×`, onClick: () => player.speed(r) }))} />
       <Button label="전체 화면" onClick={openBig} />
     </div>
@@ -240,9 +241,9 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
         {!big && (vid || list.length > 1) && (
           <div className="sc-bar" ref={now}>
-            {list.length > 1 && <Button label="이전" isDisabled={at <= 0} onClick={() => go(list[at - 1])} />}
-            {list.length > 1 && <Button label="다음" isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />}
-            {vid && <PlayerTools player={player} openBig={openBig} />}
+            {list.length > 1 && <Button label="이전" isIconOnly icon={<Icon icon="chevronLeft" size="md" color="inherit" />} isDisabled={at <= 0} onClick={() => go(list[at - 1])} />}
+            {list.length > 1 && <Button label="다음" isIconOnly icon={<Icon icon="chevronRight" size="md" color="inherit" />} isDisabled={at >= list.length - 1} onClick={() => go(list[at + 1])} />}
+            {vid && <PlayerTools player={player} quarters={m.quarters} onTime={jump} openBig={openBig} />}
           </div>
         )}
         <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
@@ -335,7 +336,7 @@ function Scenes() {
     <div className="stack">
       {back}
       <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{result && <Badge variant={RESULT_BADGE[result]} label={`${M.RESULT_KO[result]} ${m.scoreUs} : ${m.scoreThem}`} />}{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
-      {(res.locked || res.scenes.length === 0) && <VideoOnly url={m.video} />}
+      {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
         : <Viewer m={m} res={res} reload={load} />}

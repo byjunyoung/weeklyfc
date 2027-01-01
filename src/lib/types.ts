@@ -21,7 +21,9 @@ export type MatchTeam = { vest: VestKey; members: MatchMember[] };
 export type Match = { id: number; date: string; lineup: MatchTeam[]; video: string;
   opponent: string; scoreUs: number | null; scoreThem: number | null; time: string; place: string;
   /** 참가 인원. 명단을 못 받은 사람에게도 온다. */
-  people?: number };
+  people?: number;
+  /** 쿼터마다 영상에서 시작하는 초. 모르면 없다. */
+  quarters?: number[] };
 /** 배치 진행(2026-11-02) — 확정 기준 인원(need)과 배치 전 선수마다 판정을 낸 사람 수. 누가 냈는지는 안 온다. */
 export type Placing = { need: number; count: Record<number, number> };
 /** 캘린더에서 읽은 예정 경기. 팀을 나눠 저장하기 전의 날짜·시간·구장. */

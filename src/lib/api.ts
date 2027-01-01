@@ -59,9 +59,11 @@ export function normalizeMatch(r: Raw): Match | null {
     const members = arr(t.members).map((m) => ({ num: numOrNull(m.num), name: String(m.name ?? '').trim() })).filter((m) => m.name);
     return members.length ? [{ vest, members }] : [];
   });
+  const quarters = (Array.isArray(r.quarters) ? r.quarters : []).filter((q): q is number => Number.isInteger(q) && q >= 0);
   return { id, date: day(r.date), lineup, video: String(r.video ?? '').trim(),
     opponent: String(r.opponent ?? '').trim(), scoreUs: numOrNull(r.score_us), scoreThem: numOrNull(r.score_them),
     time: String(r.time ?? '').trim(), place: String(r.place ?? '').trim(),
+    ...(quarters.length > 1 ? { quarters } : {}),
     ...(r.people !== undefined ? { people: num(r.people) } : {}) };
 }
 
