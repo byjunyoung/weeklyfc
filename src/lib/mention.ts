@@ -1,4 +1,4 @@
-// 피드백 글 속의 @이름. 태그한 피드백은 그 사람에게만 보이므로(2026-12-30 사용자 결정) 누구인지 확실할 때만 태그로 본다.
+// 피드백 글 속의 @이름. 태그한 사람에게 알림이 가고, 일부 공개면 그 사람만 보므로 누구인지 확실할 때만 태그로 본다.
 import type { Player } from './types.ts';
 type Named = Pick<Player, 'num' | 'name'>;
 
@@ -21,7 +21,7 @@ export function tagsIn(text: string, players: Named[]): { nums: number[]; unknow
   for (const m of text.matchAll(TAG)) { const hit = whoIs(m[1], players); if (hit) nums.add(hit.p.num); else unknown.add(m[0]); }
   return { nums: [...nums], unknown: [...unknown] };
 }
-/** 공개 대상에서 뺀 선수의 @만 지운다. 이름은 글에 남긴다. */
+/** 태그에서 뺀 선수의 @만 지운다. 이름은 글에 남긴다. */
 export const untag = (text: string, num: number, players: Named[]): string =>
   text.replace(TAG, (all, word: string) => (whoIs(word, players)?.p.num === num ? word : all));
 

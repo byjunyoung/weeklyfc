@@ -8,7 +8,9 @@ export type Mark = (typeof MARKS)[number] | '';
 const MARK_KEY: Record<(typeof MARKS)[number], string> = { '잘한 점': 'good', '아쉬운 점': 'bad', '질문': 'ask', '참고': 'ref' };
 export const gotUrl = (m: Mark = ''): string => `/matches/?mine=1${m ? `&type=${MARK_KEY[m]}` : ''}`;
 export const markOf = (key: string | null): Mark => MARKS.find((m) => MARK_KEY[m] === key) ?? '';
-export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[];
+/** 누가 보나: 팀원 모두, 태그한 사람만, 나만. */
+export type Scope = 'all' | 'only' | 'me';
+export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; scope: Scope; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[];
   /** 내가 읽은 횟수. 받은 피드백이 아니면 null. */
   myReads: number | null;
   /** 받은 사람별 읽은 횟수. 내가 쓴 피드백에만 온다. */
@@ -23,7 +25,12 @@ export function readNote(s: Pick<Scene, 'myReads' | 'reads'>): string {
 }
 /** 피드백에 달린 댓글. 등록한 순서 그대로 한 줄기다. */
 export type Reply = { id: number; by: string; jersey: number; pos: Player['pos']; body: string; date: string; time: string; mine: boolean };
-export type Draft = { start: number | null; end: number | null; body: string; mark?: Mark; who?: number[] };
+export type Draft = { start: number | null; end: number | null; body: string; mark?: Mark; who?: number[]; scope?: Scope };
+/** 누구에게 보이는지 한마디로. 전체 공개이고 태그도 없으면 빈 글자. */
+export const scopeNote = (s: Pick<Scene, 'scope'> & { who: { name: string }[] }): string => {
+  const names = s.who.map((w) => w.name).join(', ');
+  return s.scope === 'me' ? '나만 보기' : s.scope === 'only' ? `${names || '관리자'}에게만` : names && `${names} 태그`;
+};
 /** 그 경기 명단에 있는 번호. */
 export const playedIn = (m: Pick<Match, 'lineup'>): Set<number | null> => new Set(m.lineup.flatMap((t) => t.members.map((x) => x.num)));
 export const LEAD = 3;      // 장면 몇 초 전부터 트나

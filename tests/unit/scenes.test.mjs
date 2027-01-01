@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MARKS, clipOf, formatTime, gotUrl, markOf, momentOf, overLength, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
+import { MARKS, clipOf, formatTime, gotUrl, markOf, momentOf, overLength, scopeNote, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -95,4 +95,12 @@ test('영상 길이를 넘는 시간만 막고, 길이를 모르면 막지 않�
   assert.equal(overLength(5700, 3600), '영상 길이(1:00:00)를 넘는 시간입니다');
   assert.equal(overLength(5700, 0), '');
   assert.equal(overLength(null, 3600), '');
+});
+
+test('공개 범위를 한마디로 알린다', () => {
+  const who = [{ name: '김하나' }, { name: '이두리' }];
+  assert.equal(scopeNote({ scope: 'all', who: [] }), '');
+  assert.equal(scopeNote({ scope: 'all', who }), '김하나, 이두리 태그');
+  assert.equal(scopeNote({ scope: 'only', who }), '김하나, 이두리에게만');
+  assert.equal(scopeNote({ scope: 'me', who: [] }), '나만 보기');
 });

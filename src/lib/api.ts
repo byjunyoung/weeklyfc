@@ -6,7 +6,7 @@
 // 2026-09-25 매치: 팀짜기를 날짜로 저장(saveMatch)한다. 투표 기능은 2026-11-06 에 뺐다 — 서버가 아직 보내는 표 칸은 읽지 않는다.
 import { accessToken, cachedMe, session, setCachedMe, type Me } from './auth.ts';
 import { SUPABASE_KEY, SUPABASE_URL, send } from './backend.ts';
-import type { Mark, Draft, Scene } from './scenes.ts';
+import type { Mark, Draft, Scene, Scope } from './scenes.ts';
 import { STAT_KEYS, type Data, type Match, type MatchTeam, type Placing, type Player, type RotationRow, type StatKey, type StatLogRow, type VestKey } from './types.ts';
 
 // v3: matches 가 생겼다(2026-09-25) — 옛 캐시엔 그 칸이 없어 화면이 깨지므로 키를 올려 한 번 버린다.
@@ -382,7 +382,7 @@ export async function setMatchScore(id: number, us: number | null, them: number 
 // ── 멤버십 · 장면 노트 (2026-12-30) ───────────────────────────
 // 장면(화면에서는 「피드백」)은 볼 수 있는 사람에게만 온다. 남지 않게 브라우저에 저장하지 않는다.
 export type Membership = { paid: boolean; canWrite: boolean; until: string | null };
-export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; canReply: boolean; others: { start: number | null; by: string; to: string[] }[]; total: number; scenes: Scene[] };
+export type MatchScenes = { locked: boolean; login: boolean; canWrite: boolean; canReply: boolean; others: { start: number | null; by: string; to: string[]; secret: boolean }[]; total: number; scenes: Scene[] };
 const asMembership = (r: Raw): Membership => ({ paid: r.paid === true, canWrite: r.canWrite === true, until: typeof r.until === 'string' && r.until ? r.until : null });
 /** 경기별 장면 개수. 누구나 본다. */
 export async function fetchSceneCounts(): Promise<Record<number, number>> {
@@ -431,16 +431,16 @@ export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
   const r = await rpc('match_scenes', { p_match: matchId });
   const list = Array.isArray(r.scenes) ? (r.scenes as Raw[]) : [];
   return { locked: r.locked !== false, login: r.login === true, canWrite: r.canWrite === true, canReply: r.canReply === true, total: num(r.total),
-    others: (Array.isArray(r.others) ? (r.others as Raw[]) : []).map((x) => ({ start: numOrNull(x.start), by: String(x.by ?? ''), to: (Array.isArray(x.to) ? x.to : []).map(String) })),
-    scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, only: s.only === true,
+    others: (Array.isArray(r.others) ? (r.others as Raw[]) : []).map((x) => ({ start: numOrNull(x.start), by: String(x.by ?? ''), to: (Array.isArray(x.to) ? x.to : []).map(String), secret: x.secret === true })),
+    scenes: list.map((s) => ({ id: num(s.id), start: numOrNull(s.start), end: numOrNull(s.end), body: String(s.body ?? ''), tag: String(s.tag ?? '') as Scene['tag'], mark: String(s.mark ?? '') as Scene['mark'], by: String(s.by ?? ''), mine: s.mine === true, scope: s.secret === true ? 'me' : s.only === true ? 'only' : 'all',
       likes: num(s.likes), liked: s.liked === true, canLike: s.canLike === true, myReads: numOrNull(s.myReads),
       reads: (Array.isArray(s.reads) ? (s.reads as Raw[]) : []).map((x) => ({ num: num(x.num), name: String(x.name ?? ''), n: num(x.n) })),
       replies: (Array.isArray(s.replies) ? (s.replies as Raw[]) : []).filter((x) => x.gone !== true).map((x) => ({ id: num(x.id), by: String(x.by ?? ''), jersey: num(x.jersey), pos: String(x.pos ?? '') as Player['pos'], body: String(x.body ?? ''), date: String(x.date ?? ''), time: String(x.time ?? ''), mine: x.mine === true })),
       who: (Array.isArray(s.who) ? (s.who as Raw[]) : []).map((w) => ({ num: num(w.num), name: String(w.name ?? '') })) })) };
 }
 export async function addScenes(matchId: number, rows: Draft[], who: number[]): Promise<void> { await rpc('add_scenes', { p_match: matchId, p_rows: rows, p_who: who }); }
-export async function updateScene(s: Pick<Scene, 'id' | 'start' | 'end' | 'body' | 'tag' | 'mark'>, who?: number[]): Promise<void> {
-  await rpc('update_scene', { p_id: s.id, p_start: s.start, p_end: s.end, p_body: s.body, p_tag: s.tag, p_mark: s.mark, ...(who ? { p_who: who } : {}) });
+export async function updateScene(s: Pick<Scene, 'id' | 'start' | 'end' | 'body' | 'tag' | 'mark'>, who?: number[], scope?: Scope): Promise<void> {
+  await rpc('update_scene', { p_id: s.id, p_start: s.start, p_end: s.end, p_body: s.body, p_tag: s.tag, p_mark: s.mark, ...(who ? { p_who: who, p_scope: scope } : {}) });
 }
 /** 받은 피드백에 좋아요를 누르거나 취소한다. */
 export async function likeScene(id: number, on: boolean): Promise<void> { await rpc('like_scene', { p_id: id, p_on: on }); }
