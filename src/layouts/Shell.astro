@@ -2,7 +2,7 @@
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';   // 글꼴은 포털이 직접 내준다(외부 서버가 막힌 곳에서도 보이게)
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';   // 글꼴은 홈페이지가 직접 내준다(외부 서버가 막힌 곳에서도 보이게)
 import '../styles/app.css';
 import { href } from '../lib/url';
 import { LINKS, MATCH_TIME } from '../lib/rules';
@@ -12,7 +12,7 @@ import SubTabs from '../components/SubTabs.astro';
 import TopbarActions from '../react/shell/TopbarActions.tsx';
 // title = 브라우저 탭과 링크 미리보기 제목. heading = 화면 위 큰 제목(없으면 화면이 스스로 그린다, 예: 선수 이름).
 interface Props { title: string; heading?: string; index?: boolean; description?: string; ogImage?: string }
-const { title, heading, index = false, description = 'WEEKLY FC — 매주 모이는 풋살 팀의 포털', ogImage = '/preview-portal.png' } = Astro.props;
+const { title, heading, index = false, description = 'WEEKLY FC — 매주 모이는 풋살 팀의 홈페이지', ogImage = '/preview.png' } = Astro.props;
 // 카톡·슬랙 링크 미리보기(2026-09-26 "링크에 썸네일이 없다"). og:image 는 절대 주소여야 한다 — 상대 경로는 카톡이 못 읽는다.
 // 그림을 바꿀 때는 파일 이름도 바꾼다. 카톡이 그림을 주소로 저장해 둬서, 같은 이름이면 옛 그림이 계속 나온다(2026-12-31).
 const SITE = 'https://byjunyoung.github.io';

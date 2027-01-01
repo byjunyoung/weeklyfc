@@ -8,7 +8,7 @@ const isApple = (ua: string): boolean => /iPhone|iPad|iPod|Macintosh/.test(ua);
 /** 구독 창을 여는 주소. 애플은 기본 캘린더, 나머지는 구글 캘린더. */
 export const openUrl = (key: string, ua: string): string =>
   isApple(ua) ? webcal(key) : `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal(key))}`;
-/** 포털의 「캘린더 구독」이 갈 곳. 카톡 같은 앱 안에서는 구독 창이 안 열릴 수 있어 바깥 브라우저의 안내 화면으로 보낸다. page = 안내 화면 전체 주소. */
+/** 홈페이지의 「캘린더 구독」이 갈 곳. 카톡 같은 앱 안에서는 구독 창이 안 열릴 수 있어 바깥 브라우저의 안내 화면으로 보낸다. page = 안내 화면 전체 주소. */
 export function subscribeUrl(key: string, ua: string, page: string): string {
   const to = `${page}?k=${key}`, app = detectInApp(ua);
   if (app) return escapeUrl(app, to) ?? to;

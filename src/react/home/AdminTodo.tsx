@@ -40,7 +40,7 @@ export default function AdminTodo({ data }: { data: Data }) {
             : <button type="button" className="row line-row" onClick={() => setOpen(t.key)}><Line title={t.title} note={`${t.items.length}${t.unit}`} /></button>}</li>
         ))}
         {cal && <li><button type="button" className="row line-row" onClick={() => setOpen('calendar')}><Line title="캘린더" note={cal.connected ? '확인 필요' : '연결 전'} /></button></li>}
-        {got.left > 0 && <li><button type="button" className="row line-row" onClick={() => setOpen('invite')}><Line title="포털 로그인 전" note={`${got.left}명`} /></button></li>}
+        {got.left > 0 && <li><button type="button" className="row line-row" onClick={() => setOpen('invite')}><Line title="홈페이지 로그인 전" note={`${got.left}명`} /></button></li>}
       </ul>
       {list.map((t) => (
         <Sheet key={t.key} title={t.title} isOpen={open === t.key} onClose={close}>

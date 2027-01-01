@@ -1,6 +1,6 @@
-# WEEKLY FC 포탈
+# WEEKLY FC 홈페이지
 
-매주 토요일 모이는 풋살 팀의 포탈. https://byjunyoung.github.io/weeklyfc/
+매주 토요일 모이는 풋살 팀의 홈페이지. https://byjunyoung.github.io/weeklyfc/
 
 - 스택: Astro 정적 사이트(React 섬 + Astryx, 메타의 디자인 시스템) + Supabase(Postgres). 2026-09-24 에 구글시트·Apps Script 에서 옮겼다 — `docs/superpowers/specs/2026-09-24-supabase-migration-design.md`.
 - 설계: `docs/superpowers/specs/2026-09-10-weekly-fc-portal-design.md`. 결정을 바꾸면 그 문서부터.

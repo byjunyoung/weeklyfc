@@ -235,7 +235,7 @@ test('안내 > 가이드(2026-11-06) — 시작하기와 규칙을 한 페이지
   assert.ok(!html.includes('카카오뱅크'), '통장 번호는 서버가 팀원에게만 보낸다');
   const duty = main.slice(main.indexOf('<section class="panel" id="duty"'), main.indexOf('<section class="panel" id="manner"'));
   assert.ok(duty.includes('매월 2명'), '봉사 인원');
-  assert.ok(html.includes('/weeklyfc/preview-portal.png'));
+  assert.ok(html.includes('/weeklyfc/preview.png'));
   assert.ok(!html.includes('자기소개 양식'), '양식은 봇이 보낸다');
 });
 
