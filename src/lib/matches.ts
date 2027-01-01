@@ -97,3 +97,19 @@ export function fromMatch(m: Match, players: Player[], guestId: (i: number) => s
   });
   return st;
 }
+
+/** 치른 경기인가. 오늘 경기는 영상이 올라오면 지난 경기로 본다. */
+export const isPast = (m: Pick<Match, 'date' | 'video'>, today: string): boolean => m.date < today || (m.date === today && !!m.video);
+/** 달마다 묶는다(준 순서 그대로). min 을 넘긴 달까지만 담고, 남은 경기 수를 같이 준다. 한 달이 중간에서 끊기지 않는다. */
+export function byMonth<T extends Pick<Match, 'date'>>(matches: T[], min = Infinity): { months: { key: string; label: string; list: T[] }[]; left: number } {
+  const all = new Map<string, T[]>();
+  for (const m of matches) { const k = m.date.slice(0, 7); all.set(k, [...(all.get(k) ?? []), m]); }
+  const months: { key: string; label: string; list: T[] }[] = [];
+  let n = 0;
+  for (const [key, list] of all) {
+    if (n >= min) break;
+    months.push({ key, label: `${key.slice(0, 4)}년 ${Number(key.slice(5))}월`, list });
+    n += list.length;
+  }
+  return { months, left: matches.length - n };
+}

@@ -132,6 +132,8 @@ input, select, textarea { font-size: 16px; }
 
 .kv { display: flex; flex-direction: column; gap: 12px; }
 .kv > div { display: grid; grid-template-columns: minmax(72px, 7em) 1fr; gap: 12px; }
+.kv-go { position: relative; align-items: center; min-height: 44px; margin-block: -8px; }
+.kv-go a::after { content: ''; position: absolute; inset: 0; }   /* 줄 전체를 누른다 */
 .kv dt { color: var(--color-text-secondary); }
 .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
 .kinds .chip { text-decoration: none; }
@@ -314,6 +316,7 @@ a.pl-row { text-decoration: none; }
 .pl-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
 [aria-current] > .pl-row .pl-title { font-weight: 600; }
+.pl .pl-item[aria-current]:not(:has(.pl-open)) .pl-title { -webkit-line-clamp: 1; }   /* 글은 바로 위에 다 펼쳐져 있다 */
 /* PC: 고른 피드백은 목록 안에서 글·좋아요·댓글까지 펼친다 */
 .pl-open { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 16px; }
 .pl-item:has(.pl-open) .pl-title { display: none; }
@@ -500,7 +503,8 @@ a.pl-row { text-decoration: none; }
 .duty-month { min-width: 5.5em; }
 .duty-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; min-width: 0; }
 @media (max-width: 480px) { .row:has(.duty-pick) { flex-wrap: wrap; padding-block: 8px; } .duty-pick { order: 1; flex-basis: 100%; } }
-.tl-jump { display: flex; gap: 8px; margin-block-end: 20px; overflow-x: auto; scrollbar-width: none; }
+.tl-jump { position: sticky; top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); z-index: 5; display: flex; gap: 8px; margin: -8px -16px 12px; padding: 8px 16px; background: var(--color-background-body); overflow-x: auto; scrollbar-width: none; }
+.tl-group { scroll-margin-block-start: 56px; }
 .tl-jump a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 16px; border: 1px solid var(--color-border-emphasized); border-radius: var(--radius-full, 999px); white-space: nowrap; text-decoration: none; }
 .tl-group { display: flex; flex-direction: column; gap: 12px; margin-block-end: 16px; }
 .tl-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }

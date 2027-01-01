@@ -6,6 +6,7 @@ import { fetchFeedbackRank, fetchMyFeedbackList, fetchPosts, fetchStatHistory, t
 import { tierByNum } from '../../lib/card';
 import { change, series } from '../../lib/history';
 import { seoulToday } from '../../lib/html';
+import { isPast } from '../../lib/matches';
 import { MARKS, gotUrl } from '../../lib/scenes';
 import { ovr } from '../../lib/stats';
 import { tierRows } from '../../lib/tier';
@@ -74,7 +75,7 @@ function Home() {
   const wk = mine && hist ? change(series(hist, mine, 'ovr'), Date.now(), 7) : 0;
   const today = seoulToday(), year = Number(today.slice(0, 4));
   const next = nextMatch(data.matches, today);
-  const [last, ...past] = data.matches.filter((m) => m.date < today || (m.date === today && m.video));
+  const [last, ...past] = data.matches.filter((m) => isPast(m, today));
   const join = attendance(data.matches.filter((m) => m.date <= today), data.players);
   const total = got.length;
   const kinds = MARKS.map((k) => ({ k, n: got.filter((s) => s.mark === k).length })).filter((x) => x.n > 0);
@@ -98,7 +99,7 @@ function Home() {
                 : '능력치 없음'}</span>
             </a>
             <dl className="kv">
-              {total > 0 && <div><dt>받은 피드백</dt><dd><a href={href(gotUrl())}>{unread > 0 ? <><b>안 읽음 {unread}개</b> / {total}개</> : `${total}개`}</a></dd></div>}
+              {total > 0 && <div className="kv-go"><dt>받은 피드백</dt><dd><a href={href(gotUrl())}>{unread > 0 ? <><b>안 읽음 {unread}개</b> / {total}개</> : `${total}개`}</a></dd></div>}
               {kinds.length > 0 && <div><dt>유형별</dt><dd className="kinds">{kinds.map(({ k, n }) => <a key={k} className="chip" href={href(gotUrl(k))} aria-label={`${SAY[k]} ${n}개`}><MarkFace mark={k} />{n}</a>)}</dd></div>}
               {join && <div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div>}
               {turn && <div><dt>음료 봉사</dt><dd>{turn.year > year ? '내년 ' : ''}{turn.month}월</dd></div>}

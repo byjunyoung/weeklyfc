@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromMatch, isVideoUrl, matchLabel, snapshot, vestOf, peopleOf } from '../../src/lib/matches.ts';
+import { byMonth, isPast, fromMatch, isVideoUrl, matchLabel, snapshot, vestOf, peopleOf } from '../../src/lib/matches.ts';
 import { addGuest, initialTeams, moveTo, playerKey, guestKey, togglePicked } from '../../src/lib/teams.ts';
 import { normalizeMatch, normalizeData, EMPTY } from '../../src/lib/api.ts';
 
@@ -112,4 +112,19 @@ test('로그인 전 데이터: 명단 없이 인원 수만 온다', () => {
   assert.equal(d.limited, true); assert.equal(peopleOf(d.matches[0]), 15);
   assert.equal(normalizeData({ players: [] }).limited, undefined);
   assert.equal(peopleOf({ lineup: [{ vest: 'none', members: [{ num: 1, name: '가' }] }] }), 1);
+});
+
+test('지난 경기: 앞으로 할 경기는 빼고, 오늘 경기는 영상이 있어야 지난 경기다', () => {
+  assert.equal(isPast(M({ date: '2027-01-02' }), '2027-01-01'), false);
+  assert.equal(isPast(M({ date: '2027-01-01' }), '2027-01-01'), false);
+  assert.equal(isPast(M({ date: '2027-01-01', video: 'https://youtu.be/a' }), '2027-01-01'), true);
+  assert.equal(isPast(M({ date: '2026-12-31' }), '2027-01-01'), true);
+});
+test('달마다 묶기: 한 달이 끊기지 않고 남은 수를 센다', () => {
+  const list = ['2026-12-27', '2026-12-05', '2026-11-28', '2026-11-07', '2026-10-31'].map((date, id) => ({ id, date }));
+  const r = byMonth(list, 3);
+  assert.deepEqual(r.months.map((g) => [g.label, g.list.length]), [['2026년 12월', 2], ['2026년 11월', 2]]);
+  assert.equal(r.left, 1);
+  assert.equal(byMonth(list).left, 0);
+  assert.deepEqual(byMonth([], 3), { months: [], left: 0 });
 });
