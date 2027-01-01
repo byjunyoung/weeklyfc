@@ -2,6 +2,7 @@
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';   // 글꼴은 포털이 직접 내준다(외부 서버가 막힌 곳에서도 보이게)
 import '../styles/app.css';
 import { href } from '../lib/url';
 import { LINKS, MATCH_TIME } from '../lib/rules';
@@ -43,8 +44,6 @@ const { top } = activeNav(barePath);
   <meta name="twitter:image" content={ogImg} />
   {!index && <meta name="robots" content="noindex" />}
   <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <slot name="head" />
   <!-- 배포 직후 옛 페이지 구하기(2026-09-29 "명단이 무한 로딩"). GitHub Pages 는 HTML 을 10분 저장해 두는데, 배포마다 화면 코드
        파일 이름(해시)이 바뀌어 옛 HTML 이 없어진 파일을 부르면 섬이 붙지 못하고 "불러오는 중"에 멈춘다. 페이지가 열리면 첫 섬의
