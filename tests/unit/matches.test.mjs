@@ -52,6 +52,8 @@ test('normalizeMatch: 모르는 조끼·이름 없는 사람은 버린다', () =
   });
   assert.deepEqual(m, { id: 5, date: '2026-09-27', video: '', opponent: '', scoreUs: null, scoreThem: null, time: '', place: '',
     lineup: [{ vest: 'none', members: [{ num: 2, name: '김현서' }] }] });
+  assert.deepEqual(normalizeMatch({ id: 8, quarters: [0, 727, 'x'] }).quarters, [0, 727]);
+  for (const q of [undefined, [], [0]]) assert.equal('quarters' in normalizeMatch({ id: 8, quarters: q }), false);
   const ext = normalizeMatch({ id: 7, opponent: ' FC A ', score_us: 3, score_them: '2' });
   assert.deepEqual([ext.opponent, ext.scoreUs, ext.scoreThem], ['FC A', 3, 2]);
   assert.equal(normalizeMatch({ id: 6, video: ' https://youtu.be/x ' }).video, 'https://youtu.be/x');

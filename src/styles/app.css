@@ -282,9 +282,11 @@ button.team-head[aria-disabled="true"] { cursor: default; }
   html.is-typing .th-head { display: none; }
   html.is-typing .th-form { padding-block-end: 12px; }
 }
-.sc-bar { display: flex; gap: 8px; }
-.sc-bar button { min-height: 44px; }
-.sc-tools { display: flex; gap: 8px; margin-inline-start: auto; }
+.sc-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+.sc-bar button { min-height: 44px; min-width: 40px; flex: none; }
+.sc-bar > button { width: 40px; padding-inline: 0; }
+.sc-page ~ button { flex: none; }
+.sc-tools { display: flex; gap: 4px; margin-inline-start: auto; }
 /* 고르는 것(사람·평가)은 둥근 알약, 누르면 일이 되는 것은 네모 */
 .sc-act .chip, .panel-head > .chip { border-radius: var(--radius-element); }
 .sc-act { align-items: center; }
