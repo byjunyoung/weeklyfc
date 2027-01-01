@@ -425,7 +425,7 @@ export async function fetchNotices(): Promise<Notices> {
 export async function setMail(on: boolean): Promise<void> { await rpc('set_mail', { p_on: on }); }
 /** 비우면 로그인한 계정의 메일로 돌아간다. 실제로 받을 주소를 돌려준다. */
 export async function setMailTo(to: string): Promise<string> { return String(((await rpc('set_mail_to', { p_to: to })) as Raw).mail_to ?? ''); }
-/** 건의함. 관리자에게 메일로 간다. anon 이면 서버가 이름을 남기지 않는다. */
+/** 의견 보내기. 관리자에게 메일로 간다. anon 이면 서버가 이름을 남기지 않는다. */
 export async function addSuggestion(body: string, anon: boolean): Promise<void> { await rpc('add_suggestion', { p_body: body, p_anon: anon }); }
 export async function readNotices(): Promise<void> { await rpc('read_notices'); }
 export async function fetchMyMembership(): Promise<Membership> { return asMembership(await rpc('my_membership')); }
