@@ -13,14 +13,15 @@ export default function WhoPick({ match, value, onChange, disabled = false }: { 
   return (
     <div className="field">
       <span>공개 대상</span>
+      <p className="muted">선택하지 않으면 로그인한 팀원 전체에게 공개됩니다.</p>
       <div className="chips" role="group" aria-label="공개 대상">
         {(open ? players : first).map((p) => (
           <button key={p.num} type="button" className="chip" aria-pressed={value.includes(p.num)} disabled={disabled}
             onClick={() => onChange(value.includes(p.num) ? value.filter((n) => n !== p.num) : [...value, p.num])}>{p.name}</button>
         ))}
-        {!open && <button type="button" className="chip" onClick={() => setAll(true)}>전체 선수</button>}
+        {!open && <button type="button" className="chip chip-more" onClick={() => setAll(true)}>불참 선수 더 보기</button>}
       </div>
-      <p className="muted">{value.length ? '내용은 선택한 사람, 등록한 사람, 관리자에게만 공개됩니다. 누가 누구에게 남겼는지는 팀원 모두에게 보입니다.' : '선택하지 않으면 로그인한 팀원 전체에게 공개됩니다.'}</p>
+      {value.length > 0 && <p className="muted">내용은 선택한 사람, 등록한 사람, 관리자에게만 공개됩니다. 누가 누구에게 남겼는지는 팀원 모두에게 보입니다.</p>}
     </div>
   );
 }

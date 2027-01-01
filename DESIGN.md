@@ -12,6 +12,7 @@
 ## 부품
 
 - 공용 부품은 `src/react/ui.tsx`: `Sheet`(폰은 아래 시트, 641px 부터 창), `Seg`(하나 고르기), `Face`(선수), `Section`, `useNotify`, `useConfirm`.
+- 화면을 덮는 창은 뒤로 가기로 창만 닫힌다(`src/react/backClose.ts`). `Sheet` 는 저절로 되고, 따로 만든 창은 `useBackClose` 를 붙인다. 창을 닫으면서 바로 다른 화면으로 보내지 않는다(기록을 걷는 일과 겹친다).
 - 관리자에게만 보이는 것은 `src/react/admin.tsx` 로 표시한다: 버튼은 `AdminButton`(노란 바탕과 방패), 칸은 `Section` 의 `admin`, 그 밖은 `AdminTag`. 노란 바탕은 다른 뜻으로 쓰지 않는다.
 - 되돌릴 수 없는 일은 `useConfirm` 으로 한 번 묻는다.
 - 티어 대결을 대표 버튼으로 두는 곳은 티어 화면뿐이다.

@@ -155,6 +155,7 @@ input, select, textarea { font-size: 16px; }
 .chip[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .chip[aria-pressed="true"] .muted { color: inherit; }
 .chip:disabled { opacity: .4; }
+.chip-more { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 4px; }   /* 고르는 이름이 아니라 펼치는 버튼 */
 
 .face { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .face-gk { background: light-dark(#fae19e, #5c4c1f); color: light-dark(#453a1c, #fbe9b8); }

@@ -8,6 +8,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AdminTag } from './admin';
+import { useBackClose, useBackCover } from './backClose';
 import { faceKind } from '../components/face';
 import type { Player } from '../lib/types';
 
@@ -34,6 +35,7 @@ export function Sheet({ title, isOpen, onClose, children, footer, locked = false
   title: string; isOpen: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode; locked?: boolean;
 }) {
   const wide = useMedia('(min-width: 641px)');
+  useBackClose(isOpen, onClose, locked);
   const onOpenChange = (o: boolean) => { if (!o && !locked) onClose(); };
   const body = (
     <div className="sheet">
@@ -53,6 +55,7 @@ export function useConfirm(): [(a: Ask) => void, ReactNode] {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  useBackCover(open, () => { if (!busy) setOpen(false); });
   const onAction = async () => {
     if (!ask || busy) return;
     setBusy(true);

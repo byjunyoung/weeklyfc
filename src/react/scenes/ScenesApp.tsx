@@ -1,5 +1,6 @@
 // 장면 보기(2026-12-30) — 위에 영상, 아래에 그 장면의 설명. 주소는 /matches/scenes/?id=경기번호.
 // 볼 수 있는지는 서버가 정한다. 여기로 온 것은 전부 보여도 되는 것이다.
+import { useBackClose } from '../backClose';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
@@ -235,7 +236,7 @@ function Others({ rows }: { rows: MatchScenes['others'] }) {
   );
 }
 
-function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void; hold: HoldRef }) {
+function Viewer({ m, res, reload, info, add, hold, wrote: made }: { wrote: number | null; m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void; hold: HoldRef }) {
   const notify = useNotify();
   const adminOver = useAdminOver();
   const vid = videoId(m.video);
@@ -243,7 +244,7 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
   const list = useMemo(() => res.scenes.filter((s) => !mark || s.mark === mark), [res, mark]);
   const [id, setId] = useState<number | null>(() => {
     const want = Number(new URLSearchParams(location.search).get('s'));   // 홈의 「받은 피드백」에서 고른 것
-    return (res.scenes.find((s) => s.id === want) ?? res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id;
+    return (res.scenes.find((s) => s.id === want) ?? res.scenes.find(isNew) ?? res.scenes.find((s) => s.start != null) ?? res.scenes[0]).id;
   });
   const cur: Scene = res.scenes.find((s) => s.id === id) ?? res.scenes[0];
   const seen = useReads(cur);
@@ -287,6 +288,13 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
   }, [shown]);
   const opener = useRef<HTMLDivElement>(null);
   const closeThread = () => { setThread(false); requestAnimationFrame(() => opener.current?.querySelector<HTMLElement>('.th-line')?.focus({ preventScroll: true })); };
+  useBackClose(shown, closeThread);
+  // 방금 등록한 글을 골라 보여 준다. 거르던 것이 있으면 풀어야 목록에 보인다.
+  useEffect(() => {
+    if (made == null) return;
+    setMark(''); setId(made);
+    if (!big && !wide) requestAnimationFrame(() => now.current?.scrollIntoView({ block: 'start' }));
+  }, [made]);
   // 영상 안의 재생 버튼으로 처음 트는 경우에도 구간 끝에서 멈추게 한다.
   useEffect(() => { player.arm(clip?.from ?? 0, clip?.to ?? Infinity); }, [clip?.from, clip?.to, player.arm]);
 
@@ -424,6 +432,7 @@ function Scenes() {
   const [res, setRes] = useState<MatchScenes | null>(null);
   const [err, setErr] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [wrote, setWrote] = useState<number | null>(null);
   const hold: HoldRef = useRef(null);
   const held = useRef<ReturnType<Player['hold']> | null>(null);
   const seq = useRef(0);
@@ -431,7 +440,7 @@ function Scenes() {
   const load = useCallback(async () => {
     if (!mid) return;
     const n = ++seq.current;   // 로그인이 바뀌는 사이 늦게 온 옛 응답을 버린다
-    try { const r = await fetchMatchScenes(mid); if (n === seq.current) { setRes(r); setErr(false); } }
+    try { const r = await fetchMatchScenes(mid); if (n === seq.current) { setRes(r); setErr(false); } return r; }
     catch { if (n === seq.current) setErr(true); }
   }, [mid]);
   // 로그아웃하거나 계정이 바뀌면 먼저 비운다. 처음 뜰 때 로그인 정보가 늦게 읽힌 것뿐이면 그대로 두고 새로 받는다(비우면 재생기가 두 번 만들어진다).
@@ -450,6 +459,11 @@ function Scenes() {
   const result = M.resultOf(m);
   const openAdd = () => { held.current = hold.current?.() ?? null; setAdding(true); };
   const closeAdd = () => { setAdding(false); held.current?.resume(); };
+  const saved = async () => {
+    const old = new Set(res.scenes.map((s) => s.id));
+    const made = (await load())?.scenes.filter((s) => s.mine && !old.has(s.id)) ?? [];
+    if (made.length) setWrote(made[0].id);   // 여러 개면 가장 앞 장면
+  };
   const add = res.canWrite ? openAdd : undefined;
   return (
     <div className="stack">
@@ -459,9 +473,9 @@ function Scenes() {
       {res.locked ? <Locked login={res.login} total={res.total} />
         : res.scenes.length === 0 && res.others.length > 0 ? <section className="panel" aria-label="다른 팀원의 피드백"><Others rows={res.others} /></section>
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? (m.video ? '영상을 보다가 「피드백 등록」을 누르면 그 장면에 한 줄 남길 수 있습니다.' : '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.') : '등록되면 여기에 보입니다.'} />
-        : <Viewer m={m} res={res} reload={load} info={info} add={add} hold={hold} />}
+        : <Viewer m={m} res={res} reload={async () => { await load(); }} info={info} add={add} hold={hold} wrote={wrote} />}
       {(res.locked || res.scenes.length === 0) && info}
-      {res.canWrite && <AddSheet open={adding} match={m} now={held.current?.now ?? 0} onClose={closeAdd} onSaved={load} />}
+      {res.canWrite && <AddSheet open={adding} match={m} now={held.current?.now ?? 0} onClose={closeAdd} onSaved={saved} />}
     </div>
   );
 }
