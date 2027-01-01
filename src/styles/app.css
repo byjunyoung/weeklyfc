@@ -288,6 +288,8 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .pl-count { margin-inline-start: 4px; color: var(--color-text-secondary); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .fs-head .pl-count { color: rgb(255 255 255 / .75); }
 .pl-list { margin: 0; padding: 0 8px 8px; list-style: none; }
+.panel > .pl-list { margin: 0 -12px -8px; padding: 0; }   /* 받은 피드백 */
+a.pl-row { text-decoration: none; }
 .pl-scroll > .chips:not(.fs-tools), .pl-scroll > .muted { margin: 0 16px 8px; }
 .pl-others { display: flex; flex-direction: column; gap: 8px; }
 .pl-scroll > .pl-others { margin: 8px 16px 16px; padding-block-start: 16px; border-block-start: 1px solid var(--color-border); }
