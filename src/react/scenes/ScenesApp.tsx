@@ -66,7 +66,8 @@ function useBig() {
   const [big, setBig] = useState(false);
   const back = useRef<number | null>(null);   // 전체 화면 동안 뒤 화면이 짧아져 스크롤이 풀린다. 보던 자리를 적어 두고 닫을 때 돌린다
   const show = () => { back.current ??= scrollY; setBig(true); };
-  const openBig = () => { show(); document.documentElement.requestFullscreen?.().catch(() => {}); };   // 아이폰은 전체 화면이 없어 덮기만 한다
+  // 아이폰은 덮기만 한다. 사파리 전체 화면은 X 단추를 우리 조작 줄 위에 얹고, 아래로 쓸면 닫혀서 눕힌 화면의 진행 바를 밀 수 없다(2027-01-02 iOS 27.3).
+  const openBig = () => { show(); if (!/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.requestFullscreen?.().catch(() => {}); };
   // 브라우저가 전체 화면을 끝낸 뒤에(onFs) 평소 화면을 그린다. 먼저 그리면 큰 창에 평소 배치가 한 번 비치고 스크롤 자리도 어긋난다.
   const closeBig = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => setBig(false)); else setBig(false); };
   useLayoutEffect(() => {
