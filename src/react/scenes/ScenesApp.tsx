@@ -84,9 +84,10 @@ function useBig() {
 }
 
 /** 영상만. 장면이 없거나 아직 로그인하지 않았을 때도 경기는 여기서 바로 본다. */
-function VideoOnly({ m, add }: { m: Match; add?: () => void }) {
+function VideoOnly({ m, add, hold }: { m: Match; add?: () => void; hold: HoldRef }) {
   const vid = videoId(m.video);
   const player = useClip(vid, 0, () => {});
+  useHold(hold, player);
   const { big, openBig, closeBig } = useBig();
   useBigKeys(big, player.toggle);
   if (!vid) return null;
@@ -101,6 +102,9 @@ function VideoOnly({ m, add }: { m: Match; add?: () => void }) {
 // 유튜브가 되는 속도 가운데 다섯 — 느리게 둘은 동작을 뜯어보려고, 빠르게 둘은 넘겨 보려고.
 const RATES = [0.25, 0.5, 1, 1.5, 2];
 type Player = ReturnType<typeof useClip>;
+/** 재생기는 아래 화면이 쥐고 있고 등록 창은 위에서 연다. 그 사이를 잇는다. */
+type HoldRef = React.RefObject<Player['hold'] | null>;
+function useHold(ref: HoldRef, player: Player) { useEffect(() => { ref.current = player.hold; return () => { ref.current = null; }; }, [ref, player.hold]); }
 /** 영상 바로 아래 오른쪽: 쿼터, 재생 속도, 전체 화면. */
 function PlayerTools({ player, quarters, onTime, openBig }: { player: Player; quarters?: number[]; onTime?: (sec: number) => void; openBig: () => void }) {
   return (
@@ -223,7 +227,7 @@ function Others({ rows }: { rows: MatchScenes['others'] }) {
   );
 }
 
-function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void }) {
+function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void; hold: HoldRef }) {
   const notify = useNotify();
   const adminOver = useAdminOver();
   const vid = videoId(m.video);
@@ -259,6 +263,7 @@ function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; rel
     const next = chain && !(thread && !wide) && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
   }, cur.start != null && new URLSearchParams(location.search).get('s') === String(cur.id));
+  useHold(hold, player);
   useBigKeys(big, player.toggle, (by) => go(list[at + by]));
   // 폰에서는 댓글이 화면을 덮으니 뒤 화면을 멈춘다. 닫으면 보던 자리로 돌린다.
   const wide = useMedia('(min-width: 900px)');
@@ -407,6 +412,8 @@ function Scenes() {
   const [res, setRes] = useState<MatchScenes | null>(null);
   const [err, setErr] = useState(false);
   const [adding, setAdding] = useState(false);
+  const hold: HoldRef = useRef(null);
+  const held = useRef<ReturnType<Player['hold']> | null>(null);
   const seq = useRef(0);
   useEffect(() => { setMid(Number(new URLSearchParams(location.search).get('id')) || 0); }, []);
   const load = useCallback(async () => {
@@ -429,18 +436,20 @@ function Scenes() {
   if (!m || !res) return <Loading />;
   const name = `${M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}${m.opponent ? ` ${m.opponent}전` : ''}`;
   const result = M.resultOf(m);
-  const add = res.canWrite ? () => setAdding(true) : undefined;
+  const openAdd = () => { held.current = hold.current?.() ?? null; setAdding(true); };
+  const closeAdd = () => { setAdding(false); held.current?.resume(); };
+  const add = res.canWrite ? openAdd : undefined;
   return (
     <div className="stack">
       {back}
-      <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{result && <Badge variant={RESULT_BADGE[result]} label={`${M.RESULT_KO[result]} ${m.scoreUs} : ${m.scoreThem}`} />}{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
-      {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} add={add} />}
+      <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{result && <Badge variant={RESULT_BADGE[result]} label={`${M.RESULT_KO[result]} ${m.scoreUs} : ${m.scoreThem}`} />}{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={openAdd} />}</div>
+      {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} add={add} hold={hold} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
         : res.scenes.length === 0 && res.others.length > 0 ? <section className="panel" aria-label="다른 팀원의 피드백"><Others rows={res.others} /></section>
-        : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
-        : <Viewer m={m} res={res} reload={load} info={info} add={add} />}
+        : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? (m.video ? '영상을 보다가 「피드백 등록」을 누르면 그 장면에 한 줄 남길 수 있습니다.' : '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.') : '등록되면 여기에 보입니다.'} />
+        : <Viewer m={m} res={res} reload={load} info={info} add={add} hold={hold} />}
       {(res.locked || res.scenes.length === 0) && info}
-      {res.canWrite && <AddSheet open={adding} match={m} onClose={() => setAdding(false)} onSaved={load} />}
+      {res.canWrite && <AddSheet open={adding} match={m} now={held.current?.now ?? 0} onClose={closeAdd} onSaved={load} />}
     </div>
   );
 }

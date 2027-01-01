@@ -19,7 +19,7 @@ export function readNote(s: Pick<Scene, 'myReads' | 'reads'>): string {
 }
 /** 피드백에 달린 댓글. 등록한 순서 그대로 한 줄기다. */
 export type Reply = { id: number; by: string; jersey: number; pos: Player['pos']; body: string; date: string; time: string; mine: boolean };
-export type Draft = { start: number | null; end: number | null; body: string };
+export type Draft = { start: number | null; end: number | null; body: string; mark?: Mark };
 export const LEAD = 3;      // 장면 몇 초 전부터 트나
 export const LENGTH = 15;   // 끝 시간이 없을 때 시작 뒤로 몇 초까지
 export const BODY_MAX = 1000;
@@ -48,6 +48,21 @@ export function formatTime(s: number): string {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   const two = (n: number) => String(n).padStart(2, '0');
   return h ? `${h}:${two(m)}:${two(x)}` : `${two(m)}:${two(x)}`;
+}
+
+/** 보다가 누르면 장면은 이미 지나갔다. 보던 곳에서 조금 앞을 시작으로 삼는다. 아직 안 틀었으면 null. */
+export const BACK = 5;
+export const momentOf = (now: number): number | null => (now >= 1 ? Math.max(0, Math.floor(now) - BACK) : null);
+/** 한 장면 등록의 종류. 잘한·아쉬운 장면은 평가로, 질문은 글 앞에 적어 남긴다. */
+export const KINDS = [
+  { id: 'good', label: '잘한 장면', hint: '왼쪽으로 열어 준 패스가 좋았습니다' },
+  { id: 'bad', label: '아쉬운 장면', hint: '뒷공간을 놓쳤습니다' },
+  { id: 'ask', label: '질문', hint: '여기서는 누가 막아야 하나요?' },
+] as const;
+export type Kind = (typeof KINDS)[number]['id'] | null;
+export function oneDraft(start: number, kind: Kind, body: string): Draft {
+  const text = body.trim();
+  return { start, end: null, body: kind === 'ask' ? `질문: ${text}` : text, mark: kind === 'good' ? '잘한 점' : kind === 'bad' ? '아쉬운 점' : '' };
 }
 
 /** 글을 시간과 나머지로 나눈다. '3분' 처럼 길이로도 읽히는 것은 두고, 초까지 적은 것만 시간으로 본다. 이어 붙이면 원문 그대로다. */

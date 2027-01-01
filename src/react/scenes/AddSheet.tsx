@@ -1,32 +1,68 @@
-// 메모 붙여 넣기 — 넣는 대로 아래에 장면으로 나뉘어 보이고, 그대로 올린다. 글은 고치지 않는다.
+// 피드백 등록. 보던 장면에 한 줄 남기거나, 메모를 붙여 넣어 여러 개를 한 번에 올린다. 글은 고치지 않는다.
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { useMemo, useState } from 'react';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { useEffect, useMemo, useState } from 'react';
 import { addScenes } from '../../lib/api';
-import { formatTime, parseMemo, splitBody } from '../../lib/scenes';
+import { BACK, BODY_MAX, KINDS, formatTime, momentOf, oneDraft, parseMemo, parseTime, splitBody, videoId, type Kind } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
-import { Sheet, useNotify } from '../ui';
+import { Seg, Sheet, useNotify } from '../ui';
 import WhoPick from './WhoPick';
 
-export default function AddSheet({ open, match, onClose, onSaved }: { open: boolean; match: Match; onClose: () => void; onSaved: () => Promise<void> }) {
+type Mode = 'one' | 'memo';
+const MODE_KEY = 'wfc_feedback_mode';   // 메모로 올리는 사람이 매번 바꾸지 않게 기억한다
+const lastMode = (): Mode => { try { return localStorage.getItem(MODE_KEY) === 'memo' ? 'memo' : 'one'; } catch { return 'one'; } };
+
+/** now: 등록을 누른 순간 영상이 있던 자리(초). */
+export default function AddSheet({ open, match, now, onClose, onSaved }: { open: boolean; match: Match; now: number; onClose: () => void; onSaved: () => Promise<void> }) {
   const notify = useNotify();
+  const hasVideo = !!videoId(match.video);
+  const [picked, setPicked] = useState<Mode>('one');
+  const mode: Mode = hasVideo ? picked : 'memo';
+  const [kind, setKind] = useState<Kind>(null);
+  const [body, setBody] = useState('');
+  const [time, setTime] = useState('');
+  const [err, setErr] = useState('');
   const [memo, setMemo] = useState('');
   const [who, setWho] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const at = momentOf(now);
+    setPicked(lastMode()); setTime(at == null ? '' : formatTime(at)); setErr('');
+  }, [open, now]);
+  const pickMode = (v: Mode) => { setPicked(v); try { localStorage.setItem(MODE_KEY, v); } catch { /* 저장소가 막힌 브라우저 */ } };
   const rows = useMemo(() => parseMemo(memo), [memo]);
   const noTime = rows.filter((r) => r.start == null).length;
+  const one = mode === 'one';
   const save = async () => {
+    const at = parseTime(time);
+    if (one && at == null) { setErr('시간을 15:40처럼 적어 주세요'); return; }
+    const list = one ? [oneDraft(at ?? 0, kind, body)] : rows;
     setBusy(true);
-    try { await addScenes(match.id, rows, who); setMemo(''); setWho([]); onClose(); notify.ok(`피드백 ${rows.length}개를 등록했습니다`); await onSaved(); }
-    catch (e) { notify.error((e as Error).message); } finally { setBusy(false); }
+    try {
+      await addScenes(match.id, list, who);
+      if (one) { setBody(''); setKind(null); } else setMemo('');
+      setWho([]); onClose(); notify.ok(one ? '피드백을 등록했습니다' : `피드백 ${list.length}개를 등록했습니다`); await onSaved();
+    } catch (e) { notify.error((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <Sheet title="피드백 등록" isOpen={open} onClose={onClose} locked={busy}
-      footer={<Button label={who.length ? `${who.length}명에게 등록` : '전체 공개로 등록'} variant="primary" size="lg" isDisabled={!rows.length} isLoading={busy} onClick={save} />}>
-      <TextArea label="메모" description="시간으로 시작하는 줄마다 피드백이 하나씩 등록됩니다." rows={7} value={memo} onChange={setMemo} isDisabled={busy}
-        placeholder={'03:12 왼쪽 돌파\n수비가 안쪽으로 몰려 바깥이 비었다\n15:40-16:05 뒷공간 놓침'} />
+      footer={<Button label={who.length ? `${who.length}명에게 등록` : '전체 공개로 등록'} variant="primary" size="lg" isDisabled={one ? !body.trim() : !rows.length} isLoading={busy} onClick={save} />}>
+      {hasVideo && <Seg label="등록 방법" fill value={mode} onChange={pickMode} options={[{ value: 'one', label: '한 장면' }, { value: 'memo', label: '메모 붙여 넣기' }]} />}
+      {one ? (<>
+        <div className="chips" role="group" aria-label="종류">
+          {KINDS.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} disabled={busy} onClick={() => setKind(kind === k.id ? null : k.id)}>{k.label}</button>)}
+        </div>
+        <TextArea label="내용" rows={3} htmlMaxLength={BODY_MAX - 4} value={body} onChange={setBody} isDisabled={busy} placeholder={KINDS.find((k) => k.id === kind)?.hint ?? '한 줄이면 됩니다'} />
+        <TextInput label="시간" size="lg" placeholder="15:40" value={time} onChange={(v) => { setTime(v); setErr(''); }} isDisabled={busy}
+          description={momentOf(now) == null ? '영상을 보다가 등록을 누르면 저절로 들어갑니다.' : `보던 곳의 ${BACK}초 전입니다.`} status={err ? { type: 'error', message: err } : undefined} />
+      </>) : (
+        <TextArea label="메모" description="시간으로 시작하는 줄마다 피드백이 하나씩 등록됩니다." rows={7} value={memo} onChange={setMemo} isDisabled={busy}
+          placeholder={'03:12 왼쪽 돌파\n수비가 안쪽으로 몰려 바깥이 비었다\n15:40-16:05 뒷공간 놓침'} />
+      )}
       <WhoPick match={match} value={who} onChange={setWho} disabled={busy} />
-      {rows.length > 0 && (
+      {!one && rows.length > 0 && (
         <div className="stack-sm">
           <h3>등록할 피드백 {rows.length}개</h3>
           {noTime > 0 && <p className="err">시간을 못 읽은 줄이 {noTime}개 있습니다. 필요 없으면 메모에서 지우고, 필요하면 등록한 뒤 시간을 넣어 주세요.</p>}
