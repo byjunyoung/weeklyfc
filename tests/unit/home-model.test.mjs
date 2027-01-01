@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attendance, dutyMonths, nextMonthOf } from '../../src/react/home/model.ts';
+import { attendance, dutyMonths, monthly, myDuty, nextMonthOf, playedBy } from '../../src/react/home/model.ts';
 
 const P = (num, name, pos, over = {}) => ({ num, jersey: num, name, pos, detail: '', foot: '', vest: null, note: '', pace: 70, dribble: 70, pass: 70, shoot: 70, defend: 70, stamina: 70, rot: null, avatar: '', phone: '', ...over });
 const players = [P(7, '김민수', 'MF', { rot: 1 }), P(9, '박지훈', 'FW', { pace: 85, dribble: 80, shoot: 88, pass: 70, defend: 40, stamina: 75 }), P(3, '이서준', 'DF')];
@@ -28,4 +28,24 @@ test('attendance: 최근 경기의 해만, 한 경기에 한 번, 같은 횟수�
   assert.deepEqual([a.year, a.total], [2027, 2]);
   assert.deepEqual(a.rows.map((r) => [r.name, r.count, r.rank]), [['가', 1, 1], ['나', 1, 1], ['다', 1, 1]]);
   assert.equal(attendance([], ps), null);
+});
+
+test('myDuty: 이번 달부터 내 첫 봉사 달, 끝난 달은 건너뛴다', () => {
+  const ps = ['가', '나', '다', '라', '마', '바'].map((n, i) => P(i + 1, n, 'MF', { rot: i + 1 }));
+  const now = new Date(2026, 10, 15);   // 2026년 11월
+  const nov = dutyMonths({ players: ps, rotation: [] }, now)[0];
+  assert.equal(myDuty({ players: ps, rotation: [] }, nov.p1, now).month, 11);
+  const later = myDuty({ players: ps, rotation: [{ ...nov, done: true }] }, nov.p1, now);
+  assert.deepEqual([later.year, later.month], [2027, 2]);
+  assert.equal(myDuty({ players: ps, rotation: [] }, '없는 사람', now), null);
+});
+
+test('playedBy·monthly: 라인업에 든 경기만, 라인업 없는 경기는 세지 않는다', () => {
+  const L = (...nums) => [{ vest: 'none', members: nums.map((num) => ({ num, name: '' })) }];
+  const ms = [{ date: '2026-12-26', lineup: L(7, 9) }, { date: '2026-12-19', lineup: L(9) }, { date: '2026-12-12', lineup: [] }, { date: '2025-12-06', lineup: L(7) }];
+  assert.deepEqual(playedBy(ms, 7).map((m) => m.date), ['2026-12-26', '2025-12-06']);
+  const r = monthly(ms, 7, 2026);
+  assert.equal(r.length, 12);
+  assert.deepEqual(r[11], { month: 12, count: 1, total: 2 });
+  assert.deepEqual(r[0], { month: 1, count: 0, total: 0 });
 });

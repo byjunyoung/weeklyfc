@@ -14,5 +14,6 @@ test('activeNav: 경로마다 정확히 하나', () => {
   assert.deepEqual(at('/lineup/'), ['경기', '라인업']);
   assert.deepEqual(at('/guide/'), ['안내', '가이드']);
   assert.deepEqual(at('/tactics/'), ['안내', '전술']);
+  assert.deepEqual(at('/posts/'), ['안내', '공지']);
   assert.deepEqual(at('/stats/'), [null, null]);
 });

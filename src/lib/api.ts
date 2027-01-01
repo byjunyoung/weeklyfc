@@ -394,6 +394,22 @@ export async function fetchSceneCounts(): Promise<Record<number, number>> {
 export async function fetchMyFeedback(): Promise<Record<number, number>> {
   return Object.fromEntries(Object.entries(await rpc('my_feedback')).map(([k, v]) => [Number(k), num(v)]));
 }
+export type GotScene = { id: number; match: number; date: string; start: number | null; body: string; by: string; fresh: boolean };
+/** 나를 지정한 피드백 전부. 안 읽은 것 먼저, 그다음 최근 경기부터. */
+export async function fetchMyFeedbackList(): Promise<GotScene[]> {
+  const r: unknown = await rpc('my_feedback_list');
+  return (Array.isArray(r) ? (r as Raw[]) : []).map((x) => ({ id: num(x.id), match: num(x.match), date: String(x.date ?? ''), start: numOrNull(x.start), body: String(x.body ?? ''), by: String(x.by ?? ''), fresh: x.fresh === true }));
+}
+/** 공지. recent = 한 달 안의 글(홈에 보이는 기간), fresh = 내가 아직 안 연 글. */
+export type Post = { id: number; title: string; body: string; date: string; edited: boolean; recent: boolean; fresh: boolean };
+export async function fetchPosts(): Promise<Post[]> {
+  const r: unknown = await rpc('posts');
+  return (Array.isArray(r) ? (r as Raw[]) : []).map((x) => ({ id: num(x.id), title: String(x.title ?? ''), body: String(x.body ?? ''), date: String(x.date ?? ''), edited: x.edited === true, recent: x.recent === true, fresh: x.fresh === true }));
+}
+/** 공지를 올리거나(id 가 null) 고친다. 글 번호를 돌려준다. */
+export async function savePost(id: number | null, title: string, body: string): Promise<number> { return num((await rpc('save_post', { p_id: id, p_title: title, p_body: body })).id); }
+export async function deletePost(id: number): Promise<void> { await rpc('delete_post', { p_id: id }); }
+export async function readPost(id: number): Promise<void> { await rpc('read_post', { p_id: id }); }
 export type Notice = { id: number; kind: string; title: string; url: string; fresh: boolean; date: string };
 /** mail 은 메일로도 받는지, mailTo 는 받는 주소, list 는 내 알림, fresh 는 경기마다 내가 아직 안 읽은 받은 피드백 수. */
 export type Notices = { list: Notice[]; fresh: Record<number, number>; mail: boolean; mailTo: string };

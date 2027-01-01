@@ -1,5 +1,5 @@
 // src/react/home/model.ts — 홈 계산. 화면(HomeApp)과 떨어뜨려 단위 테스트한다.
-import { rotationFor } from '../../lib/rotation.ts';
+import { rotationFor, upcomingRows } from '../../lib/rotation.ts';
 import type { Data, Match, RotationRow } from '../../lib/types.ts';
 
 /** 다음 달. 12월 다음은 다음 해 1월. */
@@ -9,6 +9,23 @@ export const nextMonthOf = (y: number, mo: number): { y: number; mo: number } =>
 export function dutyMonths(data: Pick<Data, 'players' | 'rotation'>, now: Date): RotationRow[] {
   const y = now.getFullYear(), mo = now.getMonth() + 1, n = nextMonthOf(y, mo);
   return [rotationFor(data.players, data.rotation, y, mo, now), rotationFor(data.players, data.rotation, n.y, n.mo, now)];
+}
+
+/** 이번 달부터 한 해 안에 내가 맡는 첫 봉사 달. 없으면 null. */
+export function myDuty(data: Pick<Data, 'players' | 'rotation'>, name: string, now: Date): RotationRow | null {
+  return upcomingRows(data.players, data.rotation, now, 12).find((r) => !r.done && (r.p1 === name || r.p2 === name)) ?? null;
+}
+
+/** 이 선수가 라인업에 든 경기. 순서는 받은 그대로다. */
+export const playedBy = <T extends Pick<Match, 'lineup'>>(matches: T[], num: number): T[] => matches.filter((m) => m.lineup.some((t) => t.members.some((x) => x.num === num)));
+
+/** 그해 열두 달의 경기 수와 내가 뛴 수. 라인업이 없는 경기는 세지 않는다. */
+export function monthly(matches: Pick<Match, 'date' | 'lineup'>[], num: number, year: number): { month: number; count: number; total: number }[] {
+  const list = matches.filter((m) => m.lineup.length > 0 && Number(m.date.slice(0, 4)) === year);
+  return Array.from({ length: 12 }, (_, i) => {
+    const inMonth = list.filter((m) => Number(m.date.slice(5, 7)) === i + 1);
+    return { month: i + 1, count: playedBy(inMonth, num).length, total: inMonth.length };
+  });
 }
 
 export type Attendance = { year: number; total: number; rows: { num: number; name: string; count: number; rank: number }[] };

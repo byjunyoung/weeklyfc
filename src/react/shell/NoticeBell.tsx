@@ -67,7 +67,7 @@ export default function NoticeBell() {
         {fresh > 0 && <i className="bell-dot" aria-hidden="true" />}
       </span>
       <Sheet title="알림" isOpen={open} onClose={() => setOpen(false)}>
-        {list.length === 0 && <p className="muted">받은 피드백, 댓글, 내 티어 변경, 경기 일정이 여기에 모입니다.</p>}
+        {list.length === 0 && <p className="muted">공지, 받은 피드백, 댓글, 내 티어 변경, 경기 일정이 여기에 모입니다.</p>}
         {list.length > 0 && <ul className="rows" id="bell-list">
           {list.map((n) => (
             <li key={n.id}><a className="row sc-item note-row" href={href(n.url)}>

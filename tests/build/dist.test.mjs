@@ -64,9 +64,9 @@ test('메뉴는 홈·경기·선수·안내 넷이고, 폰 하단 탭과 넓은 
   }
 });
 test('탭 줄은 제목 바로 아래 하나, 가장 왼쪽이 그 메뉴의 기본 화면', () => {
-  const match = ['지난 경기', '팀 짜기', '라인업'], guide = ['가이드', '전술'], squad = ['명단', '티어'];
+  const match = ['지난 경기', '팀 짜기', '라인업'], guide = ['가이드', '전술', '공지'], squad = ['명단', '티어'];
   const want = { 'matches/index.html': match, 'matches/new/index.html': match, 'lineup/index.html': match,
-    'guide/index.html': guide, 'tactics/index.html': guide, 'squad/index.html': squad, 'tier/index.html': squad };
+    'guide/index.html': guide, 'tactics/index.html': guide, 'posts/index.html': guide, 'squad/index.html': squad, 'tier/index.html': squad };
   for (const [p, l] of Object.entries(want)) {
     const html = read(p);
     assert.equal((html.match(/class="subnav"/g) ?? []).length, 1, p);

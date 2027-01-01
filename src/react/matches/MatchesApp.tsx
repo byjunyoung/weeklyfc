@@ -3,16 +3,18 @@ import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useEffect, useState } from 'react';
 import { AdminButton } from '../admin';
-import { fetchMyFeedback, fetchSceneCounts } from '../../lib/api';
+import { fetchMyFeedbackList, fetchSceneCounts, type GotScene } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
 import { href } from '../../lib/url';
 import ThemeRoot from '../ThemeRoot';
-import { Loading } from '../ui';
+import { playedBy } from '../home/model';
+import { Loading, Section } from '../ui';
 import { useAdmin } from '../useAdmin';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import { useNotices } from '../useNotices';
+import GotList from './GotList';
 import { MatchItem } from './MatchItem';
 
 function Matches() {
@@ -22,14 +24,15 @@ function Matches() {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const me = useMeInfo();
   const { fresh } = useNotices();
-  // ?mine=1 — 홈의 「받은 피드백」에서 온 길. 나를 태그한 피드백이 있는 경기만 보인다.
-  const [mine, setMine] = useState(false);
-  const [got, setGot] = useState<Record<number, number> | null>(null);
-  useEffect(() => { setMine(new URLSearchParams(location.search).get('mine') === '1'); }, []);
+  // ?mine=1 은 받은 피드백 전부, ?played=1 은 내가 뛴 경기만. 홈과 내 선수에서 온다.
+  const [view, setView] = useState<'all' | 'mine' | 'played'>('all');
+  const [got, setGot] = useState<GotScene[] | null>(null);
+  const mine = view === 'mine';
+  useEffect(() => { const q = new URLSearchParams(location.search); setView(q.get('mine') === '1' ? 'mine' : q.get('played') === '1' ? 'played' : 'all'); }, []);
   useEffect(() => {
     let live = true;
     setGot(null);
-    if (mine) fetchMyFeedback().then((r) => { if (live) setGot(r); }).catch(() => { if (live) setGot({}); });
+    if (mine) fetchMyFeedbackList().then((r) => { if (live) setGot(r); }).catch(() => { if (live) setGot([]); });
     return () => { live = false; };
   }, [mine, me.login, me.num]);
   useEffect(() => { let live = true; fetchSceneCounts().then((r) => { if (live) setCounts(r); }).catch(() => {}); return () => { live = false; }; }, [me.login, me.num]);
@@ -39,12 +42,26 @@ function Matches() {
   const rec = M.record(matches);
   if (mine) {
     if (!got) return <Loading />;
-    const list = matches.filter((m) => got[m.id]);
+    const unread = got.filter((s) => s.fresh), read = got.filter((s) => !s.fresh);
     return (
       <div className="stack">
-        <div className="panel-head"><h2>받은 피드백</h2><a href={href('/matches/')}>전체 경기</a></div>
-        {list.length === 0 && <EmptyState title="받은 피드백이 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '나를 지정한 피드백이 등록되면 보입니다.'} />}
-        <div className="match-grid">{list.map((m) => <MatchItem key={m.id} m={m} year={year} note={`받은 피드백 ${got[m.id]}개`} fresh={fresh[m.id]} />)}</div>
+        <div className="panel-head"><h2>받은 피드백{got.length > 0 && ` ${got.length}개`}</h2><a href={href('/matches/')}>전체 경기</a></div>
+        {got.length === 0 && <EmptyState title="받은 피드백이 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '나를 지정한 피드백이 등록되면 보입니다.'} />}
+        {unread.length > 0 && <Section title={`안 읽음 ${unread.length}개`}><GotList list={unread} year={year} /></Section>}
+        {[...new Set(read.map((s) => s.match))].map((id) => {
+          const list = read.filter((s) => s.match === id);
+          return <Section key={id} title={M.matchLabel(list[0].date, year)}><GotList list={list} year={year} dated={false} /></Section>;
+        })}
+      </div>
+    );
+  }
+  if (view === 'played') {
+    const list = me.num == null ? [] : playedBy(matches, me.num);
+    return (
+      <div className="stack">
+        <div className="panel-head"><h2>내가 뛴 경기{list.length > 0 && ` ${list.length}개`}</h2><a href={href('/matches/')}>전체 경기</a></div>
+        {list.length === 0 && <EmptyState title="뛴 경기가 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '라인업에 이름이 있는 경기가 보입니다.'} />}
+        <div className="match-grid">{list.map((m) => <MatchItem key={m.id} m={m} year={year} note={counts[m.id] ? `피드백 ${counts[m.id]}개` : ''} fresh={fresh[m.id]} />)}</div>
       </div>
     );
   }

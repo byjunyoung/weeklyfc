@@ -19,6 +19,7 @@ import { useAdmin } from '../useAdmin';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import EditSheet from './EditSheet';
+import MyRecord from './MyRecord';
 import StatHistory from './StatHistory';
 
 function Detail({ num }: { num: number }) {
@@ -79,6 +80,7 @@ function Detail({ num }: { num: number }) {
       )}
       {player.note && <p className="muted">{player.note}</p>}
 
+      {isMine && <MyRecord data={data} num={num} />}
       <Section title="능력치" aside={placed && <span>종합 <b>{ovr(player)}</b>{tier ? `, ${tier} 티어` : ''}</span>}>
         {placed ? (
           <>

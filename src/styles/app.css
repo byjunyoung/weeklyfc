@@ -478,7 +478,7 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .home-top > .stack { gap: 24px; }
 .home-top > .stack > :last-child { flex: 1; }
 .home-top > *, .home-pair > * { min-width: 0; }
-@media (min-width: 900px) { .home-top { grid-template-columns: 3fr 2fr; } .home-pair { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) { .home-top { grid-template-columns: 3fr 2fr; } .home-top > .panel { order: 1; } .home-pair { grid-template-columns: 1fr 1fr; } }
 .match-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; scrollbar-width: none; }
 .match-rail::-webkit-scrollbar { display: none; }
 .match-rail > * { flex: 0 0 min(64vw, 240px); scroll-snap-align: start; }
@@ -502,3 +502,18 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .prose :is(ul, ol, dl, li, dt, dd, dd b, dd .muted) { font-size: 16px; line-height: 1.5; }
 .team > .chips:empty { display: none; }
 .title-tag { margin-inline-end: 4px; }
+
+/* 공지와 내 기록(2027-01-01) */
+.post-strip { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; padding-block: 12px; text-decoration: none; }
+.post-strip > b { flex: none; }
+.post-strip > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.post-row { inline-size: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.post-row > .notice-title { min-width: 0; }
+.post-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.months > li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.months b { min-block-size: 1.5em; }
+.months li > i { display: flex; align-items: flex-end; inline-size: 100%; max-inline-size: 24px; block-size: 48px; overflow: hidden; border-radius: 4px; background: var(--color-border); }
+.months i > i { inline-size: 100%; background: var(--color-text-primary); }
+.panel > .rows:has(> li > .note-row) { margin-block: -12px -12px; }
+.match-item .panel-head > .astryx-badge { flex: none; }

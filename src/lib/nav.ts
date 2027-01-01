@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { to: '/guide/', label: '안내', icon: 'guide', sub: [
     { to: '/guide/', label: '가이드', also: ['/rules/'] },
     { to: '/tactics/', label: '전술' },
+    { to: '/posts/', label: '공지' },
   ] },
 ];
 

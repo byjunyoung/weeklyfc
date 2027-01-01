@@ -2,11 +2,10 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
-import { fetchFeedbackRank, fetchMatchScenes, fetchMyFeedback, fetchStatHistory, type RankRow } from '../../lib/api';
+import { fetchFeedbackRank, fetchMyFeedback, fetchPosts, fetchStatHistory, type Post, type RankRow } from '../../lib/api';
 import { tierByNum } from '../../lib/card';
 import { change, series } from '../../lib/history';
 import { seoulToday } from '../../lib/html';
-import { formatTime, type Scene } from '../../lib/scenes';
 import { ovr } from '../../lib/stats';
 import { tierRows } from '../../lib/tier';
 import type { StatLogRow } from '../../lib/types';
@@ -20,7 +19,7 @@ import { MatchItem } from '../matches/MatchItem';
 import { useAdmin } from '../useAdmin';
 import { nextMatch, nextPlan } from '../../lib/adminTodo';
 import AdminTodo from './AdminTodo';
-import { attendance, dutyMonths, type Attendance } from './model';
+import { attendance, dutyMonths, myDuty, type Attendance } from './model';
 import NextMatch from './NextMatch';
 
 const JoinRows = ({ rows }: { rows: Attendance['rows'] }) => (
@@ -58,15 +57,14 @@ function Home() {
     return () => { live = false; };
   }, [me.num, admin]);
 
-  // 받은 피드백 미리보기: 나를 태그한 가장 최근 경기에서 두 개.
-  const [notes, setNotes] = useState<{ match: number; list: Scene[] } | null>(null);
-  const newest = data?.matches.find((m) => got[m.id])?.id ?? null;
+  // 최근 한 달 안의 공지 하나. 못 읽으면 줄만 안 보인다.
+  const [post, setPost] = useState<Post | null>(null);
   useEffect(() => {
     let live = true;
-    setNotes(null);
-    if (newest != null) fetchMatchScenes(newest).then((r) => { if (live) setNotes({ match: newest, list: r.scenes.filter((s) => s.by !== me.name && s.who.some((w) => w.num === me.num)).slice(0, 2) }); }).catch(() => {});
+    setPost(null);
+    if (me.num != null || admin) fetchPosts().then((r) => { if (live) setPost(r.find((p) => p.recent) ?? null); }).catch(() => {});
     return () => { live = false; };
-  }, [newest, me.num, me.name]);
+  }, [me.num, admin]);
 
   if (!data) return <Loading />;
   const mine = data.players.find((p) => p.num === me.num);
@@ -77,47 +75,41 @@ function Home() {
   const [last, ...past] = data.matches.filter((m) => m.date < today || (m.date === today && m.video));
   const join = attendance(data.matches.filter((m) => m.date <= today), data.players);
   const total = Object.values(got).reduce((n, k) => n + k, 0);
+  const unread = Object.values(fresh).reduce((n, k) => n + k, 0);
   const duty = dutyMonths(data, new Date());
+  const turn = mine ? myDuty(data, mine.name, new Date()) : null;
 
   return (
     <div className="stack">
+      {post && <a className="panel post-strip" href={href(`/posts/?id=${post.id}`)}><b>공지</b><span>{post.title}</span>{post.fresh && <Badge variant="info" label="NEW" />}</a>}
       <NextMatch m={next} plan={nextPlan(data, today)} me={me.num ?? null} today={today} admin={admin} />
       {admin && <AdminTodo data={data} />}
       <div className="home-top">
+        <Section title="내 선수">
+          {mine ? (<>
+            <a className="row" href={href(`/squad/${mine.num}/`)}>
+              <Face p={mine} size={44} />
+              <b>{mine.name}</b>
+              <span className="row-end">{ovr(mine) > 0
+                ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
+                : '능력치 없음'}</span>
+            </a>
+            <dl className="kv">
+              {total > 0 && <div><dt>받은 피드백</dt><dd><a href={href('/matches/?mine=1')}>{unread > 0 ? <><b>안 읽음 {unread}개</b> / {total}개</> : `${total}개`}</a></dd></div>}
+              {join && <div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div>}
+              {turn && <div><dt>음료 봉사</dt><dd>{turn.year > year ? '내년 ' : ''}{turn.month}월</dd></div>}
+            </dl>
+          </>) : (
+            <div className="inline-cta">
+              <p className="muted">{me.login ? '이름을 고르면' : '로그인하면'} 팀 명단, 티어, 받은 피드백, 참가 기록이 보입니다.</p>
+              <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
+            </div>
+          )}
+        </Section>
         <section className="stack-sm">
           <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
           {last ? <MatchItem m={last} year={year} note="" fresh={fresh[last.id]} /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
         </section>
-        <div className="stack">
-          {mine && total > 0 && (
-            <Section title={`받은 피드백 ${total}개`} aside={<a href={href('/matches/?mine=1')}>전체 피드백</a>}>
-              {notes && <div className="rows">
-                {notes.list.map((n) => (
-                  <a key={n.id} className="row sc-item note-row" href={href(`/matches/scenes/?id=${notes.match}&s=${n.id}`)}>
-                    <span className="note-text">{n.body}</span><span className="sc-meta">{n.start == null ? '시간 없음' : formatTime(n.start)}{n.myReads === 0 && <> <Badge variant="info" label="NEW" /></>}</span>
-                  </a>
-                ))}
-              </div>}
-            </Section>
-          )}
-          <Section title="내 선수">
-            {mine ? (<>
-              <a className="row" href={href(`/squad/${mine.num}/`)}>
-                <Face p={mine} size={44} />
-                <b>{mine.name}</b>
-                <span className="row-end">{ovr(mine) > 0
-                  ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
-                  : '능력치 없음'}</span>
-              </a>
-              {join && <dl className="kv"><div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div></dl>}
-            </>) : (
-              <div className="inline-cta">
-                <p className="muted">{me.login ? '이름을 고르면' : '로그인하면'} 팀 명단, 티어, 받은 피드백, 참가 기록이 보입니다.</p>
-                <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
-              </div>
-            )}
-          </Section>
-        </div>
       </div>
 
       {past.length > 0 && (
