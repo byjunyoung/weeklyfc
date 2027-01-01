@@ -201,6 +201,7 @@ function Teams() {
           <div className="chips" role="group" aria-label="자주 가는 구장">
             {PLACES.map((x) => <button key={x} type="button" className="chip" aria-pressed={place === x} onClick={() => setPlace(place === x ? '' : x)}>{x}</button>)}
           </div>
+          <p className="muted">다른 구장은 네이버 지도에 나오는 이름으로 적어 주세요.</p>
           <Button label="경기로 저장" variant="primary" size="lg" width="100%" isLoading={saving} onClick={onSaveMatch} />
           {external && <p className="muted">스코어는 경기 뒤 지난 경기에서 넣습니다.</p>}
         </Section>

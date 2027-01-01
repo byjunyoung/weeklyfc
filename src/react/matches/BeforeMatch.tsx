@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react';
 import { fetchMyFeedbackList, type GotScene } from '../../lib/api';
 import { comingDuty } from '../../lib/kakao';
 import * as M from '../../lib/matches';
+import { mapUrl } from '../../lib/rules';
 import { rotationFor } from '../../lib/rotation';
 import type { Data, Match } from '../../lib/types';
 import { href } from '../../lib/url';
 import { Face } from '../ui';
 import { useMeInfo } from '../useMe';
 import MatchInfo from './MatchInfo';
-
-const mapUrl = (place: string) => `https://map.kakao.com/link/search/${encodeURIComponent(place)}`;
 
 /** 가장 최근 경기에서 받은 피드백. 뛰기 전에 한 번 더 보고 가게 한다. */
 function LastFeedback({ me }: { me: number }) {
