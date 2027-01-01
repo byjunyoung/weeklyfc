@@ -4,6 +4,10 @@ import type { Player } from './types.ts';
 export const MARKS = ['잘한 점', '아쉬운 점', '질문'] as const;
 export type Tag = '공격' | '수비' | '패스' | '';   // 화면에서는 안 쓴다(2026-12-30). 저장된 값은 그대로 싣는다
 export type Mark = (typeof MARKS)[number] | '';
+/** 주소에 싣는 이름. 받은 피드백을 한 유형만 볼 때 쓴다. */
+const MARK_KEY: Record<(typeof MARKS)[number], string> = { '잘한 점': 'good', '아쉬운 점': 'bad', '질문': 'ask' };
+export const gotUrl = (m: Mark = ''): string => `/matches/?mine=1${m ? `&type=${MARK_KEY[m]}` : ''}`;
+export const markOf = (key: string | null): Mark => MARKS.find((m) => MARK_KEY[m] === key) ?? '';
 export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[];
   /** 내가 읽은 횟수. 받은 피드백이 아니면 null. */
   myReads: number | null;

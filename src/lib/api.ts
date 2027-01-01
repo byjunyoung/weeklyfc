@@ -6,7 +6,7 @@
 // 2026-09-25 매치: 팀짜기를 날짜로 저장(saveMatch)한다. 투표 기능은 2026-11-06 에 뺐다 — 서버가 아직 보내는 표 칸은 읽지 않는다.
 import { accessToken, cachedMe, session, setCachedMe, type Me } from './auth.ts';
 import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
-import type { Draft, Scene } from './scenes.ts';
+import type { Mark, Draft, Scene } from './scenes.ts';
 import { STAT_KEYS, type Data, type Match, type MatchTeam, type Placing, type Player, type RotationRow, type StatKey, type StatLogRow, type VestKey } from './types.ts';
 
 // v3: matches 가 생겼다(2026-09-25) — 옛 캐시엔 그 칸이 없어 화면이 깨지므로 키를 올려 한 번 버린다.
@@ -394,11 +394,11 @@ export async function fetchSceneCounts(): Promise<Record<number, number>> {
 export async function fetchMyFeedback(): Promise<Record<number, number>> {
   return Object.fromEntries(Object.entries(await rpc('my_feedback')).map(([k, v]) => [Number(k), num(v)]));
 }
-export type GotScene = { id: number; match: number; date: string; start: number | null; body: string; by: string; fresh: boolean };
+export type GotScene = { id: number; match: number; date: string; start: number | null; body: string; mark: Mark; by: string; fresh: boolean };
 /** 나를 지정한 피드백 전부. 안 읽은 것 먼저, 그다음 최근 경기부터. */
 export async function fetchMyFeedbackList(): Promise<GotScene[]> {
   const r: unknown = await rpc('my_feedback_list');
-  return (Array.isArray(r) ? (r as Raw[]) : []).map((x) => ({ id: num(x.id), match: num(x.match), date: String(x.date ?? ''), start: numOrNull(x.start), body: String(x.body ?? ''), by: String(x.by ?? ''), fresh: x.fresh === true }));
+  return (Array.isArray(r) ? (r as Raw[]) : []).map((x) => ({ id: num(x.id), match: num(x.match), date: String(x.date ?? ''), start: numOrNull(x.start), body: String(x.body ?? ''), mark: String(x.mark ?? '') as Mark, by: String(x.by ?? ''), fresh: x.fresh === true }));
 }
 /** 공지. recent = 한 달 안의 글(홈에 보이는 기간), fresh = 내가 아직 안 연 글. */
 export type Post = { id: number; title: string; body: string; date: string; edited: boolean; recent: boolean; fresh: boolean };

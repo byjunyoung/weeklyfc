@@ -6,6 +6,7 @@ import { AdminButton } from '../admin';
 import { fetchMyFeedbackList, fetchSceneCounts, type GotScene } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import * as M from '../../lib/matches';
+import { MARKS, gotUrl, markOf, type Mark } from '../../lib/scenes';
 import { href } from '../../lib/url';
 import ThemeRoot from '../ThemeRoot';
 import { playedBy } from '../home/model';
@@ -14,6 +15,7 @@ import { useAdmin } from '../useAdmin';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
 import { useNotices } from '../useNotices';
+import { Pick } from '../scenes/MarkPick';
 import GotList from './GotList';
 import { MatchItem } from './MatchItem';
 
@@ -28,7 +30,9 @@ function Matches() {
   const [view, setView] = useState<'all' | 'mine' | 'played'>('all');
   const [got, setGot] = useState<GotScene[] | null>(null);
   const mine = view === 'mine';
-  useEffect(() => { const q = new URLSearchParams(location.search); setView(q.get('mine') === '1' ? 'mine' : q.get('played') === '1' ? 'played' : 'all'); }, []);
+  const [kind, setKind] = useState<Mark>('');   // 받은 피드백을 한 유형만
+  const pickKind = (v: Mark) => { setKind(v); history.replaceState(history.state, '', href(gotUrl(v))); };
+  useEffect(() => { const q = new URLSearchParams(location.search); setKind(markOf(q.get('type'))); setView(q.get('mine') === '1' ? 'mine' : q.get('played') === '1' ? 'played' : 'all'); }, []);
   useEffect(() => {
     let live = true;
     setGot(null);
@@ -42,11 +46,15 @@ function Matches() {
   const rec = M.record(matches);
   if (mine) {
     if (!got) return <Loading />;
-    const unread = got.filter((s) => s.fresh), read = got.filter((s) => !s.fresh);
+    const some = MARKS.filter((k) => k === kind || got.some((s) => s.mark === k));
+    const shown = kind ? got.filter((s) => s.mark === kind) : got;
+    const unread = shown.filter((s) => s.fresh), read = shown.filter((s) => !s.fresh);
     return (
       <div className="stack">
-        <div className="panel-head"><h2>받은 피드백{got.length > 0 && ` ${got.length}개`}</h2><a href={href('/matches/')}>전체 경기</a></div>
+        <div className="panel-head"><h2>받은 피드백{shown.length > 0 && ` ${shown.length}개`}</h2><a href={href('/matches/')}>전체 경기</a></div>
         {got.length === 0 && <EmptyState title="받은 피드백이 없습니다" description={me.num == null ? '로그인하고 이름을 고르면 보입니다.' : '나를 지정한 피드백이 등록되면 보입니다.'} />}
+        {got.length > 0 && some.length > 0 && <Pick label="유형" words options={some} value={kind} onPick={pickKind} />}
+        {got.length > 0 && shown.length === 0 && <p className="muted">이 유형의 피드백이 없습니다.</p>}
         {unread.length > 0 && <Section title={`안 읽음 ${unread.length}개`}><GotList list={unread} year={year} /></Section>}
         {[...new Set(read.map((s) => s.match))].map((id) => {
           const list = read.filter((s) => s.match === id);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipOf, formatTime, momentOf, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
+import { MARKS, clipOf, formatTime, gotUrl, markOf, momentOf, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -82,4 +82,10 @@ test('한 장면 등록 — 보던 곳의 5초 전을 시작으로, 아직 안 �
   assert.equal(momentOf(0.4), null);
   assert.equal(momentOf(3.2), 0);
   assert.equal(momentOf(752.9), 747);
+});
+test('받은 피드백 주소 — 유형을 싣고 되읽는다', () => {
+  assert.equal(gotUrl(), '/matches/?mine=1');
+  for (const m of MARKS) assert.equal(markOf(new URLSearchParams(gotUrl(m).split('?')[1]).get('type')), m);
+  assert.equal(markOf('없는값'), '');
+  assert.equal(markOf(null), '');
 });

@@ -133,6 +133,9 @@ input, select, textarea { font-size: 16px; }
 .kv { display: flex; flex-direction: column; gap: 12px; }
 .kv > div { display: grid; grid-template-columns: minmax(72px, 7em) 1fr; gap: 12px; }
 .kv dt { color: var(--color-text-secondary); }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.kinds .chip { text-decoration: none; }
+@media (max-width: 480px) { .kv > div:has(> .kinds) { grid-template-columns: 1fr; gap: 8px; } }
 
 .rows { display: flex; flex-direction: column; }
 .rows.panel { gap: 0; padding-block: 4px; }
