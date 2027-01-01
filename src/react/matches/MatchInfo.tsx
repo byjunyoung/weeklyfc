@@ -72,13 +72,6 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
   const nameOf = (x: Match['lineup'][number]['members'][number]) => (x.num == null ? M.guestLabel(x.name) : x.name);
   return (
     <section className="mi" aria-label={`${M.matchLabel(m.date, year)} 경기`}>
-      {(says.length > 0 || canShare || edits.length > 0) && (
-        <div className="mi-acts">
-          {says.map((x) => <button key={x.key} type="button" className={x.admin ? 'pill adm' : 'pill'} onClick={() => setTalk(x.key)}>{x.admin && <AdmIcon />}{x.label}</button>)}
-          {canShare && <button type="button" className="pill" onClick={() => setShare(true)}>이미지 공유</button>}
-          {edits.length > 0 && <span className="adm-more"><MoreMenu label="경기 관리" items={edits} /></span>}
-        </div>
-      )}
       {m.lineup.length > 0 && (
         <div className="mi-box">
           <button type="button" className="mi-head" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -98,6 +91,14 @@ export default function MatchInfo({ m, data }: { m: Match; data: Data }) {
               })}
             </div>
           )}
+        </div>
+      )}
+      {/* 경기 뒤 한두 번 쓰는 일이라 맨 아래에 둔다. 위에는 늘 보는 참가 선수. */}
+      {(says.length > 0 || canShare || edits.length > 0) && (
+        <div className="mi-acts">
+          {says.map((x) => <button key={x.key} type="button" className={x.admin ? 'pill adm' : 'pill'} onClick={() => setTalk(x.key)}>{x.admin && <AdmIcon />}{x.label}</button>)}
+          {canShare && <button type="button" className="pill" onClick={() => setShare(true)}>이미지 공유</button>}
+          {edits.length > 0 && <span className="adm-more"><MoreMenu label="경기 관리" items={edits} /></span>}
         </div>
       )}
       {confirmEl}

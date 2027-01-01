@@ -189,11 +189,13 @@ input, select, textarea { font-size: 16px; }
 button.team-head { min-height: 44px; padding: 0; border: 0; background: none; text-align: start; }
 button.team-head[aria-disabled="true"] { cursor: default; }
 .team.is-target { padding: 4px 12px 12px; border-radius: var(--radius-element); background: var(--color-background-muted); }
-/* 경기 정보: 둥근 버튼 한 줄과 접히는 설명 상자(유튜브 영상 아래 구조). */
+/* 경기 정보: 접히는 참가 선수 상자, 그 아래에 정산·공유·관리. 어쩌다 쓰는 일이라 테두리만 둔다. */
 .mi { --mi-fill: color-mix(in srgb, var(--color-text-primary) 9%, transparent); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.mi-acts { display: flex; align-items: center; gap: 8px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
-.mi-acts::-webkit-scrollbar { display: none; }
-.mi-acts > * { flex: none; }
+.mi-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mi-acts .pill { display: inline-flex; align-items: center; padding-inline: 12px; font-size: 14px; font-weight: 400; }
+.mi-acts .pill:not(.adm) { border: 1px solid var(--color-border-emphasized); background: none; }
+@media (hover: hover) { .mi-acts .pill:not(.adm):hover { background: var(--mi-fill); } }
+.mi-acts > .adm-more { margin-inline-start: auto; }
 .pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-element); background: var(--mi-fill); color: inherit; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pill.is-primary { background: var(--color-accent); color: var(--color-on-accent); }
 .mi-box { display: flex; flex-direction: column; border-radius: var(--radius-container); background: var(--mi-fill); }
@@ -229,7 +231,6 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .fs-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 0 4px 0 12px; }
 .fs-head h2 { color: #fff; }
 .fs-panel .mi { padding: 8px 12px 12px; }
-.fs-panel .mi-acts { margin-inline: -12px; padding-inline: 12px; }   /* .mi 여백과 짝. 어긋나면 칸이 옆으로 밀린다 */
 .fs-q { position: relative; }
 .fs-menu { position: absolute; z-index: 2; bottom: calc(100% + 8px); left: 50%; display: grid; grid-template-columns: repeat(2, max-content); gap: 4px; width: max-content; max-height: 60vmin; overflow-y: auto; padding: 8px; border-radius: 16px; background: #2b2b2b; box-shadow: 0 8px 24px rgb(0 0 0 / .5); transform: translateX(-50%); }
 .fs-menu .fs-b { justify-content: flex-start; padding-inline: 12px; }
@@ -370,12 +371,17 @@ a.pl-row { text-decoration: none; }
 .pl-dense .th-list li { gap: 8px; }
 .pl-dense .th-form textarea { min-height: 36px; padding-block: 5px; }
 .pl-dense .th-form button { min-height: 36px; }
+.pl-dense .mi { gap: 8px; }
+.pl-dense .mi-head { padding: 8px 12px; }
+.pl-dense .mi-box > .teams { gap: 8px; padding: 0 12px 12px; }
+.pl-dense .mi-acts { gap: 4px; }
+.pl-dense .mi-acts .pill { min-height: 36px; padding-inline: 8px; font-size: 12px; }
 .pl-dense .pl-others { gap: 4px; margin: 4px 12px 12px; padding-block-start: 12px; }
 .pl-dense .pl-others h3 { font-size: 14px; }
 .pl-dense .pl-others li { grid-template-columns: 56px minmax(0, 1fr); padding-block: 2px; }
 @media (pointer: fine) { .pl-dense .th-form textarea { font-size: 14px; line-height: 20px; } }   /* 손가락으로 쓰는 기기는 16px 그대로(iOS 확대 방지) */
 @media (pointer: coarse) {
-  .pl-dense .chip { min-height: 40px; }
+  .pl-dense :is(.chip, .mi-acts .pill) { min-height: 40px; }
   .pl-dense :is(.th-form button, .th-form textarea) { min-height: 44px; }
   .pl-dense .th-form textarea { padding-block: 9px; }
 }
