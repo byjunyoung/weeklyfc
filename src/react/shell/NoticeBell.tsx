@@ -2,8 +2,9 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState } from 'react';
-import { readNotices, setMail } from '../../lib/api';
+import { readNotices, setMail, setMailTo } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
 import { matchLabel } from '../../lib/matches';
 import { href } from '../../lib/url';
@@ -16,8 +17,35 @@ const Bell = () => (
   </svg>
 );
 
+/** 알림 메일을 받을 주소. 비우고 저장하면 로그인한 계정의 메일로 돌아간다. */
+function MailTo({ to }: { to: string }) {
+  const [saved, setSaved] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const now = saved ?? to;
+  if (draft === null) return (
+    <div className="mail-to">
+      <p><span className="muted">받는 주소</span><br />{now || '없음'}</p>
+      <Button label="변경" onClick={() => setDraft(now)} />
+    </div>
+  );
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    try { setSaved(await setMailTo(draft)); setDraft(null); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <form className="stack-sm" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <TextInput label="받는 주소" description="비워 두면 로그인한 계정의 메일로 보냅니다." type="email" size="lg" autoComplete="email" value={draft} onChange={(v) => { setDraft(v); setErr(''); }} status={err ? { type: 'error', message: err } : undefined} />
+      <div className="mail-act"><Button label="취소" variant="ghost" onClick={() => { setDraft(null); setErr(''); }} /><Button label="저장" variant="primary" type="submit" isLoading={busy} /></div>
+    </form>
+  );
+}
+
 export default function NoticeBell() {
-  const { list, mail } = useNotices();
+  const { list, mail, mailTo } = useNotices();
   const notify = useNotify();
   const [mailOn, setMailOn] = useState<boolean | null>(null);
   const onMail = (on: boolean) => {
@@ -49,6 +77,7 @@ export default function NoticeBell() {
           ))}
         </ul>}
         <Switch label="메일로 받기" description="받은 피드백과 댓글만 보냅니다." value={mailOn ?? mail} onChange={onMail} />
+        {(mailOn ?? mail) && <MailTo to={mailTo} />}
       </Sheet>
     </>
   );

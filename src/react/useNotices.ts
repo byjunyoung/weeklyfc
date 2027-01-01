@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { fetchNotices, type Notices } from '../lib/api';
 import { useMe } from './useMe';
 
-const NONE: Notices = { list: [], fresh: {}, mail: false };
+const NONE: Notices = { list: [], fresh: {}, mail: false, mailTo: '' };
 let kept: { num: number; got: Promise<Notices> } | null = null;
 
 export function useNotices(): Notices {

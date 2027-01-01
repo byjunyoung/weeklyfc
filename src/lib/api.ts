@@ -391,18 +391,20 @@ export async function fetchMyFeedback(): Promise<Record<number, number>> {
   return Object.fromEntries(Object.entries(await rpc('my_feedback')).map(([k, v]) => [Number(k), num(v)]));
 }
 export type Notice = { id: number; kind: string; title: string; url: string; fresh: boolean; date: string };
-/** mail 은 메일로도 받는지, list 는 내 알림, fresh 는 경기마다 내가 아직 안 읽은 받은 피드백 수. */
-export type Notices = { list: Notice[]; fresh: Record<number, number>; mail: boolean };
+/** mail 은 메일로도 받는지, mailTo 는 받는 주소, list 는 내 알림, fresh 는 경기마다 내가 아직 안 읽은 받은 피드백 수. */
+export type Notices = { list: Notice[]; fresh: Record<number, number>; mail: boolean; mailTo: string };
 export async function fetchNotices(): Promise<Notices> {
   const r = await rpc('my_notices');
   const list = Array.isArray(r.list) ? (r.list as Raw[]) : [];
   return {
-    mail: r.mail === true,
+    mail: r.mail === true, mailTo: String(r.mail_to ?? ''),
     list: list.map((x) => ({ id: num(x.id), kind: String(x.kind ?? ''), title: String(x.title ?? ''), url: String(x.url ?? '/'), fresh: x.fresh === true, date: String(x.date ?? '') })),
     fresh: Object.fromEntries(Object.entries((r.fresh ?? {}) as Raw).map(([k, v]) => [Number(k), num(v)])),
   };
 }
 export async function setMail(on: boolean): Promise<void> { await rpc('set_mail', { p_on: on }); }
+/** 비우면 로그인한 계정의 메일로 돌아간다. 실제로 받을 주소를 돌려준다. */
+export async function setMailTo(to: string): Promise<string> { return String(((await rpc('set_mail_to', { p_to: to })) as Raw).mail_to ?? ''); }
 export async function readNotices(): Promise<void> { await rpc('read_notices'); }
 export async function fetchMyMembership(): Promise<Membership> { return asMembership(await rpc('my_membership')); }
 export async function fetchMatchScenes(matchId: number): Promise<MatchScenes> {
