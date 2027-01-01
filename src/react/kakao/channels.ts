@@ -31,7 +31,7 @@ export const CHANNELS: Channel[] = [
     key: 'copy', label: '복사', primary: true, ready: () => true,
     send: async (text) => {
       if (!(await copyText(text))) throw new Error('복사하지 못했습니다. 글을 길게 눌러 복사해 주세요');
-      return '복사했습니다. 단톡방에 붙여 넣으세요';
+      return '복사했습니다';
     },
   },
 ];

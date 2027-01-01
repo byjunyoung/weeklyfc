@@ -1,6 +1,5 @@
 // src/lib/adminTodo.ts — 관리자 할 일(2026-12-31). 저장된 데이터에서 빈 곳만 찾는다. 순수 함수.
 import { isVideoUrl } from './matches.ts';
-import { ovr } from './stats.ts';
 import type { Data, Match, Plan } from './types.ts';
 
 export type TodoItem = { label: string; to: string };
@@ -25,7 +24,6 @@ const RULES: { key: string; title: string; unit: Todo['unit']; find: (x: Ctx) =>
   { key: 'video', title: '영상 없음', unit: '경기', find: ({ past, at }) => past.filter((m) => !isVideoUrl(m.video)).map(at) },
   { key: 'score', title: '스코어 없음', unit: '경기', find: ({ past, at }) => past.filter((m) => m.opponent && (m.scoreUs == null || m.scoreThem == null)).map(at) },
   { key: 'lineup', title: '명단 없음', unit: '경기', find: ({ past, at }) => past.filter((m) => m.lineup.every((t) => t.members.length === 0)).map((m) => ({ ...at(m), to: `/matches/new/?edit=${m.id}` })) },
-  { key: 'place', title: '능력치 없음', unit: '명', find: ({ players }) => players.filter((p) => ovr(p) <= 0).map((p) => ({ label: p.name, to: `/squad/place/?num=${p.num}` })) },
   // 전화번호를 못 읽었으면 묻지 않는다
   { key: 'phone', title: '전화번호 없음', unit: '명', find: ({ players, phones }) => (phones ? players.filter((p) => !phones.has(p.num)).map((p) => ({ label: p.name, to: `/squad/${p.num}/` })) : []) },
 ];

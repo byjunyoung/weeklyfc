@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Sheet, useNotify } from '../ui';
 import { CHANNELS, type Channel } from './channels';
 
-export default function CopySheet({ title, open, onClose, text, children, onSent }: { title: string; open: boolean; onClose: () => void; text: string; children?: ReactNode; onSent?: () => void }) {
+export default function CopySheet({ title, open, onClose, text, label = '단톡방에 올릴 글', children, onSent }: { label?: string; title: string; open: boolean; onClose: () => void; text: string; children?: ReactNode; onSent?: () => void }) {
   const notify = useNotify();
   const [v, setV] = useState(text);
   const [ways, setWays] = useState<Channel[]>([]);
@@ -22,7 +22,7 @@ export default function CopySheet({ title, open, onClose, text, children, onSent
       {ways.map((c) => <Button key={c.key} label={c.label} variant={c.primary ? 'primary' : 'secondary'} size="lg" isDisabled={!v.trim()} onClick={() => send(c)} />)}
     </>}>
       {children}
-      <TextArea label="단톡방에 올릴 글" rows={Math.min(16, Math.max(6, v.split('\n').length + 1))} value={v} onChange={setV} />
+      <TextArea label={label} rows={Math.min(16, Math.max(6, v.split('\n').length + 1))} value={v} onChange={setV} />
     </Sheet>
   );
 }

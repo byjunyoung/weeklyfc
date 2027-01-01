@@ -13,7 +13,7 @@ test('치른 경기의 빈 곳만 할 일이 된다', () => {
   assert.deepEqual(t.video, [{ label: '1/2', to: '/matches/scenes/?id=2' }]);
   assert.deepEqual(t.score, [{ label: '26/12/27', to: '/matches/scenes/?id=3' }]);
   assert.deepEqual(t.lineup, [{ label: '26/12/27', to: '/matches/new/?edit=3' }]);
-  assert.deepEqual(t.place, [{ label: '나', to: '/squad/place/?num=2' }]); assert.deepEqual(t.phone, [{ label: '나', to: '/squad/2/' }]);
+  assert.equal(t.place, undefined, '처음 능력치는 본인이 정하니 관리자 할 일이 아니다'); assert.deepEqual(t.phone, [{ label: '나', to: '/squad/2/' }]);
   assert.deepEqual(todos({ players: [P(1, '가')], matches: [M(3, '2026-12-27')] }, '2027-01-03', null), []);
 });
 test('캘린더 일정은 저장된 경기보다 앞설 때만 다음 경기가 된다', () => {

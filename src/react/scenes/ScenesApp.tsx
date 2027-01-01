@@ -7,8 +7,9 @@ import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@astryxdesign/core/Icon';
-import { fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../../lib/api';
+import { claimedNums, fetchMatchScenes, likeScene, updateScene, type MatchScenes } from '../../lib/api';
 import { seoulToday } from '../../lib/html';
+import { sceneInviteText } from '../../lib/kakao';
 import { detectInApp, escapeUrl } from '../../lib/inapp';
 import * as M from '../../lib/matches';
 import { MARKS, clipOf, formatTime, readLabel, readNote, splitBody, videoId, watchUrl, type Mark, type Scene } from '../../lib/scenes';
@@ -19,6 +20,7 @@ import ThemeRoot from '../ThemeRoot';
 import { Loading, useMedia, useNotify } from '../ui';
 import { useData } from '../useData';
 import { useMeInfo } from '../useMe';
+import CopySheet from '../kakao/CopySheet';
 import MatchInfo from '../matches/MatchInfo';
 import { RESULT_BADGE } from '../matches/MatchItem';
 import AddSheet from './AddSheet';
@@ -38,13 +40,13 @@ function useBigKeys(big: boolean, toggle: () => void, turn?: (by: number) => voi
     const drop = () => (document.activeElement as HTMLElement | null)?.blur?.();
     const onKey = (e: KeyboardEvent) => {
       tab = e.key === 'Tab';
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, [role="menu"]')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, [role="menu"]') || document.querySelector('dialog[open]')) return;
       if (e.key === 'ArrowLeft') act.current.turn?.(-1);
       else if (e.key === 'ArrowRight') act.current.turn?.(1);
       else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button, a')) { e.preventDefault(); if (!e.repeat) act.current.toggle(); }
     };
     // 마우스로 누른 버튼에 초점이 남으면 스페이스바가 그 버튼을 또 누른다. 탭 키로 옮겨 간 초점은 그대로 둔다.
-    const onClick = (e: MouseEvent) => { if (e.detail > 0) drop(); };
+    const onClick = (e: MouseEvent) => { if (e.detail > 0 && document.activeElement?.matches('.is-big button:not([role^="menu"], [aria-expanded="true"])')) drop(); };
     // 영상을 누르면 초점이 유튜브로 넘어가 단축키가 끊긴다. 눌러서 넘어간 것이면 되찾아 온다.
     const onBlur = () => setTimeout(() => { if (!tab && document.activeElement?.tagName === 'IFRAME') { drop(); window.focus(); } }, 0);
     drop();
@@ -81,7 +83,7 @@ function useBig() {
 }
 
 /** 영상만. 장면이 없거나 아직 로그인하지 않았을 때도 경기는 여기서 바로 본다. */
-function VideoOnly({ m }: { m: Match }) {
+function VideoOnly({ m, add }: { m: Match; add?: () => void }) {
   const vid = videoId(m.video);
   const player = useClip(vid, 0, () => {});
   const { big, openBig, closeBig } = useBig();
@@ -90,7 +92,7 @@ function VideoOnly({ m }: { m: Match }) {
   return (
     <div className={`sc${big ? ' is-big' : ''}`}>
       <VideoBox vid={vid} player={player} from={0} />
-      {big ? <section className="panel sc-now"><BigBar player={player} onClose={closeBig} /></section>
+      {big ? <section className="panel sc-now"><BigBar player={player} quarters={m.quarters} onTime={(s) => player.play(s, Infinity)} onClose={closeBig} end={add && <button type="button" className="fs-b fs-solo" onClick={add}>피드백 등록</button>} /></section>
         : <div className="sc-bar"><PlayerTools player={player} quarters={m.quarters} onTime={(s) => player.play(s, Infinity)} openBig={openBig} /></div>}
     </div>
   );
@@ -108,13 +110,31 @@ function PlayerTools({ player, quarters, onTime, openBig }: { player: Player; qu
     </div>
   );
 }
+/** 전체 화면의 쿼터. 폰에서는 화면째 눕혀 놓아 밖에 뜨는 메뉴는 방향이 어긋난다. 그래서 조작 줄 안에서 편다. */
+function Quarters({ quarters, onTime, off }: { quarters: number[]; onTime: (sec: number) => void; off: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', out); window.addEventListener('blur', out);
+    return () => { document.removeEventListener('pointerdown', out); window.removeEventListener('blur', out); };
+  }, [open]);
+  return (
+    <div className="fs-q" ref={box}>
+      <button type="button" className="fs-b fs-solo" aria-expanded={open} disabled={off} onClick={() => setOpen(!open)}>쿼터</button>
+      {open && <div className="fs-menu" role="group" aria-label="쿼터 이동">{quarters.map((s, i) => <button key={s} type="button" className="fs-b" onClick={() => { onTime(s); setOpen(false); }}>{i + 1}쿼터 {formatTime(s)}</button>)}</div>}
+    </div>
+  );
+}
 /** 전체 화면의 조작 줄. 왼쪽 위치, 가운데 넘기기와 배속, 오른쪽 피드백 접기와 닫기. */
-function BigBar({ player, info, nav, end, onClose }: { player: Player; info?: string; nav?: React.ReactNode; end?: React.ReactNode; onClose: () => void }) {
+function BigBar({ player, quarters, onTime, info, nav, end, onClose }: { player: Player; quarters?: number[]; onTime?: (sec: number) => void; info?: string; nav?: React.ReactNode; end?: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fs-bar">
       <p className="fs-info">{info}</p>
       <div className="fs-mid">
         {nav && <div className="fs-group" role="group" aria-label="피드백 넘기기">{nav}</div>}
+        {quarters && onTime && <Quarters quarters={quarters} onTime={onTime} off={player.state !== 'ready'} />}
         <div className="fs-group fs-rate" role="group" aria-label="재생 속도">
           {RATES.map((r) => <button key={r} type="button" className="fs-b" aria-pressed={player.rate === r} aria-label={`${r}배`} disabled={player.state !== 'ready'} onClick={() => player.speed(r)}>{r}×</button>)}
         </div>
@@ -141,7 +161,7 @@ function PlayRow({ s, i, on, note, children, onPick }: { s: Scene; i: number; on
 }
 /** 고른 줄이 목록 칸 밖에 있으면 그 줄까지만 굴린다. 화면은 움직이지 않는다. */
 function useFollow(id: number) {
-  const box = useRef<HTMLOListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const ol = box.current, li = ol?.querySelector<HTMLElement>('[aria-current="true"]');
     if (ol && li && (li.offsetTop < ol.scrollTop || li.offsetTop + li.offsetHeight > ol.scrollTop + ol.clientHeight)) ol.scrollTop = li.offsetTop - 8;
@@ -149,22 +169,6 @@ function useFollow(id: number) {
   return box;
 }
 
-/** 전체 화면 오른쪽의 목록. 여기서는 글을 볼 자리가 따로 없어 고른 것만 다 펼친다. */
-function BigPanel({ list, cur, onPick, onTime, onFold }: { list: Scene[]; cur: Scene; onPick: (s: Scene) => void; onTime?: (sec: number) => void; onFold: () => void }) {
-  const box = useFollow(cur.id);
-  return (
-    <section className="fs-panel" aria-label="피드백 목록">
-      <div className="fs-head"><h2>피드백 <span className="pl-count">{list.findIndex((s) => s.id === cur.id) + 1} / {list.length}</span></h2><button type="button" className="fs-b" aria-label="피드백 접기" title="접기" onClick={onFold}><Icon icon="close" size="md" color="inherit" /></button></div>
-      <ol className="pl-list" ref={box}>
-        {list.map((s, i) => (
-          <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => onPick(s)} note={s.by && <span className="sc-meta">{s.by}</span>}>
-            {s.id === cur.id && <p className="fs-text"><TimeText text={s.body} onTime={onTime} /></p>}
-          </PlayRow>
-        ))}
-      </ol>
-    </section>
-  );
-}
 function VideoBox({ vid, player, from }: { vid: string; player: ReturnType<typeof useClip>; from: number }) {
   const ua = detectInApp(navigator.userAgent);
   const out = ua && escapeUrl(ua, location.href);
@@ -206,7 +210,7 @@ function Pick({ label, options, value, onPick, disabled = false }: { label: stri
   );
 }
 
-function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode }) {
+function Viewer({ m, res, reload, info, add }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode; add?: () => void }) {
   const notify = useNotify();
   const vid = videoId(m.video);
   const [mark, setMark] = useState<Mark>('');
@@ -244,6 +248,7 @@ function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: 
   useBigKeys(big, player.toggle, (by) => go(list[at + by]));
   // 폰에서는 댓글이 화면을 덮으니 뒤 화면을 멈춘다. 닫으면 보던 자리로 돌린다.
   const wide = useMedia('(min-width: 900px)');
+  const roomy = useMedia('(min-width: 900px) and (min-height: 501px)');   // 전체 화면 안에서 댓글까지 펼칠 만한가. 폰은 전체 화면을 닫고 영상 아래에 연다
   const shown = thread && !big && !wide;
   const box = useFollow(cur.id);
   useEffect(() => {
@@ -272,30 +277,54 @@ function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: 
   const { title, text } = splitBody(cur.body);
   // 모두 같은 사람 것이면(받은 피드백만 보이는 팀원) 줄마다 이름을 되풀이하지 않는다.
   const named = new Set(list.map((s) => s.who.map((w) => w.num).join())).size > 1;
+  const inList = big || wide, inThread = big ? roomy : wide;
   const more = cur.mine && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>;
+  // 내가 남긴 피드백의 상대가 아직 로그인하지 않았으면 그 글로 초대한다. 못 읽었으면 묻지 않는다.
+  const [joined, setJoined] = useState<Set<number> | null>(null);
+  const wrote = res.scenes.some((s) => s.mine && s.only);
+  useEffect(() => { if (wrote) claimedNums().then((r) => setJoined(r.length ? new Set(r) : null)).catch(() => {}); }, [wrote]);
+  const [inviting, setInviting] = useState(false);
+  const away = cur.mine && cur.only && joined ? cur.who.filter((w) => !joined.has(w.num)) : [];
   const body = text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>;
-  const acts = (
+  const acts = (<>
+    {away.length > 0 && <p className="muted">{away.map((w) => w.name).join(', ')} 선수는 로그인 전이라 아직 못 봅니다.</p>}
     <div className="chips sc-act" ref={opener}>
       {cur.canLike || cur.liked
         ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
         : cur.likes > 0 && <span className="muted">좋아요 {cur.likes}</span>}
-      {!wide && <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />}
+      {!inThread && <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => { if (big) closeBig(); setThread(true); }} />}
       {cur.mine && <button type="button" className="chip" disabled={saving} onClick={() => setEdit(cur)}>수정</button>}
-      {wide && more}
+      {away.length > 0 && <button type="button" className="chip" onClick={() => setInviting(true)}>초대 글 복사</button>}
+      {inList && (inThread ? more : cur.mine && <Pick label="평가" options={MARKS} value={cur.mark} disabled={saving} onPick={(v) => { label({ mark: v }); }} />)}
     </div>
-  );
-  // PC: 고른 피드백은 목록 안에서 펼친다. 글과 좋아요, 댓글이 한자리에 있다.
-  const opened = wide && !big && (
+  </>);
+  // PC와 전체 화면: 고른 피드백은 목록 안에서 펼친다. 글과 좋아요, 댓글이 한자리에 있다.
+  const opened = inList && (
     <div className="pl-open">
       {text !== cur.body && <p><b><TimeText text={title} onTime={jump} /></b></p>}
       {body}
       {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
       {acts}
-      {(res.canReply || cur.replies.length > 0) && <Thread key={`th${cur.id}`} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
+      {inThread && (res.canReply || cur.replies.length > 0) && <Thread key={`th${cur.id}`} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
     </div>
   );
   const facts = (s: Scene) => [s.end != null && s.start != null && `${formatTime(s.start)}-${formatTime(s.end)}`, s.by, s.only && `${s.who.map((w) => w.name).join(', ') || '관리자'}에게만`, s.reads.length < 2 && readNote(seen(s)), s.mark && FACE[s.mark]];
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
+
+  const head = <h2>피드백 <span className="pl-count">{at >= 0 && list.length > 1 ? `${at + 1} / ${list.length}` : `${list.length}개`}</span></h2>;
+  const serial = vid && list.length > 1 && <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>;
+  // 평소 화면의 오른쪽 칸과 전체 화면의 칸이 같은 목록을 쓴다. 한쪽에만 있는 버튼이 생기지 않게 한다.
+  const rows = (<>
+        {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
+        {list.length === 0 && <p className="muted">이 평가의 피드백이 없습니다.</p>}
+        {list.length > 0 && <ol className="pl-list">
+          {list.map((s, i) => (
+            <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => { go(s); if (big) return; if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
+              {(opened && s.id === cur.id ? facts(s) : [named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]]).filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{!(opened && s.id === cur.id) && isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
+            </span>}>{s.id === cur.id && opened}</PlayRow>
+          ))}
+        </ol>}
+  </>);
 
   return (<>
     <div className={`sc-wrap${shown ? ' is-thread' : ''}${vid ? '' : ' no-video'}`}>
@@ -312,8 +341,15 @@ function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: 
         {(big || !wide) && <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
           {big ? (
             <>
-              {side && <BigPanel list={at < 0 ? [cur, ...list] : list} cur={cur} onPick={go} onTime={jump} onFold={() => setSide(false)} />}
-              <BigBar player={player} onClose={closeBig} info={[list.length > 1 && at >= 0 && `${at + 1} / ${list.length}`, span].filter(Boolean).join(' · ')} nav={<>
+              {side && <section className="fs-panel" aria-label="피드백 목록">
+                <div className="fs-head">{head}<button type="button" className="fs-b" aria-label="피드백 접기" title="접기" onClick={() => setSide(false)}><Icon icon="close" size="md" color="inherit" /></button></div>
+                <div className="pl-scroll" ref={box}>
+                  <div className="chips fs-tools">{serial}{add && <button type="button" className="chip" onClick={add}>피드백 등록</button>}</div>
+                  {rows}
+                  {info}
+                </div>
+              </section>}
+              <BigBar player={player} quarters={m.quarters} onTime={jump} onClose={closeBig} info={[list.length > 1 && at >= 0 && `${at + 1} / ${list.length}`, span].filter(Boolean).join(' · ')} nav={<>
                 {list.length > 1 && <button type="button" className="fs-b" aria-label="이전" title="이전" disabled={at <= 0} onClick={() => go(list[at - 1])}><Icon icon="chevronLeft" size="md" color="inherit" /></button>}
                 <button type="button" className="fs-b fs-play" disabled={!vid || !clip || player.state !== 'ready'} onClick={() => go(cur)}>구간 재생</button>
                 {list.length > 1 && <button type="button" className="fs-b" aria-label="다음" title="다음" disabled={at >= list.length - 1} onClick={() => go(list[at + 1])}><Icon icon="chevronRight" size="md" color="inherit" /></button>}
@@ -335,22 +371,13 @@ function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: 
         </section>}
       </div>
 
-      <section className="pl" aria-label="피드백 목록">
-        <div className="panel-head">
-          <h2>피드백 <span className="pl-count">{at >= 0 && list.length > 1 ? `${at + 1} / ${list.length}` : `${list.length}개`}</span></h2>
-          {vid && list.length > 1 && <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>}
-        </div>
-        {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
-        {list.length === 0 && <p className="muted">이 평가의 피드백이 없습니다.</p>}
-        {list.length > 0 && <ol className="pl-list" ref={box}>
-          {list.map((s, i) => (
-            <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => { go(s); if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
-              {(opened && s.id === cur.id ? facts(s) : [named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]]).filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{!(opened && s.id === cur.id) && isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
-            </span>}>{s.id === cur.id && opened}</PlayRow>
-          ))}
-        </ol>}
-      </section>
+      {!big && <section className="pl" aria-label="피드백 목록">
+        <div className="panel-head">{head}{serial}</div>
+        <div className="pl-scroll" ref={box}>{rows}</div>
+      </section>}
       {shown && <Thread key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
+      <CopySheet title="초대 글" label={`${away.map((w) => w.name).join(', ')} 선수에게 보낼 글`} open={inviting && away.length > 0} onClose={() => setInviting(false)}
+        text={inviting ? sceneInviteText(m.date, cur.start == null ? '' : span, cur.body, `${location.origin}${href(`/matches/scenes/?id=${m.id}&s=${cur.id}&login=1`)}`) : ''} />
       <SceneSheet scene={edit} match={m} onClose={() => setEdit(null)} onSaved={reload} />
     </div>
     {!wide && info}
@@ -386,14 +413,15 @@ function Scenes() {
   if (!m || !res) return <Loading />;
   const name = `${M.matchLabel(m.date, Number(seoulToday().slice(0, 4)))}${m.opponent ? ` ${m.opponent}전` : ''}`;
   const result = M.resultOf(m);
+  const add = res.canWrite ? () => setAdding(true) : undefined;
   return (
     <div className="stack">
       {back}
       <div className="panel-head"><h1 className="page-title sc-page">{name}</h1>{result && <Badge variant={RESULT_BADGE[result]} label={`${M.RESULT_KO[result]} ${m.scoreUs} : ${m.scoreThem}`} />}{res.canWrite && <Button label="피드백 등록" variant={res.scenes.length ? 'secondary' : 'primary'} onClick={() => setAdding(true)} />}</div>
-      {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} />}
+      {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} add={add} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
-        : <Viewer m={m} res={res} reload={load} info={info} />}
+        : <Viewer m={m} res={res} reload={load} info={info} add={add} />}
       {(res.locked || res.scenes.length === 0) && info}
       {res.canWrite && <AddSheet open={adding} match={m} onClose={() => setAdding(false)} onSaved={load} />}
     </div>

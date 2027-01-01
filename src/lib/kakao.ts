@@ -166,5 +166,8 @@ export function payersOf(m: Pick<Match, 'lineup'>): { key: string; name: string;
 }
 export const videoText = (m: Match, link: string): string => `[${md(m.date)} ${m.opponent ? `${m.opponent}전` : '경기'} 영상]\n${link}`;
 
+/** 피드백을 남긴 사람이 아직 로그인하지 않은 상대에게 보낼 글. 피드백은 적은 그대로 싣는다. */
+export const sceneInviteText = (date: string, time: string, body: string, link: string): string => `[${md(date)} 경기 피드백]\n${time ? `${time}\n` : ''}${body.trim()}\n\n포털에 카카오로 로그인하면 이 장면을 영상으로 볼 수 있습니다.\n이름을 고를 때 전화번호 뒤 4자리를 한 번 확인합니다.\n\n${link}`;
+
 /** 아직 로그인하지 않은 팀원에게 보낼 안내. ?login=1 이면 열자마자 로그인 창이 뜬다. */
 export const inviteText = (link: string): string => `[포털 로그인 안내]\n카카오로 로그인하고 이름을 고르면 내 팀, 받은 피드백, 참가 기록이 보입니다.\n이름을 고를 때 전화번호 뒤 4자리를 한 번 확인합니다.\n\n${link}`;
