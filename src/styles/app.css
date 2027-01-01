@@ -222,17 +222,14 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .sc.is-big { position: fixed; inset: 0; z-index: 1000; gap: 0; color-scheme: dark; background: #000; color: #fff; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 /* 왼쪽 영상, 오른쪽 피드백 칸(접으면 영상이 다 차지), 아래 조작 줄. */
 .sc.is-big { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
-.sc.is-big.has-side { grid-template-columns: minmax(0, 1fr) clamp(320px, 26%, 440px); }
+.sc.is-big.has-side { grid-template-columns: minmax(0, 1fr) clamp(340px, 26%, 440px); }
 .is-big .sc-video { grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 0; margin: 0; aspect-ratio: auto; border-radius: 0; }
 .is-big .sc-now { display: contents; }
-.fs-panel { grid-area: 1 / 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 12px 12px 0; border-radius: var(--radius-container); background: #1f1f1f; overflow: hidden; }
-.fs-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 8px 8px 4px 16px; }
+.fs-panel { grid-area: 1 / 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 8px 8px 0; border-radius: var(--radius-container); background: #1f1f1f; overflow: hidden; }
+.fs-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 0 4px 0 12px; }
 .fs-head h2 { color: #fff; }
-.fs-panel .pl-open > :is(.sc-text, p:first-child) { font-size: 20px; line-height: 1.5; }
-.fs-tools { padding: 4px 16px 8px; }
-.fs-tools:empty { display: none; }
-.fs-tools .chip { border-radius: var(--radius-element); }
-.fs-panel .mi { padding: 8px 16px 16px; }
+.fs-panel .mi { padding: 8px 12px 12px; }
+.fs-panel .mi-acts { margin-inline: -12px; padding-inline: 12px; }   /* .mi 여백과 짝. 어긋나면 칸이 옆으로 밀린다 */
 .fs-q { position: relative; }
 .fs-menu { position: absolute; z-index: 2; bottom: calc(100% + 8px); left: 50%; display: grid; grid-template-columns: repeat(2, max-content); gap: 4px; width: max-content; max-height: 60vmin; overflow-y: auto; padding: 8px; border-radius: 16px; background: #2b2b2b; box-shadow: 0 8px 24px rgb(0 0 0 / .5); transform: translateX(-50%); }
 .fs-menu .fs-b { justify-content: flex-start; padding-inline: 12px; }
@@ -251,16 +248,23 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .fs-play { padding-inline: 16px; background: rgb(255 255 255 / .14); }
 .fs-solo { padding-inline: 16px; background: rgb(255 255 255 / .12); }
 .fs-b[aria-pressed="true"], .fs-b[aria-pressed="true"]:hover:not(:disabled) { background: #fff; color: #000; }
-@media (orientation: portrait) and (max-width: 899px) {
+@media (orientation: portrait) and (max-width: 500px) {
   .sc.is-big { inset: auto; top: 0; left: 100vw; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; padding: env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) env(safe-area-inset-top, 0px); }
+}
+/* 세로로 든 태블릿: 눕히지 않고 위에 영상, 아래에 피드백 칸. */
+@media (orientation: portrait) and (min-width: 501px) {
+  .sc.is-big.has-side { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .is-big.has-side .sc-video { aspect-ratio: 16 / 9; }
+  .has-side .fs-panel { grid-area: 2 / 1; }
+  .is-big.has-side .fs-bar { grid-row: 3; }
+  .fs-bar { display: flex; flex-wrap: wrap; justify-content: space-between; padding-inline: 8px; }
+  .fs-info { display: none; }
+  .fs-mid { flex-wrap: wrap; }
 }
 /* 폰: 피드백 칸이 위아래를 다 쓰고, 조작 줄은 영상 아래 남는 자리에. */
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 500px) {
   .sc.is-big.has-side { grid-template-columns: minmax(0, 1fr) max(30%, 240px); }
   .fs-panel { grid-row: 1 / -1; margin: 8px 8px 8px 0; }
-  .fs-head { padding: 0 0 0 12px; }
-  .fs-panel .pl-open > :is(.sc-text, p:first-child) { font-size: 18px; }
-  .fs-tools { padding-inline: 12px; }
   .fs-q { position: static; }   /* 자리가 좁아 조작 줄 위가 아니라 화면 아래 가운데에 편다 */
   .fs-menu { bottom: 8px; grid-template-columns: repeat(4, max-content); gap: 0; max-width: calc(100% - 16px); max-height: calc(100% - 16px); box-sizing: border-box; }
   .fs-menu .fs-b { padding-inline: 8px; }
@@ -290,7 +294,10 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .pl-list { margin: 0; padding: 0 8px 8px; list-style: none; }
 .panel > .pl-list { margin: 0 -12px -8px; padding: 0; }   /* 받은 피드백 */
 a.pl-row { text-decoration: none; }
-.pl-scroll > .chips:not(.fs-tools), .pl-scroll > .muted { margin: 0 16px 8px; }
+.pl-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-tools > .chips { display: contents; }
+.pl-tools > .chip { border-radius: var(--radius-element); }
+.pl-scroll > :is(.pl-tools, .muted) { margin: 0 16px 8px; }
 .pl-others { display: flex; flex-direction: column; gap: 8px; }
 .pl-scroll > .pl-others { margin: 8px 16px 16px; padding-block-start: 16px; border-block-start: 1px solid var(--color-border); }
 .pl-others :is(h3, p, ul) { margin: 0; }
@@ -338,9 +345,39 @@ a.pl-row { text-decoration: none; }
   .sc-wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px); gap: 24px; align-items: start; }
   .sc-wrap .sc-video { min-width: 0; }
   .pl { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: max(360px, calc(100dvh - var(--topbar-h) - 140px)); border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); overflow: hidden; }   /* 제목 줄까지 빼서 첫 화면에 다 든다. 댓글을 쓸 때 화면이 밀리지 않는다 */
-  .pl > :not(.pl-scroll) { margin-inline: 16px; }
-  .pl > .panel-head { padding-block-start: 12px; }
+  .pl { gap: 4px; }
+  .pl > .panel-head { margin-inline: 12px; padding-block-start: 8px; }
   .pl .pl-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+}
+/* 영상 옆의 피드백 칸(PC, 태블릿, 전체 화면): 한눈에 여러 개가 보이게 글자와 간격을 줄인다. 누르는 것은 마우스 36px, 손가락 40px. */
+.pl-dense { font-size: 14px; line-height: 1.45; }
+.pl-dense :is(h2, p) { font-size: 14px; line-height: inherit; }   /* p 는 좁은 터치 화면에서 테마가 16px 로 키운다 */
+.pl-dense :is(.pl-count, .sc-meta, .pl-time, .muted, .chip) { font-size: 12px; }
+.pl-dense .chip { min-height: 36px; padding: 0 8px; gap: 4px; }
+.pl-dense .pl-tools { gap: 4px; margin: 0 8px 4px; }
+.pl-dense .pl-tools > .chips .chip { min-width: 36px; justify-content: center; }
+.pl-dense .pl-list { padding: 0 4px 4px; }
+.pl-dense .pl-row { grid-template-columns: 16px auto minmax(0, 1fr); gap: 6px; min-height: 44px; padding: 6px 8px 6px 4px; }
+.pl-dense .pl-no { align-self: start; line-height: 20px; }
+.pl-dense .pl-time { min-width: 40px; height: 20px; padding-inline: 4px; border-radius: 4px; }
+.pl-dense .pl-main { gap: 0; }
+.pl-dense .pl-title { line-height: 20px; }
+.pl-dense .pl-item:has(.pl-open) .pl-row { min-height: 36px; align-items: center; }
+.pl-dense .pl-item:has(.pl-open) .pl-no { align-self: center; }
+.pl-dense .pl-open { gap: 8px; padding: 0 8px 8px; }
+.pl-dense .sc-act { gap: 4px; }
+.pl-dense .th-in, .pl-dense .th-list ul { gap: 8px; }
+.pl-dense .th-list li { gap: 8px; }
+.pl-dense .th-form textarea { min-height: 36px; padding-block: 5px; }
+.pl-dense .th-form button { min-height: 36px; }
+.pl-dense .pl-others { gap: 4px; margin: 4px 12px 12px; padding-block-start: 12px; }
+.pl-dense .pl-others h3 { font-size: 14px; }
+.pl-dense .pl-others li { grid-template-columns: 56px minmax(0, 1fr); padding-block: 2px; }
+@media (pointer: fine) { .pl-dense .th-form textarea { font-size: 14px; line-height: 20px; } }   /* 손가락으로 쓰는 기기는 16px 그대로(iOS 확대 방지) */
+@media (pointer: coarse) {
+  .pl-dense .chip { min-height: 40px; }
+  .pl-dense :is(.th-form button, .th-form textarea) { min-height: 44px; }
+  .pl-dense .th-form textarea { padding-block: 9px; }
 }
 @media (max-width: 899px) {
   html.has-thread { overflow: hidden; --th-top: calc(var(--vv-top, 0px) + env(safe-area-inset-top, 0px)); --th-video: min(56.25vw, 45dvh); }

@@ -79,7 +79,7 @@ export default function Thread({ scene, canReply, draft, onDraft, reload, onTime
         <ul>
           {scene.replies.map((r) => (
             <li key={r.id}>
-              <Who r={r} size={36} />
+              <Who r={r} size={inline ? 24 : 36} />
               <div className="th-msg">
                 <p><b>{r.by || '탈퇴한 선수'}</b> <span className="muted">{when(r)}</span></p>
                 <p className="sc-text"><TimeText text={r.body} onTime={onTime} /></p>

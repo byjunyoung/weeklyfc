@@ -62,12 +62,28 @@ function useBigKeys(big: boolean, toggle: () => void, turn?: (by: number) => voi
 function useBig() {
   // 전체 화면 — 화면을 다 덮고, 폰을 세로로 들고 있으면 눕혀서 채운다. 재생기는 옮기지 않아 끊기지 않는다.
   const [big, setBig] = useState(false);
-  const openBig = () => { setBig(true); document.documentElement.requestFullscreen?.().catch(() => {}); };   // 아이폰은 전체 화면이 없어 덮기만 한다
-  const closeBig = () => { setBig(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  const back = useRef<number | null>(null);   // 전체 화면 동안 뒤 화면이 짧아져 스크롤이 풀린다. 보던 자리를 적어 두고 닫을 때 돌린다
+  const show = () => { back.current ??= scrollY; setBig(true); };
+  const openBig = () => { show(); document.documentElement.requestFullscreen?.().catch(() => {}); };   // 아이폰은 전체 화면이 없어 덮기만 한다
+  // 브라우저가 전체 화면을 끝낸 뒤에(onFs) 평소 화면을 그린다. 먼저 그리면 큰 창에 평소 배치가 한 번 비치고 스크롤 자리도 어긋난다.
+  const closeBig = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => setBig(false)); else setBig(false); };
+  useLayoutEffect(() => {
+    const y = back.current;
+    if (big || y == null) return;
+    back.current = null;
+    window.scrollTo(0, y);
+    if (Math.abs(scrollY - y) < 2) return;
+    // 창이 아직 전체 화면 크기라 덜 내려갔다. 제 크기로 돌아오면 한 번 더.
+    const again = () => window.scrollTo(0, y);
+    const stop = () => window.removeEventListener('resize', again);
+    window.addEventListener('resize', again);
+    const t = setTimeout(stop, 1000);
+    return () => { clearTimeout(t); stop(); };
+  }, [big]);
   useEffect(() => {
     if (!big) return;
     const onFs = () => { if (!document.fullscreenElement) setBig(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) closeBig(); };
     document.addEventListener('fullscreenchange', onFs);
     document.addEventListener('keydown', onKey);
     document.documentElement.style.overflow = 'hidden';
@@ -76,7 +92,7 @@ function useBig() {
   // 폰을 가로로 돌리면 저절로 크게, 세로로 되돌리면 원래대로.
   useEffect(() => {
     const q = matchMedia('(orientation: landscape) and (max-height: 500px) and (min-width: 560px)');
-    const on = () => setBig(q.matches);
+    const on = () => { if (q.matches) show(); else closeBig(); };
     if (q.matches) on();
     q.addEventListener('change', on);
     return () => q.removeEventListener('change', on);
@@ -153,10 +169,10 @@ function BigBar({ player, quarters, onTime, info, nav, end, onClose }: { player:
 const isNew = (s: Scene) => s.only && s.myReads === 0;   // 나를 골라 준 것 가운데 아직 안 읽은 것
 
 /** 재생목록 한 줄(유튜브 영상 옆 목록처럼): 번호나 ▶, 시간, 글 두 줄, 아래에 이름과 표시. 첫 문장만 두면 「잘 봤음. 근데 ~」가 칭찬으로 읽혀서 본문을 그대로 두 줄까지 보인다. */
-function PlayRow({ s, i, on, note, children, onPick }: { s: Scene; i: number; on: boolean; note?: React.ReactNode; children?: React.ReactNode; onPick: () => void }) {
+function PlayRow({ s, i, on, note, children, onPick }: { s: Scene; i: number; on: boolean; note?: React.ReactNode; children?: React.ReactNode; onPick: (li: HTMLElement | null) => void }) {
   return (
     <li className="pl-item" aria-current={on || undefined}>
-      <button type="button" className="pl-row" onClick={onPick}>
+      <button type="button" className="pl-row" onClick={(e) => onPick(e.currentTarget.closest('li'))}>
         <span className="pl-no" aria-hidden="true">{on ? '▶\uFE0E' : i + 1}</span>
         <span className="pl-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
         <span className="pl-main"><span className="pl-title">{s.body}</span>{note}</span>
@@ -165,14 +181,17 @@ function PlayRow({ s, i, on, note, children, onPick }: { s: Scene; i: number; on
     </li>
   );
 }
-/** 고른 줄이 목록 칸 밖에 있으면 그 줄까지만 굴린다. 화면은 움직이지 않는다. */
-function useFollow(id: number) {
+/** 고른 줄을 목록 칸 안에 둔다. 누른 줄은 위의 펼친 글이 접혀도 누른 자리에 그대로 있고(hold), 아래가 잘리면 그만큼만 올린다. view 는 칸을 새로 그리는 때. 화면은 움직이지 않는다. */
+function useFollow(id: number, view: string) {
   const box = useRef<HTMLDivElement>(null);
+  const spot = useRef<number | null>(null);
+  const hold = (li: HTMLElement | null) => { spot.current = li && box.current ? li.offsetTop - box.current.scrollTop : null; };
   useLayoutEffect(() => {
     const ol = box.current, li = ol?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (ol && li && (li.offsetTop < ol.scrollTop || li.offsetTop + li.offsetHeight > ol.scrollTop + ol.clientHeight)) ol.scrollTop = li.offsetTop - 8;
-  }, [id]);
-  return box;
+    const at = spot.current; spot.current = null;
+    if (ol && li) ol.scrollTop = li.offsetTop - Math.max(8, Math.min(at ?? li.offsetTop - ol.scrollTop, ol.clientHeight - li.offsetHeight - 8));
+  }, [id, view]);
+  return { box, hold };
 }
 
 function VideoBox({ vid, player, from }: { vid: string; player: ReturnType<typeof useClip>; from: number }) {
@@ -256,9 +275,10 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
   useBigKeys(big, player.toggle, (by) => go(list[at + by]));
   // 폰에서는 댓글이 화면을 덮으니 뒤 화면을 멈춘다. 닫으면 보던 자리로 돌린다.
   const wide = useMedia('(min-width: 900px)');
-  const roomy = useMedia('(min-width: 900px) and (min-height: 501px)');   // 전체 화면 안에서 댓글까지 펼칠 만한가. 폰은 전체 화면을 닫고 영상 아래에 연다
+  const tablet = useMedia('(min-width: 600px)');   // 목록을 촘촘하게 그릴 폭. 폰은 크게 둔다
+  const roomy = useMedia('(min-width: 501px) and (min-height: 501px)');   // 전체 화면 안에서 댓글까지 펼칠 만한가. 폰은 전체 화면을 닫고 영상 아래에 연다
   const shown = thread && !big && !wide;
-  const box = useFollow(cur.id);
+  const { box, hold: holdRow } = useFollow(cur.id, `${big} ${side} ${wide}`);
   useEffect(() => {
     if (!shown) return;
     const y = scrollY, root = document.documentElement;
@@ -324,11 +344,15 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
   const serial = vid && list.length > 1 && <button type="button" className="chip" aria-pressed={chain} onClick={() => setChain(!chain)}>연속 재생</button>;
   // 평소 화면의 오른쪽 칸과 전체 화면의 칸이 같은 목록을 쓴다. 한쪽에만 있는 버튼이 생기지 않게 한다.
   const rows = (<>
-        {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
+        {(big || marks.length > 0) && <div className="pl-tools">
+          {big && serial}
+          {big && add && <button type="button" className="chip" onClick={add}>피드백 등록</button>}
+          {marks.length > 0 && <Pick label="평가 필터" options={marks} value={mark} onPick={setMark} />}
+        </div>}
         {list.length === 0 && <p className="muted">이 평가의 피드백이 없습니다.</p>}
         {list.length > 0 && <ol className="pl-list">
           {list.map((s, i) => (
-            <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => { go(s); if (big) return; if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
+            <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={(li) => { holdRow(li); go(s); if (big) return; if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
               {(opened && s.id === cur.id ? facts(s) : [named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s))]).filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{s.mark && <> · <MarkFace mark={s.mark} /></>}{!(opened && s.id === cur.id) && isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
             </span>}>{s.id === cur.id && opened}</PlayRow>
           ))}
@@ -351,10 +375,9 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
         {(big || !wide) && <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
           {big ? (
             <>
-              {side && <section className="fs-panel" aria-label="피드백 목록">
+              {side && <section className="fs-panel pl-dense" aria-label="피드백 목록">
                 <div className="fs-head">{head}<button type="button" className="fs-b" aria-label="피드백 접기" title="접기" onClick={() => setSide(false)}><Icon icon="close" size="md" color="inherit" /></button></div>
                 <div className="pl-scroll" ref={box}>
-                  <div className="chips fs-tools">{serial}{add && <button type="button" className="chip" onClick={add}>피드백 등록</button>}</div>
                   {rows}
                   {info}
                 </div>
@@ -381,7 +404,7 @@ function Viewer({ m, res, reload, info, add, hold }: { m: Match; res: MatchScene
         </section>}
       </div>
 
-      {!big && <section className="pl" aria-label="피드백 목록">
+      {!big && <section className={tablet ? 'pl pl-dense' : 'pl'} aria-label="피드백 목록">
         <div className="panel-head">{head}{serial}</div>
         <div className="pl-scroll" ref={box}>{rows}</div>
       </section>}
