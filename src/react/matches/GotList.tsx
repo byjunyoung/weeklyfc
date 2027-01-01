@@ -2,7 +2,7 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import type { GotScene } from '../../lib/api';
 import { matchLabel } from '../../lib/matches';
-import { formatTime, splitBody } from '../../lib/scenes';
+import { formatTime } from '../../lib/scenes';
 import { href } from '../../lib/url';
 import { MarkFace } from '../scenes/MarkPick';
 
@@ -14,7 +14,7 @@ export default function GotList({ list, year, dated = true }: { list: GotScene[]
           <span className="pl-no" aria-hidden="true">{i + 1}</span>
           <span className="pl-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
           <span className="pl-main">
-            <span className="pl-title">{splitBody(s.body).title}</span>
+            <span className="pl-title">{s.body}</span>
             <span className="sc-meta">{[dated && matchLabel(s.date, year), s.by].filter(Boolean).join(' · ')}{s.mark && <> · <MarkFace mark={s.mark} /></>}{s.fresh && <> <Badge variant="info" label="NEW" /></>}</span>
           </span>
         </a></li>

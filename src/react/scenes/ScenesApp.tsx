@@ -152,14 +152,14 @@ function BigBar({ player, quarters, onTime, info, nav, end, onClose }: { player:
 /** 전체 화면 오른쪽의 피드백 칸. 대화처럼 쌓아 두고, 고른 것만 다 펼친다. */
 const isNew = (s: Scene) => s.only && s.myReads === 0;   // 나를 골라 준 것 가운데 아직 안 읽은 것
 
-/** 재생목록 한 줄(유튜브 영상 옆 목록처럼): 번호나 ▶, 시간, 글 두 줄, 아래에 이름과 표시. */
+/** 재생목록 한 줄(유튜브 영상 옆 목록처럼): 번호나 ▶, 시간, 글 두 줄, 아래에 이름과 표시. 첫 문장만 두면 「잘 봤음. 근데 ~」가 칭찬으로 읽혀서 본문을 그대로 두 줄까지 보인다. */
 function PlayRow({ s, i, on, note, children, onPick }: { s: Scene; i: number; on: boolean; note?: React.ReactNode; children?: React.ReactNode; onPick: () => void }) {
   return (
     <li className="pl-item" aria-current={on || undefined}>
       <button type="button" className="pl-row" onClick={onPick}>
         <span className="pl-no" aria-hidden="true">{on ? '▶\uFE0E' : i + 1}</span>
         <span className="pl-time">{s.start == null ? '시간 없음' : formatTime(s.start)}</span>
-        <span className="pl-main"><span className="pl-title">{splitBody(s.body).title}</span>{note}</span>
+        <span className="pl-main"><span className="pl-title">{s.body}</span>{note}</span>
       </button>
       {children}
     </li>
