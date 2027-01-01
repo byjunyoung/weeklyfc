@@ -1,11 +1,11 @@
 import type { Player } from './types.ts';
 // 장면 노트(2026-12-30) — 메모를 시간과 글로 나누고, 영상의 어느 구간을 틀지 정한다. 화면을 모르는 순수 모듈이다.
 // 글은 원문 그대로 둔다. 떼는 것은 줄 앞의 시간과 목록 기호뿐이다.
-export const MARKS = ['잘한 점', '아쉬운 점', '질문'] as const;
+export const MARKS = ['잘한 점', '아쉬운 점', '질문', '참고'] as const;
 export type Tag = '공격' | '수비' | '패스' | '';   // 화면에서는 안 쓴다(2026-12-30). 저장된 값은 그대로 싣는다
 export type Mark = (typeof MARKS)[number] | '';
 /** 주소에 싣는 이름. 받은 피드백을 한 유형만 볼 때 쓴다. */
-const MARK_KEY: Record<(typeof MARKS)[number], string> = { '잘한 점': 'good', '아쉬운 점': 'bad', '질문': 'ask' };
+const MARK_KEY: Record<(typeof MARKS)[number], string> = { '잘한 점': 'good', '아쉬운 점': 'bad', '질문': 'ask', '참고': 'ref' };
 export const gotUrl = (m: Mark = ''): string => `/matches/?mine=1${m ? `&type=${MARK_KEY[m]}` : ''}`;
 export const markOf = (key: string | null): Mark => MARKS.find((m) => MARK_KEY[m] === key) ?? '';
 export type Scene = { id: number; start: number | null; end: number | null; body: string; tag: Tag; mark: Mark; by: string; mine: boolean; only: boolean; who: { num: number; name: string }[]; likes: number; liked: boolean; canLike: boolean; replies: Reply[];

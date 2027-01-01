@@ -3,9 +3,9 @@ import { Tooltip } from '@astryxdesign/core/Tooltip';
 import type { Mark } from '../../lib/scenes';
 
 type Set = Exclude<Mark, ''>;
-// 앞의 둘은 저장을 처음 만든 값 그대로 둔다(서버가 이 세 값만 받는다).
-export const FACE: Record<Set, string> = { '잘한 점': '👍', '아쉬운 점': '👎', '질문': '🤔' };
-export const SAY: Record<Set, string> = { '잘한 점': '잘한 장면', '아쉬운 점': '아쉬운 장면', '질문': '질문' };
+// 앞의 둘은 저장을 처음 만든 값 그대로 둔다(서버가 이 네 값만 받는다).
+export const FACE: Record<Set, string> = { '잘한 점': '👍', '아쉬운 점': '👎', '질문': '🤔', '참고': '💡' };
+export const SAY: Record<Set, string> = { '잘한 점': '잘한 장면', '아쉬운 점': '아쉬운 장면', '질문': '질문', '참고': '참고 장면' };
 
 /** 글줄 안의 이모지 하나. 폰에서는 누르면 설명이 뜬다. */
 export function MarkFace({ mark }: { mark: Set }) {

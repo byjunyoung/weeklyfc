@@ -135,7 +135,8 @@ input, select, textarea { font-size: 16px; }
 .kv dt { color: var(--color-text-secondary); }
 .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
 .kinds .chip { text-decoration: none; }
-@media (max-width: 480px) { .kv > div:has(> .kinds) { grid-template-columns: 1fr; gap: 8px; } }
+.kv > div:has(> .kinds) { grid-template-columns: 1fr; gap: 8px; }
+@media (max-width: 359px) { .kinds { gap: 4px; } .kinds .chip { padding-inline: 8px; } }
 
 .rows { display: flex; flex-direction: column; }
 .rows.panel { gap: 0; padding-block: 4px; }
