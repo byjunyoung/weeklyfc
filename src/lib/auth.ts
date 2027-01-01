@@ -5,7 +5,7 @@
 //   세션  — access·refresh 토큰(이 기기 localStorage). access 는 1시간, 만료 60초 전부터 갱신.
 //   me    — 서버 me() 의 마지막 응답(이름 차지·관리자·오늘 판수). 화면이 매번 서버를 기다리지 않게 둔다.
 // 바뀌면 wfc:me · wfc:admin 을 보낸다 — 옛 화면들이 이 두 이벤트로 "나"와 관리자 여부를 다시 읽는다.
-import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
+import { SUPABASE_KEY, SUPABASE_URL, send } from './backend.ts';
 
 const SESSION_KEY = 'wfc_session_v1';
 const ME_KEY = 'wfc_me_v2';
@@ -31,10 +31,8 @@ type Raw = Record<string, unknown>;
 async function authPost(path: string, body: unknown, token?: string): Promise<Raw> {
   const headers: Record<string, string> = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${SUPABASE_URL}/auth/v1${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
-  const text = await res.text();
-  const json = (text ? JSON.parse(text) : {}) as Raw;
-  if (!res.ok) throw new Error(authMessage(res.status, json));
+  const { ok, status, json } = await send(`${SUPABASE_URL}/auth/v1${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  if (!ok) throw new Error(authMessage(status, json));
   return json;
 }
 

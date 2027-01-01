@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { passedEnd } from '../../lib/scenes';
 
-type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; setPlaybackRate(r: number): void; getPlayerState(): number; mute(): void; destroy(): void };
+type YTPlayer = { seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; getCurrentTime(): number; getDuration(): number; setPlaybackRate(r: number): void; getPlayerState(): number; mute(): void; destroy(): void };
 type YTApi = { Player: new (el: HTMLElement, o: unknown) => YTPlayer };
 type W = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
 export type ClipState = 'loading' | 'ready' | 'failed';
@@ -74,12 +74,14 @@ export function useClip(video: string | null, first: number, onEnd: () => void, 
   const pause = useCallback(() => { asked.current = false; player.current?.pauseVideo(); }, []);
   /** 보던 자리에서 멈추고 잇는다. */
   const toggle = useCallback(() => { const p = player.current; if (p) { if ([1, 3].includes(p.getPlayerState())) p.pauseVideo(); else p.playVideo(); } }, []);
+  /** 영상 길이(초). 아직 모르면 0. */
+  const length = useCallback(() => Math.floor(player.current?.getDuration?.() ?? 0), []);
   /** 피드백을 적는 동안 멈춘다. 보던 시각과, 틀고 있었으면 이어서 트는 함수를 돌려준다. */
   const hold = useCallback(() => {
     const p = player.current, on = p ? [1, 3].includes(p.getPlayerState()) : false;
     if (on) p?.pauseVideo();
-    return { now: p?.getCurrentTime() ?? 0, resume: () => { if (on && player.current === p) p?.playVideo(); } };
+    return { now: p?.getCurrentTime() ?? 0, length: length(), resume: () => { if (on && player.current === p) p?.playVideo(); } };
   }, []);
   const speed = useCallback((r: number) => { setRate(r); player.current?.setPlaybackRate(r); }, []);
-  return { box, state, rate, arm, play, pause, toggle, hold, speed };
+  return { box, state, rate, arm, play, pause, toggle, hold, length, speed };
 }

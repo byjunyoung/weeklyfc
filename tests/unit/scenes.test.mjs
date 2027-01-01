@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MARKS, clipOf, formatTime, gotUrl, markOf, momentOf, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
+import { MARKS, clipOf, formatTime, gotUrl, markOf, momentOf, overLength, parseMemo, parseTime, passedEnd, readLabel, readNote, splitBody, timeParts, videoId } from '../../src/lib/scenes.ts';
 
 const one = (s) => { const r = parseMemo(s); assert.equal(r.length, 1, s); return r[0]; };
 
@@ -88,4 +88,11 @@ test('받은 피드백 주소 — 유형을 싣고 되읽는다', () => {
   for (const m of MARKS) assert.equal(markOf(new URLSearchParams(gotUrl(m).split('?')[1]).get('type')), m);
   assert.equal(markOf('없는값'), '');
   assert.equal(markOf(null), '');
+});
+
+test('영상 길이를 넘는 시간만 막고, 길이를 모르면 막지 않는다', () => {
+  assert.equal(overLength(3600, 3600), '');
+  assert.equal(overLength(5700, 3600), '영상 길이(1:00:00)를 넘는 시간입니다');
+  assert.equal(overLength(5700, 0), '');
+  assert.equal(overLength(null, 3600), '');
 });

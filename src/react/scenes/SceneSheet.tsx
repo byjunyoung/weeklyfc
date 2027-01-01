@@ -4,12 +4,12 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useState } from 'react';
 import { deleteScene, updateScene } from '../../lib/api';
-import { BODY_MAX, formatTime, parseTime, type Scene } from '../../lib/scenes';
+import { BODY_MAX, formatTime, overLength, parseTime, type Scene } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { Sheet, useConfirm, useNotify } from '../ui';
 import WhoPick from './WhoPick';
 
-export default function SceneSheet({ scene, match, onClose, onSaved }: { scene: Scene | null; match: Match; onClose: () => void; onSaved: () => Promise<void> }) {
+export default function SceneSheet({ scene, match, length, onClose, onSaved }: { scene: Scene | null; match: Match; length: () => number; onClose: () => void; onSaved: () => Promise<void> }) {
   const notify = useNotify();
   const [confirm, confirmEl] = useConfirm();
   const [start, setStart] = useState('');
@@ -27,6 +27,8 @@ export default function SceneSheet({ scene, match, onClose, onSaved }: { scene: 
     const s = parseTime(start), e = parseTime(end);
     if (start.trim() && s == null) { setErr('시작 시간을 15:40처럼 적어 주세요'); return; }
     if (end.trim() && (e == null || s == null || e <= s)) { setErr('끝 시간은 시작보다 뒤여야 합니다'); return; }
+    const long = overLength(s, length()) || overLength(e, length());
+    if (long) { setErr(long); return; }
     if (!body.trim()) { setErr('설명을 넣어 주세요'); return; }
     setErr(''); setBusy(true);
     try { await updateScene({ ...scene, start: s, end: e, body }, who); onClose(); notify.ok('저장했습니다'); await onSaved(); }

@@ -11,6 +11,7 @@ html {
 [data-astryx-theme] {
   --font-family-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --font-family-heading: var(--font-family-body);
+  --size-element-md: 36px;   /* Astryx 기본은 32px. 누르는 것은 36px 이상 */
 }
 @media (min-width: 900px) { html { --tabbar-h: 0px; } }
 

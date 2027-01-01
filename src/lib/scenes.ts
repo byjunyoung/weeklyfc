@@ -48,6 +48,8 @@ export function parseTime(v: string): number | null {
   const m = s.match(/^(?:(\d{1,2})\s*시간\s*)?(\d{1,3})\s*분(?:\s*(\d{1,2})\s*초)?$/);
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3] ?? 0) : null;
 }
+/** 영상 길이를 넘는 시간이면 알려 줄 말. 길이를 모르면(0) 막지 않는다. */
+export const overLength = (at: number | null, length: number): string => (at != null && length > 0 && at > length ? `영상 길이(${formatTime(length)})를 넘는 시간입니다` : '');
 export function formatTime(s: number): string {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   const two = (n: number) => String(n).padStart(2, '0');

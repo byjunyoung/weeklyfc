@@ -4,7 +4,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useEffect, useMemo, useState } from 'react';
 import { addScenes } from '../../lib/api';
-import { BACK, BODY_MAX, MARKS, formatTime, momentOf, parseMemo, parseTime, splitBody, videoId, type Mark } from '../../lib/scenes';
+import { BACK, BODY_MAX, MARKS, formatTime, momentOf, overLength, parseMemo, parseTime, splitBody, videoId, type Mark } from '../../lib/scenes';
 import type { Match } from '../../lib/types';
 import { Seg, Sheet, useNotify } from '../ui';
 import { Pick } from './MarkPick';
@@ -14,8 +14,8 @@ type Mode = 'one' | 'memo';
 const MODE_KEY = 'wfc_feedback_mode';   // 메모로 올리는 사람이 매번 바꾸지 않게 기억한다
 const lastMode = (): Mode => { try { return localStorage.getItem(MODE_KEY) === 'memo' ? 'memo' : 'one'; } catch { return 'one'; } };
 
-/** now: 등록을 누른 순간 영상이 있던 자리(초). */
-export default function AddSheet({ open, match, now, onClose, onSaved }: { open: boolean; match: Match; now: number; onClose: () => void; onSaved: () => Promise<void> }) {
+/** now: 등록을 누른 순간 영상이 있던 자리(초). length: 영상 길이(초), 모르면 0. */
+export default function AddSheet({ open, match, now, length, onClose, onSaved }: { open: boolean; match: Match; now: number; length: number; onClose: () => void; onSaved: () => Promise<void> }) {
   const notify = useNotify();
   const hasVideo = !!videoId(match.video);
   const [picked, setPicked] = useState<Mode>('one');
@@ -38,12 +38,15 @@ export default function AddSheet({ open, match, now, onClose, onSaved }: { open:
   }, [open, now]);
   const pickMode = (v: Mode) => { setPicked(v); try { localStorage.setItem(MODE_KEY, v); } catch { /* 저장소가 막힌 브라우저 */ } };
   const rows = useMemo(() => parseMemo(memo), [memo]);
+  const long = rows.filter((r) => overLength(r.start, length) || overLength(r.end, length)).length;
   const noTime = rows.filter((r) => r.start == null).length;
   const one = mode === 'one';
   const moved = kept && !!here && here !== time.trim();
   const save = async () => {
     const at = parseTime(time);
     if (one && at == null) { setErr('시간을 15:40처럼 적어 주세요'); return; }
+    const long = one ? overLength(at, length) : '';
+    if (long) { setErr(long); return; }
     const list = one ? [{ start: at, end: null, body: body.trim(), mark }] : rows;
     setBusy(true);
     try {
@@ -54,7 +57,7 @@ export default function AddSheet({ open, match, now, onClose, onSaved }: { open:
   };
   return (
     <Sheet title="피드백 등록" isOpen={open} onClose={onClose} locked={busy}
-      footer={<Button label={who.length ? `${who.length}명에게 등록` : '전체 공개로 등록'} variant="primary" size="lg" isDisabled={one ? !body.trim() : !rows.length} isLoading={busy} onClick={save} />}>
+      footer={<Button label={who.length ? `${who.length}명에게 등록` : '전체 공개로 등록'} variant="primary" size="lg" isDisabled={one ? !body.trim() : !rows.length || long > 0} isLoading={busy} onClick={save} />}>
       {hasVideo && <Seg label="등록 방법" fill value={mode} onChange={pickMode} options={[{ value: 'one', label: '한 장면' }, { value: 'memo', label: '메모 붙여 넣기' }]} />}
       {one ? (<>
         <Pick label="종류" words options={MARKS} value={mark} disabled={busy} onPick={setMark} />
@@ -63,7 +66,7 @@ export default function AddSheet({ open, match, now, onClose, onSaved }: { open:
           description={moved ? '앞서 적은 시간입니다.' : at == null ? '영상을 보다가 등록을 누르면 저절로 들어갑니다.' : `보던 곳의 ${BACK}초 전입니다.`} status={err ? { type: 'error', message: err } : undefined} />
         {moved && <div className="chips"><button type="button" className="chip" disabled={busy} onClick={() => { setTime(here); setTyped(false); setErr(''); }}>지금 장면 시간({here})으로 변경</button></div>}
       </>) : (
-        <TextArea label="메모" description="시간으로 시작하는 줄마다 피드백이 하나씩 등록됩니다." rows={7} value={memo} onChange={setMemo} isDisabled={busy}
+        <TextArea label="메모" status={long ? { type: 'error', message: `영상 길이(${formatTime(length)})를 넘는 시간이 ${long}개 있습니다. 메모에서 고쳐 주세요.` } : undefined} description="시간으로 시작하는 줄마다 피드백이 하나씩 등록됩니다." rows={7} value={memo} onChange={setMemo} isDisabled={busy}
           placeholder={'03:12 왼쪽 돌파\n수비가 안쪽으로 몰려 바깥이 비었다\n15:40-16:05 뒷공간 놓침'} />
       )}
       <WhoPick match={match} value={who} onChange={setWho} disabled={busy} />

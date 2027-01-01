@@ -25,6 +25,18 @@ test('rpc 오류 응답은 서버 문구 그대로 던진다 (틀린 PIN 구분�
   finally { globalThis.fetch = orig; }
 });
 
+test('끊긴 오류와 JSON 이 아닌 응답은 한국어로, 끊긴 것은 TypeError 로 남는다', async () => {
+  const orig = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    await assert.rejects(rpc('x', {}, 'https://ex', 'pk'), (e) => e instanceof TypeError && e.message === '인터넷 연결을 확인해 주세요');
+    globalThis.fetch = async () => ({ ok: false, status: 502, text: async () => '<html>Bad gateway</html>' });
+    await assert.rejects(rpc('x', {}, 'https://ex', 'pk'), /^Error: 서버 오류 502$/);
+    globalThis.fetch = async () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); };
+    await assert.rejects(rpc('x', {}, 'https://ex', 'pk'), /15초 동안 응답이 없습니다/);
+  } finally { globalThis.fetch = orig; }
+});
+
 test('rpc 빈 응답(204)은 빈 객체', async () => {
   const orig = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: true, status: 204, text: async () => '' });

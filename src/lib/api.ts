@@ -5,7 +5,7 @@
 // 2026-11-06 등번호: 보이는 번호(jersey)를 고유 번호(num)와 나눴다 — pickJersey 로 각자 고르고 티어가 높으면 맞바꾼다.
 // 2026-09-25 매치: 팀짜기를 날짜로 저장(saveMatch)한다. 투표 기능은 2026-11-06 에 뺐다 — 서버가 아직 보내는 표 칸은 읽지 않는다.
 import { accessToken, cachedMe, session, setCachedMe, type Me } from './auth.ts';
-import { SUPABASE_KEY, SUPABASE_URL } from './backend.ts';
+import { SUPABASE_KEY, SUPABASE_URL, send } from './backend.ts';
 import type { Mark, Draft, Scene } from './scenes.ts';
 import { STAT_KEYS, type Data, type Match, type MatchTeam, type Placing, type Player, type RotationRow, type StatKey, type StatLogRow, type VestKey } from './types.ts';
 
@@ -109,14 +109,12 @@ export async function rpc(fn: string, args: Record<string, unknown> = {}, base: 
   try {
     const headers: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${base}/rest/v1/rpc/${fn}`, {
+    const { ok, status, json } = await send(`${base}/rest/v1/rpc/${fn}`, {
       method: 'POST', signal: ac.signal, headers,
       body: JSON.stringify(args),
     });
-    const text = await res.text();
-    const json = (text ? JSON.parse(text) : {}) as Raw;
     // DB 함수가 raise exception 으로 알린 문구는 PostgREST 오류 응답의 message 에 담겨 온다.
-    if (!res.ok) throw new Error(String(json.message ?? `서버 오류 ${res.status}`));
+    if (!ok) throw new Error(String(json.message ?? `서버 오류 ${status}`));
     return json;
   } catch (e) {
     // 끊은 것과 진짜 네트워크 오류를 다른 문구로 — 배너만 보고도 어느 쪽인지 알게.

@@ -420,7 +420,7 @@ function Viewer({ m, res, reload, info, add, hold, wrote: made }: { wrote: numbe
       {shown && <Thread key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
       <CopySheet title="초대 글" label={`${away.map((w) => w.name).join(', ')} 선수에게 보낼 글`} open={inviting && away.length > 0} onClose={() => setInviting(false)}
         text={inviting ? sceneInviteText(m.date, cur.start == null ? '' : span, cur.body, `${location.origin}${href(`/matches/scenes/?id=${m.id}&s=${cur.id}&login=1`)}`) : ''} />
-      <SceneSheet scene={edit} match={m} onClose={() => setEdit(null)} onSaved={reload} />
+      <SceneSheet scene={edit} match={m} length={player.length} onClose={() => setEdit(null)} onSaved={reload} />
     </div>
     {!wide && info}
   </>);
@@ -476,7 +476,7 @@ function Scenes() {
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? (m.video ? '영상을 보다가 「피드백 등록」을 누르면 그 장면에 한 줄 남길 수 있습니다.' : '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.') : '등록되면 여기에 보입니다.'} />
         : <Viewer m={m} res={res} reload={async () => { await load(); }} info={info} add={add} hold={hold} wrote={wrote} />}
       {(res.locked || res.scenes.length === 0) && info}
-      {res.canWrite && <AddSheet open={adding} match={m} now={held.current?.now ?? 0} onClose={closeAdd} onSaved={saved} />}
+      {res.canWrite && <AddSheet open={adding} match={m} now={held.current?.now ?? 0} length={held.current?.length ?? 0} onClose={closeAdd} onSaved={saved} />}
     </div>
   );
 }
