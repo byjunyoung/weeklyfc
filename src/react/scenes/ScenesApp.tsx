@@ -291,7 +291,7 @@ function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: 
       {body}
       {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
       {acts}
-      {(res.canReply || cur.replies.length > 0) && <Thread key={cur.id} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
+      {(res.canReply || cur.replies.length > 0) && <Thread key={`th${cur.id}`} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
     </div>
   );
   const facts = (s: Scene) => [s.end != null && s.start != null && `${formatTime(s.start)}-${formatTime(s.end)}`, s.by, s.only && `${s.who.map((w) => w.name).join(', ') || '관리자'}에게만`, s.reads.length < 2 && readNote(seen(s)), s.mark && FACE[s.mark]];
