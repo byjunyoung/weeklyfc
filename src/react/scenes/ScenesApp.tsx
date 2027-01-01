@@ -28,6 +28,33 @@ import TimeText from './TimeText';
 import { useClip } from './useClip';
 import { useReads } from './useReads';
 
+/** 전체 화면 단축키 — 스페이스바는 재생과 멈춤, 좌우 화살표는 이전·다음 피드백. */
+function useBigKeys(big: boolean, toggle: () => void, turn?: (by: number) => void) {
+  const act = useRef({ toggle, turn });
+  act.current = { toggle, turn };
+  useEffect(() => {
+    if (!big) return;
+    let tab = false;
+    const drop = () => (document.activeElement as HTMLElement | null)?.blur?.();
+    const onKey = (e: KeyboardEvent) => {
+      tab = e.key === 'Tab';
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, [role="menu"]')) return;
+      if (e.key === 'ArrowLeft') act.current.turn?.(-1);
+      else if (e.key === 'ArrowRight') act.current.turn?.(1);
+      else if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button, a')) { e.preventDefault(); if (!e.repeat) act.current.toggle(); }
+    };
+    // 마우스로 누른 버튼에 초점이 남으면 스페이스바가 그 버튼을 또 누른다. 탭 키로 옮겨 간 초점은 그대로 둔다.
+    const onClick = (e: MouseEvent) => { if (e.detail > 0) drop(); };
+    // 영상을 누르면 초점이 유튜브로 넘어가 단축키가 끊긴다. 눌러서 넘어간 것이면 되찾아 온다.
+    const onBlur = () => setTimeout(() => { if (!tab && document.activeElement?.tagName === 'IFRAME') { drop(); window.focus(); } }, 0);
+    drop();
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick);
+    window.addEventListener('blur', onBlur);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); window.removeEventListener('blur', onBlur); };
+  }, [big]);
+}
+
 function useBig() {
   // 전체 화면 — 화면을 다 덮고, 폰을 세로로 들고 있으면 눕혀서 채운다. 재생기는 옮기지 않아 끊기지 않는다.
   const [big, setBig] = useState(false);
@@ -58,6 +85,7 @@ function VideoOnly({ m }: { m: Match }) {
   const vid = videoId(m.video);
   const player = useClip(vid, 0, () => {});
   const { big, openBig, closeBig } = useBig();
+  useBigKeys(big, player.toggle);
   if (!vid) return null;
   return (
     <div className={`sc${big ? ' is-big' : ''}`}>
@@ -178,7 +206,7 @@ function Pick({ label, options, value, onPick, disabled = false }: { label: stri
   );
 }
 
-function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => Promise<void> }) {
+function Viewer({ m, res, reload, info }: { m: Match; res: MatchScenes; reload: () => Promise<void>; info: React.ReactNode }) {
   const notify = useNotify();
   const vid = videoId(m.video);
   const [mark, setMark] = useState<Mark>('');
@@ -209,19 +237,11 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
     if (c) player.play(c.from, c.to); else player.pause();
   };
   const [side, setSide] = useState(true);   // 전체 화면의 피드백 칸을 펼쳤는가
-  // 전체 화면에서는 좌우 화살표 키로도 넘긴다.
-  const turn = useRef<(by: number) => void>(() => {});
-  turn.current = (by) => go(list[at + by]);
-  useEffect(() => {
-    if (!big) return;
-    const on = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft') turn.current(-1); if (e.key === 'ArrowRight') turn.current(1); };
-    document.addEventListener('keydown', on);
-    return () => document.removeEventListener('keydown', on);
-  }, [big]);
   const player = useClip(vid, clip?.from ?? 0, () => {
     const next = chain && !(thread && !wide) && !draft ? list.slice(at + 1).find((s) => s.start != null) : undefined;
     if (next) go(next); else player.pause();
   }, cur.start != null && new URLSearchParams(location.search).get('s') === String(cur.id));
+  useBigKeys(big, player.toggle, (by) => go(list[at + by]));
   // 폰에서는 댓글이 화면을 덮으니 뒤 화면을 멈춘다. 닫으면 보던 자리로 돌린다.
   const wide = useMedia('(min-width: 900px)');
   const shown = thread && !big && !wide;
@@ -252,9 +272,32 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
   const { title, text } = splitBody(cur.body);
   // 모두 같은 사람 것이면(받은 피드백만 보이는 팀원) 줄마다 이름을 되풀이하지 않는다.
   const named = new Set(list.map((s) => s.who.map((w) => w.num).join())).size > 1;
+  const more = cur.mine && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>;
+  const body = text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>;
+  const acts = (
+    <div className="chips sc-act" ref={opener}>
+      {cur.canLike || cur.liked
+        ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
+        : cur.likes > 0 && <span className="muted">좋아요 {cur.likes}</span>}
+      {!wide && <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />}
+      {cur.mine && <button type="button" className="chip" disabled={saving} onClick={() => setEdit(cur)}>수정</button>}
+      {wide && more}
+    </div>
+  );
+  // PC: 고른 피드백은 목록 안에서 펼친다. 글과 좋아요, 댓글이 한자리에 있다.
+  const opened = wide && !big && (
+    <div className="pl-open">
+      {text !== cur.body && <p><b><TimeText text={title} onTime={jump} /></b></p>}
+      {body}
+      {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
+      {acts}
+      {(res.canReply || cur.replies.length > 0) && <Thread key={cur.id} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
+    </div>
+  );
+  const facts = (s: Scene) => [s.end != null && s.start != null && `${formatTime(s.start)}-${formatTime(s.end)}`, s.by, s.only && `${s.who.map((w) => w.name).join(', ') || '관리자'}에게만`, s.reads.length < 2 && readNote(seen(s)), s.mark && FACE[s.mark]];
   const marks = MARKS.filter((t) => res.scenes.some((s) => s.mark === t));
 
-  return (
+  return (<>
     <div className={`sc-wrap${shown ? ' is-thread' : ''}${vid ? '' : ' no-video'}`}>
       <div className={`sc${big ? ` is-big${side ? ' has-side' : ''}` : ''}`} ref={top}>
         {vid && <VideoBox vid={vid} player={player} from={clip?.from ?? 0} />}
@@ -265,7 +308,8 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
             {vid && <PlayerTools player={player} quarters={m.quarters} onTime={jump} openBig={openBig} />}
           </div>
         )}
-        <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
+        {wide && !big && info}
+        {(big || !wide) && <section className="panel sc-now" aria-label="선택한 피드백" ref={vid || list.length > 1 ? undefined : now}>
           {big ? (
             <>
               {side && <BigPanel list={at < 0 ? [cur, ...list] : list} cur={cur} onPick={go} onTime={jump} onFold={() => setSide(false)} />}
@@ -283,19 +327,12 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
               {[cur.by, cur.only && `${cur.who.map((w) => w.name).join(', ') || '관리자'}에게만`, cur.reads.length < 2 && readNote(seen(cur)), cur.mark && FACE[cur.mark]].filter(Boolean).map((x) => ` · ${String(x).replaceAll(' ', '\u00A0')}`).join('')}
             </p>
             {cur.reads.length > 1 && <p className="muted">{cur.reads.map((r) => `${r.name} ${readLabel(r.n)}`).join(', ')}</p>}
-            {cur.mine && <span className="sc-more"><MoreMenu label="피드백 메뉴" isDisabled={saving} items={MARKS.map((t) => ({ label: `${FACE[t]} ${SAY[t]}${cur.mark === t ? ' 해제' : ''}`, onClick: () => { label({ mark: cur.mark === t ? '' : t }); } }))} /></span>}
+            {more}
           </div>
-          {text && <p key={cur.id} className="sc-text"><TimeText text={text} onTime={jump} /></p>}
-            <div className="chips sc-act" ref={opener}>
-              {cur.canLike || cur.liked
-                ? <button type="button" className="chip" aria-pressed={cur.liked} disabled={saving} onClick={like}><span aria-hidden="true">{cur.liked ? '♥\uFE0E' : '♡'}</span>좋아요{cur.likes > 0 && ` ${cur.likes}`}</button>
-                : cur.likes > 0 && <span className="muted">좋아요 {cur.likes}</span>}
-              {!wide && <ThreadLine scene={cur} canReply={res.canReply} open={thread} onOpen={() => setThread(true)} />}
-              {cur.mine && <button type="button" className="chip" disabled={saving} onClick={() => setEdit(cur)}>수정</button>}
-            </div>
-            {wide && (res.canReply || cur.replies.length > 0) && <Thread key={`th${cur.id}`} inline scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
+          {body}
+          {acts}
           </>)}
-        </section>
+        </section>}
       </div>
 
       <section className="pl" aria-label="피드백 목록">
@@ -308,15 +345,16 @@ function Viewer({ m, res, reload }: { m: Match; res: MatchScenes; reload: () => 
         {list.length > 0 && <ol className="pl-list" ref={box}>
           {list.map((s, i) => (
             <PlayRow key={s.id} s={s} i={i} on={s.id === cur.id} onPick={() => { go(s); if (wide) toTop(); else now.current?.scrollIntoView({ block: 'start' }); }} note={<span className="sc-meta">
-              {[named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]].filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
-            </span>} />
+              {(opened && s.id === cur.id ? facts(s) : [named && s.only ? s.who.map((w) => w.name).join(', ') : s.by, s.replies.length > 0 && `댓글 ${s.replies.length}`, !isNew(seen(s)) && readNote(seen(s)), s.mark && FACE[s.mark]]).filter(Boolean).map((x) => String(x).replaceAll(' ', '\u00A0')).join(' · ')}{!(opened && s.id === cur.id) && isNew(seen(s)) && <> <Badge variant="info" label="NEW" /></>}
+            </span>}>{s.id === cur.id && opened}</PlayRow>
           ))}
         </ol>}
       </section>
       {shown && <Thread key={cur.id} scene={cur} canReply={res.canReply} draft={draft} onDraft={(v) => setDrafts((all) => ({ ...all, [cur.id]: v }))} reload={reload} onTime={jump} onClose={closeThread} />}
       <SceneSheet scene={edit} match={m} onClose={() => setEdit(null)} onSaved={reload} />
     </div>
-  );
+    {!wide && info}
+  </>);
 }
 
 function Scenes() {
@@ -355,8 +393,8 @@ function Scenes() {
       {(res.locked || res.scenes.length === 0) && <VideoOnly m={m} />}
       {res.locked ? <Locked login={res.login} total={res.total} />
         : res.scenes.length === 0 ? <EmptyState title="등록된 피드백이 없습니다" description={res.canWrite ? '메모를 붙여 넣으면 시간별로 나뉘어 등록됩니다.' : '등록되면 여기에 보입니다.'} />
-        : <Viewer m={m} res={res} reload={load} />}
-      {info}
+        : <Viewer m={m} res={res} reload={load} info={info} />}
+      {(res.locked || res.scenes.length === 0) && info}
       {res.canWrite && <AddSheet open={adding} match={m} onClose={() => setAdding(false)} onSaved={load} />}
     </div>
   );

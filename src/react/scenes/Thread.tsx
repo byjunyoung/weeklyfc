@@ -1,4 +1,4 @@
-// 피드백 하나 = 스레드 하나. PC(inline)는 유튜브처럼 고른 피드백 바로 아래에 늘 펼쳐 두고, 폰은 요약 한 줄을 누르면 영상 아래를 덮으며 열린다.
+// 피드백 하나 = 스레드 하나. PC(inline)는 오른쪽 목록에서 고른 피드백 안에 펼쳐 두고, 폰은 요약 한 줄을 누르면 영상 아래를 덮으며 열린다.
 // 답글에 또 답글을 달지 않고 시간순 한 줄기로 잇는다. 쓰던 글은 부모가 들고 있어 다른 피드백을 보고 와도 남는다.
 import { Button } from '@astryxdesign/core/Button';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
@@ -66,7 +66,7 @@ export default function Thread({ scene, canReply, draft, onDraft, reload, onTime
 
   return (
     <aside className={inline ? 'th-in' : 'panel th'} aria-label="댓글" ref={box} tabIndex={-1} onKeyDown={(e) => { if (!inline && e.key === 'Escape' && !e.nativeEvent.isComposing && !e.defaultPrevented) onClose(); }}>
-      {inline ? <h2>{scene.replies.length ? `댓글 ${scene.replies.length}개` : '댓글'}</h2> : <div className="panel-head th-head"><h2>댓글</h2><Button label="닫기" variant="ghost" onClick={onClose} /></div>}
+      {inline ? scene.replies.length > 0 && <h2>댓글 {scene.replies.length}개</h2> : <div className="panel-head th-head"><h2>댓글</h2><Button label="닫기" variant="ghost" onClick={onClose} /></div>}
       <div className="th-list" ref={list}>
         {!inline && <><div className="th-root">
           {text !== scene.body && <p><b><TimeText text={title} onTime={onTime} /></b></p>}
@@ -89,8 +89,8 @@ export default function Thread({ scene, canReply, draft, onDraft, reload, onTime
       </div>
       {canReply && (
         <div className="th-form">
-          <textarea ref={input} rows={1} aria-label="댓글" placeholder="댓글" maxLength={REPLY_MAX} value={draft} onChange={(e) => onDraft(e.target.value)} />
-          <Button label="등록" variant="primary" size="lg" isLoading={busy} isDisabled={!draft.trim()} onClick={save} />
+          <textarea ref={input} rows={1} aria-label="댓글" placeholder="댓글 추가" maxLength={REPLY_MAX} value={draft} onChange={(e) => onDraft(e.target.value)} />
+          {draft.trim() && <Button label="등록" variant="primary" size="lg" isLoading={busy} onClick={save} />}
         </div>
       )}
       {confirmEl}

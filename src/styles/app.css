@@ -269,12 +269,20 @@ button.team-head[aria-disabled="true"] { cursor: default; }
 .pl-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
 [aria-current] > .pl-row .pl-title { font-weight: 600; }
-/* 댓글: PC는 고른 피드백 아래에 펼쳐 두고(th-in), 폰은 화면 위에 붙인 영상의 아래를 채운다(th). */
-.th-in { display: flex; flex-direction: column; gap: 12px; margin-block-start: 12px; padding-block-start: 16px; border-block-start: 1px solid var(--color-border); outline: 0; }
+/* PC: 고른 피드백은 목록 안에서 글·좋아요·댓글까지 펼친다 */
+.pl-open { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 16px; }
+.pl-item:has(.pl-open) .pl-title { display: none; }
+.pl-open .sc-more { position: static; margin-inline-start: auto; }
+.pl-open h2 { font-size: 15px; }
+/* 댓글: PC는 고른 피드백 안에 펼쳐 두고(th-in), 폰은 화면 위에 붙인 영상의 아래를 채운다(th). */
+.th-in { display: flex; flex-direction: column; gap: 16px; outline: 0; }
 .th-in .th-list { padding: 0; overflow: visible; }
 .th-in .th-list:not(:has(li)) { display: none; }
 .th-in .th-form { padding: 0; border: 0; }
+/* 평소엔 밑줄 한 줄, 쓰기 시작하면 「등록」이 나온다 */
 .th-in textarea { scroll-margin-block: 24px; }
+.th-in .th-form textarea { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; outline: 0; }
+.th-in .th-form textarea:focus { border-color: var(--color-text-primary); box-shadow: 0 1px 0 var(--color-text-primary); }
 .th-faces { display: flex; gap: 4px; }
 .th { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; outline: 0; }
 .th-head { flex: none; padding: 8px 8px 8px 16px; border-block-end: 1px solid var(--color-border); }
@@ -292,7 +300,7 @@ button.team-head[aria-disabled="true"] { cursor: default; }
   /* 유튜브처럼 왼쪽에 영상·글·댓글, 오른쪽에 재생목록. 목록은 굴려도 따라온다. */
   .sc-wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px); gap: 24px; align-items: start; }
   .sc-wrap .sc-video { min-width: 0; }
-  .pl { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100dvh - var(--topbar-h) - 32px); border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); overflow: hidden; }
+  .pl { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: max(360px, calc(100dvh - var(--topbar-h) - 140px)); border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); overflow: hidden; }   /* 제목 줄까지 빼서 첫 화면에 다 든다. 댓글을 쓸 때 화면이 밀리지 않는다 */
   .pl > :not(.pl-list) { margin-inline: 16px; }
   .pl > .panel-head { padding-block-start: 12px; }
   .pl .pl-list { flex: 1; min-height: 0; overflow-y: auto; }

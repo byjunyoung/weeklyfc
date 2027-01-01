@@ -72,6 +72,8 @@ export function useClip(video: string | null, first: number, onEnd: () => void, 
   const arm = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; }, []);
   const play = useCallback((begin: number, until: number) => { from.current = begin; to.current = until; if (!player.current) { asked.current = true; return; } player.current.seekTo(begin, true); player.current.playVideo(); }, []);
   const pause = useCallback(() => { asked.current = false; player.current?.pauseVideo(); }, []);
+  /** 보던 자리에서 멈추고 잇는다. */
+  const toggle = useCallback(() => { const p = player.current; if (p) { if ([1, 3].includes(p.getPlayerState())) p.pauseVideo(); else p.playVideo(); } }, []);
   const speed = useCallback((r: number) => { setRate(r); player.current?.setPlaybackRate(r); }, []);
-  return { box, state, rate, arm, play, pause, speed };
+  return { box, state, rate, arm, play, pause, toggle, speed };
 }
