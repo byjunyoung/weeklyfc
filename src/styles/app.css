@@ -560,6 +560,8 @@ a.pl-row { text-decoration: none; }
 .join-row { min-height: 44px; }
 .act-row { min-height: 48px; padding-block: 4px; gap: 8px; }
 .act-row > :nth-child(2) { min-width: 0; }
+/* 넓은 화면에서는 두 줄로. 최근 경기 옆에 두면 활동이 늘수록 영상 아래가 빈다. */
+@media (min-width: 900px) { .act-wide { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } .act-wide > :nth-child(2) { border-block-start: 0; } }
 .join-row > :first-child { flex: none; min-width: 1.5em; }
 /* 카카오 로그인 — 색·모서리는 카카오 디자인 가이드 값이라 테마를 따르지 않는다 */
 .kakao-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #fee500; color: rgb(0 0 0 / .85); font: inherit; font-weight: 600; cursor: pointer; }

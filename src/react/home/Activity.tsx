@@ -12,10 +12,10 @@ const SHOWN = 4;
 const day = (ymd: string): string => matchLabel(ymd, Date.now() - Date.parse(ymd) < 300 * 864e5 ? Number(ymd.slice(0, 4)) : 0).replace(/ \(.\)$/, '');
 const say = (a: Act): string => (a.kind === 'join' ? '홈페이지에 합류' : `${day(a.date)} 경기에 ${a.kind === 'reply' ? '댓글' : '피드백'}\u00A0${a.n}개`);
 
-function Rows({ list, players }: { list: Act[]; players: Player[] }) {
+function Rows({ list, players, wide }: { list: Act[]; players: Player[]; wide?: boolean }) {
   const now = Date.now();
   return (
-    <ol className="rows">
+    <ol className={wide ? 'rows act-wide' : 'rows'}>
       {list.map((a) => {
         const p = players.find((x) => x.num === a.num)!;
         return (
@@ -44,7 +44,7 @@ export default function ActivityPanel({ players }: { players: Player[] }) {
   return (
     <Section title="최근 활동" aside={list.length > Math.min(each.length, SHOWN) && <button type="button" className="link" aria-haspopup="dialog" onClick={() => setAll(true)}>전체 활동</button>}>
       {got.week.n > 0 && <p className="muted">최근 7일 동안 {got.week.people}명이 피드백 {got.week.n}개를 남겼습니다.</p>}
-      <Rows list={each.slice(0, SHOWN)} players={players} />
+      <Rows list={each.slice(0, SHOWN)} players={players} wide />
       <Sheet title="최근 활동" isOpen={all} onClose={() => setAll(false)}><Rows list={list} players={players} /></Sheet>
     </Section>
   );

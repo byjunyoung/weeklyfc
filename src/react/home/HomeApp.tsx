@@ -113,13 +113,14 @@ function Home() {
             </div>
           )}
         </Section>
-        {(me.num != null || admin) && <ActivityPanel players={data.players} />}
         </div>
         <section className="stack-sm">
           <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
           {last ? <MatchItem m={last} year={year} note="" fresh={fresh[last.id]} /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
         </section>
       </div>
+
+      {(me.num != null || admin) && <ActivityPanel players={data.players} />}
 
       {past.length > 0 && (
         <section className="stack-sm">
