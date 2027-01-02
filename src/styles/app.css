@@ -545,6 +545,9 @@ a.pl-row { text-decoration: none; }
 /* 홈 */
 /* 나란한 상자는 끝을 맞춘다. 짧은 쪽을 늘린다 */
 .home-top, .home-pair { display: grid; gap: 24px; }
+/* 최근 경기 하나와 지난 경기 줄이 한 덩어리. 다른 칸과의 간격보다 좁게 붙인다. */
+.home-matches { display: grid; gap: 16px; min-width: 0; }
+.home-matches > * { min-width: 0; }
 .home-top > .stack { gap: 24px; }
 .home-top > .stack > :last-child { flex: 1; }
 .home-top > *, .home-pair > * { min-width: 0; }
@@ -553,7 +556,7 @@ a.pl-row { text-decoration: none; }
 .match-rail::-webkit-scrollbar { display: none; }
 .match-rail > * { flex: 0 0 min(64vw, 240px); scroll-snap-align: start; }
 @media (min-width: 900px) { .match-rail { display: grid; grid-template-columns: repeat(4, 1fr); margin-inline: 0; padding-inline: 0; } .match-rail > :nth-child(n+5) { display: none; } }
-.stack:has(> .home-top) { gap: 24px; }
+.stack:has(> .home-matches) { gap: 24px; }
 .note-row { padding-block: 12px; min-height: 0; }
 .note-row + .note-row { border-block-start: 1px solid var(--color-border); }
 .note-text { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }

@@ -89,45 +89,41 @@ function Home() {
       {post && <a className="panel post-strip" href={href(`/posts/?id=${post.id}`)}><b>공지</b><span>{post.title}</span>{post.fresh && <Badge variant="info" label="NEW" />}</a>}
       <NextMatch m={next} plan={nextPlan(data, today)} me={me.num ?? null} today={today} admin={admin} />
       {admin && <AdminTodo data={data} />}
-      <div className="home-top">
-        <div className="stack">
-        <Section title="내 선수">
-          {mine ? (<>
-            <a className="row" href={href(`/squad/${mine.num}/`)}>
-              <Face p={mine} size={44} />
-              <b>{mine.name}</b>
-              <span className="row-end">{ovr(mine) > 0
-                ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
-                : '능력치 없음'}</span>
-            </a>
-            <dl className="kv">
-              {total > 0 && <div className="kv-go"><dt>받은 피드백</dt><dd><a href={href(gotUrl())}>{unread > 0 ? <><b>안 읽음 {unread}개</b> / {total}개</> : `${total}개`}</a></dd></div>}
-              {kinds.length > 0 && <div><dt>유형별</dt><dd className="kinds">{kinds.map(({ k, n }) => <a key={k} className="chip" href={href(gotUrl(k))} aria-label={`${SAY[k]} ${n}개`}><MarkFace mark={k} />{n}</a>)}</dd></div>}
-              {join && <div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div>}
-              {turn && <div><dt>음료 봉사</dt><dd>{turn.year > year ? '내년 ' : ''}{turn.month}월</dd></div>}
-            </dl>
-          </>) : (
-            <div className="inline-cta">
-              <p className="muted">{me.login ? '이름을 고르면' : '로그인하면'} 팀 명단, 티어, 받은 피드백, 참가 기록이 보입니다.</p>
-              <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
-            </div>
-          )}
-        </Section>
+      <div className="home-matches">
+        <div className="home-top">
+          <div className="stack">
+          <Section title="내 선수">
+            {mine ? (<>
+              <a className="row" href={href(`/squad/${mine.num}/`)}>
+                <Face p={mine} size={44} />
+                <b>{mine.name}</b>
+                <span className="row-end">{ovr(mine) > 0
+                  ? `${tierByNum(data.players).get(mine.num) ?? ''} 티어 · ${rank}위${wk ? ` · 이번 주 ${wk > 0 ? '+' : '−'}${Math.abs(wk)}` : ''}`
+                  : '능력치 없음'}</span>
+              </a>
+              <dl className="kv">
+                {total > 0 && <div className="kv-go"><dt>받은 피드백</dt><dd><a href={href(gotUrl())}>{unread > 0 ? <><b>안 읽음 {unread}개</b> / {total}개</> : `${total}개`}</a></dd></div>}
+                {kinds.length > 0 && <div><dt>유형별</dt><dd className="kinds">{kinds.map(({ k, n }) => <a key={k} className="chip" href={href(gotUrl(k))} aria-label={`${SAY[k]} ${n}개`}><MarkFace mark={k} />{n}</a>)}</dd></div>}
+                {join && <div><dt>{join.year}년 참가</dt><dd>{join.rows.find((x) => x.num === mine.num)?.count ?? 0} / {join.total}경기</dd></div>}
+                {turn && <div><dt>음료 봉사</dt><dd>{turn.year > year ? '내년 ' : ''}{turn.month}월</dd></div>}
+              </dl>
+            </>) : (
+              <div className="inline-cta">
+                <p className="muted">{me.login ? '이름을 고르면' : '로그인하면'} 팀 명단, 티어, 받은 피드백, 참가 기록이 보입니다.</p>
+                <Button label={me.login ? '이름 선택' : '로그인'} onClick={() => window.dispatchEvent(new Event('wfc:open-me'))} />
+              </div>
+            )}
+          </Section>
+          </div>
+          <section className="stack-sm">
+            <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
+            {last ? <MatchItem m={last} year={year} note="" fresh={fresh[last.id]} /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
+          </section>
         </div>
-        <section className="stack-sm">
-          <div className="panel-head"><h2>최근 경기</h2><a href={href('/matches/')}>전체 경기</a></div>
-          {last ? <MatchItem m={last} year={year} note="" fresh={fresh[last.id]} /> : <p className="muted">아직 저장된 경기가 없습니다.</p>}
-        </section>
+        {past.length > 0 && <div className="match-rail" role="group" aria-label="지난 경기">{past.slice(0, 6).map((m) => <MatchItem key={m.id} m={m} year={year} note="" fresh={fresh[m.id]} />)}</div>}
       </div>
 
       {(me.num != null || admin) && <ActivityPanel players={data.players} />}
-
-      {past.length > 0 && (
-        <section className="stack-sm">
-          <div className="panel-head"><h2>지난 경기</h2></div>
-          <div className="match-rail">{past.slice(0, 6).map((m) => <MatchItem key={m.id} m={m} year={year} note="" fresh={fresh[m.id]} />)}</div>
-        </section>
-      )}
 
       {!data.limited && <div className="home-pair">
         {join && (
